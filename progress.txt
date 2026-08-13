@@ -1,0 +1,295 @@
+PROGRESS LOG — Age-Progression Pipeline
+Repo: https://github.com/rey-reypixel/Multimodal-system-for-probabilistic-age-progressed-facial-reconstruction
+Notebook: age_progression_pipeline.ipynb
+Environment: NVIDIA DGX B200 (GEU Centre for AI and HPC), JupyterLab, MIG-partitioned GPU
+(1g.23gb profile, ~20.5GB usable), driver 570.124.06, CUDA 12.8, torch 2.7.0a0+...nv25.03
+(NGC container build)
+
+
+================================================================================
+PHASE 1 — ENVIRONMENT SETUP + MODEL ACQUISITION
+================================================================================
+
+Goal: get the DGX environment ready and prove the core model stack (face recognition +
+image generation) actually runs on GPU end to end.
+
+--- Step 1: GPU verification ---
+`nvidia-smi` confirmed a real B200, but MIG-partitioned: `NVIDIA B200 MIG 1g.23gb`,
+reporting ~20.5GB usable, not the full card. This is an allocation detail (GEU has split
+the physical GPU into slices across researchers), not a misconfiguration. Notebook's VRAM
+check was written to treat <23GB as informational only, hard-failing only below 8GB
+(SD1.5 fp16 + IP-Adapter-FaceID + ArcFace comfortably fit in the ~20.5GB available).
+
+--- Step 2: Dependency installation ---
+torch/torchvision installed via the cu121 wheel index; on this NGC-container kernel the
+pre-existing container-provided torch build was already present and matched, so the
+explicit pip install was effectively a no-op (no version conflict). Remaining deps:
+diffusers, transformers, accelerate, safetensors, huggingface_hub, insightface,
+onnxruntime-gpu, opencv-python, pillow, gradio, scikit-image, tqdm, matplotlib.
+
+--- Step 3: Model acquisition — three issues hit and resolved ---
+
+1) SD1.5 base model ID changed.
+   `runwayml/stable-diffusion-v1-5` was removed from Hugging Face by RunwayML. Switched
+   to the community successor mirror `stable-diffusion-v1-5/stable-diffusion-v1-5`.
+
+2) onnxruntime-gpu's CUDA execution provider does not work on this hardware.
+   `FaceAnalysis(providers=["CUDAExecutionProvider", "CPUExecutionProvider"])` silently
+   fell back to CPU with the warning "Specified provider 'CUDAExecutionProvider' is not
+   in available provider names." Diagnosed via:
+     - `pip show onnxruntime onnxruntime-gpu` — both installed, same version (1.26.0),
+       ruling out the classic "both packages installed, files clobber each other" cause
+       after a clean uninstall/reinstall + kernel restart still failed identically.
+     - Verbose `ort.InferenceSession(..., providers=[...])` load with
+       `ort.set_default_logger_severity(0)` — CUDA EP still absent, no useful error
+       surfaced beyond "not available."
+   Conclusion: most likely onnxruntime-gpu 1.26.0 doesn't ship compiled CUDA kernels for
+   Blackwell (compute capability sm_100) yet. A quick nightly-build attempt
+   (`ort-nightly-gpu` from Microsoft's CUDA-12 nightly feed) did not resolve it either.
+   Fix: bypass onnxruntime for the recognition step entirely. Converted the actual
+   buffalo_l recognition weights (`w600k_r50.onnx`) to a native PyTorch `nn.Module` via
+   `onnx2torch.convert()`, then ran it on `torch.cuda` (verified working via PyTorch's
+   own CUDA path). Detection stays on insightface's CPU path (`allowed_modules=
+   ["detection"]`, `providers=["CPUExecutionProvider"]`) since it's cheap and was never
+   the bottleneck; only recognition (the actual embedding extraction) needed GPU.
+   Preprocessing for the onnx2torch model was hand-matched against insightface's own
+   `ArcFaceONNX` class (verified via source): BGR->RGB, `(pixel - 127.5) / 127.5`
+   normalization, 112x112 input via `insightface.utils.face_align.norm_crop`, and
+   output L2-normalized to match `.normed_embedding` semantics.
+
+3) IP-Adapter-FaceID `ip_adapter_image_embeds` shape (first pass — later found to be
+   incomplete, see "Post-Phase-2 fix" below).
+   Initial dummy inference threw `ValueError: ip_adapter_image_embeds has to be a list
+   of 3D or 4D tensors but is 2D`. Fixed at the time by building a 3D
+   `(cfg=2, batch=1, embed_dim=512)` tensor via `.unsqueeze(0).unsqueeze(0)` +
+   `torch.cat([zeros_like, x], dim=0)`. This satisfied the ndim check and the smoke test
+   completed without error — but later turned out to be structurally incomplete (see
+   below).
+
+--- Step 4: Smoke test ---
+Extracted an embedding from insightface's bundled sample image, ran one 15-step
+SD1.5 + IP-Adapter-FaceID inference, saved output. Completed without OOM. At the time
+this was treated as "Phase 1 verified" — the image was later found to have distorted
+facial features once actually inspected (see "Post-Phase-2 fix").
+
+
+================================================================================
+PHASE 1.5 — DATASET ACQUISITION
+================================================================================
+
+Five datasets needed, one per conditioning role. Nearly every original source had
+rotted or was throttled; each required finding a live replacement.
+
+1) UTKFace (demographics: age/gender/ethnicity) — 23,708 images expected.
+   Original "Aligned&Cropped Faces" Google Drive folder (from susanqq.github.io/UTKFace/,
+   folder ID 0BxYys69jI14kU0I1YUQyY1ZDRUE) returned 404 — confirmed dead both via `gdown`
+   and by opening the folder directly in a browser (not a permissions issue, not a
+   quota issue — genuinely gone). Replacement: `py97/UTKFace-Cropped` on Hugging Face —
+   dataset card explicitly states it was re-uploaded because the original link died.
+   Same 23,708 images, 107MB, same `[age]_[gender]_[race]_[timestamp].jpg` filename
+   convention. Downloaded via `hf_hub_download` + `tar -xzf`. Result: 23,708 files,
+   nested one level under `./data/utkface/UTKFace/`.
+
+2) KinFaceW-I/II (parent-child conditioning) — 1,066 + 2,000 images expected.
+   `kinfacew.com` entirely unreachable — confirmed from three independent vantage
+   points: this session's browser tool (denied), `WebFetch` (ECONNREFUSED), and later
+   the DGX's own network directly (`urllib` -> `[Errno 101] Network is unreachable`).
+   Three different failure modes across three different networks rules out a local
+   firewall/proxy issue on any one side — the site itself is down. Recovered via the
+   Wayback Machine: `https://web.archive.org/web/2017/http://www.kinfacew.com/dataset/
+   KinFaceW-{I,II}.rar` — these are the original files from the official domain, just
+   served from Internet Archive's cache. User downloaded + extracted locally, re-zipped,
+   uploaded to the DGX via JupyterLab's file browser (as `.rar`, not re-zipped — ended
+   up uploading the original `.rar` files directly).
+   Extraction hit a second issue: `p7zip-full`'s bundled RAR codec returned "Unsupported
+   Method" on every file (open-source p7zip builds often lack real RAR-decompression
+   codecs due to licensing). Fixed by installing the actual `unrar` package
+   (`apt-get install unrar`) instead of 7-Zip. Result: 3,082 files (1,073 + 2,007 + the
+   2 original .rar archives).
+
+3) TSKinFace (father+mother+child triples) — ~2,589 images / 1,015 groups expected.
+   Google Drive file ID 1qhxX4YrJRXvxrybxQo0yGhkwUdmen-js, verified live at the time.
+   Download initially failed with `gdown: error: unrecognized arguments: --id` — a
+   mid-session `gdown` upgrade (done to fix the UTKFace issue above) had removed the
+   `--id` flag in favor of a positional argument. Fixed across all remaining gdown
+   calls: `gdown {FILE_ID} -O {path}` instead of `gdown --id {FILE_ID} -O {path}`.
+   Result: 3,384 files (raw + 64x64-warped versions + metadata bundled together).
+
+4) CACD (cross-age same-identity pairs) — 163,446 images / 2,000 identities expected.
+   Original Drive file (3.5GB, ID 1hYIZadxcPG27Fo7mQln0Ey7uqw1DoBvM) hit Google's
+   "too many users have viewed or downloaded this file recently" quota throttle —
+   confirmed quota-related, not dead (error explicitly references access-count
+   limiting). Rather than wait it out, used a partial Hugging Face mirror instead:
+   `34data/CACD`, 8,000 of the 163,446 images, stored as a single `data.parquet` file
+   (not a tar/zip), preserving CACD's real `[age]_[name]_[index].jpg` filename
+   convention. Chosen over the alternative `oshaban/cacd_cropped_faces` mirror because
+   that one had no visible filename/label column in its schema (unusable for
+   age/identity parsing without more digging).
+   Loading hit two more issues:
+     - `datasets.load_dataset()` failed: `ImportError: cannot import name 'HfFolder'
+       from 'huggingface_hub.utils'` — an internal inconsistency in the installed
+       huggingface_hub build (its own `hf_api.py` imports something `utils` doesn't
+       export). Upgrading `datasets` did not fix it. Worked around by not using the
+       `datasets` library at all: downloaded `data.parquet` directly via
+       `hf_hub_download` and read it with `pandas.read_parquet`, decoding the `image`
+       column's `{bytes, path}` dict manually via `PIL.Image.open(io.BytesIO(...))`.
+     - The companion metadata file (`celebrity2000_meta.mat`, from
+       umiacs.umd.edu, independent of the Drive throttle) failed to download —
+       first attempt: connection refused entirely; retried later and got a response,
+       but only 258 bytes (an error/redirect page, not the real ~817KB file). Left
+       unresolved — non-blocking, since age + identity are already encoded in every
+       image filename, which is what the pipeline actually parses.
+   Result: 8,000 real images saved as individual .jpg files (not the full 163,446 —
+   flagged in the notebook as a partial set to backfill later once the Drive quota
+   clears or a full mirror is found).
+
+5) FG-NET (held-out validation) — 1,002 images / 82 subjects expected.
+   Direct zip at yanweifu.github.io/FG_NET_data/FGNET.zip, no signup, worked without
+   issue. Result: 3,010 files (1,002 images + 1,002 landmark point files +
+   feature-generation-tool files bundled in the same archive).
+
+Final Phase 1.5 tally (sanity-check cell): utkface 23,708 / kinfacew 3,082 /
+tskinface 3,384 / cacd 8,000-8,001 / fgnet 3,010.
+
+
+================================================================================
+PHASE 2 — CONDITIONING PIPELINE (STAGES A–G)
+================================================================================
+
+Implements the spec's 7-stage pipeline as real code on top of the Phase 1 stack.
+
+Design decision — Stage E: the spec describes Stage E as "concatenate
+[child_embedding, parent_blend, age_gap, demographic_vector], pass through a small
+MLP/attention layer -> Multimodal Conditioning Tensor," fed as one blob into Stage F's
+generator. In practice this doesn't work as literally described: IP-Adapter-FaceID's
+cross-attention layers were pretrained specifically to interpret 512-dimensional
+ArcFace-space vectors; feeding a different-dimensional or differently-distributed
+concatenated blob would require retraining IP-Adapter's own projection layers, which is
+out of scope. Also, Stage F's own description in the spec already implicitly resolves
+this by saying age/demographics are handled via the text prompt, not the face
+embedding channel. Implementation used: `MultimodalFusionMLP` (real nn.Module, takes
+the full concatenated input as the spec describes) outputs back into 512-d ArcFace
+space rather than an arbitrary tensor; age/demographic information is additionally
+routed through the SD1.5 text prompt (`build_prompt()`), matching Stage F's actual
+description. The MLP's final linear layer is zero-initialized on purpose: before any
+training, its `correction` output is exactly zero, so the module's effective behavior
+is a fixed 60/40 (child/parent) heuristic blend rather than untrained random noise.
+Designed to be fine-tuned later once paired child-photo -> actual-older-photo examples
+exist (FG-NET same-subject-different-age sets, or CACD same-identity cross-age pairs,
+are the natural training source).
+
+Implementation, stage by stage:
+  - Stages A + C (input acquisition/null-detection + feature extraction) — combined
+    into one function pair (`load_face_embedding`, `stage_a_input_acquisition`) since
+    face detection is a mechanical prerequisite for embedding extraction; artificially
+    separating them would mean running detection twice. `load_face_embedding` accepts
+    either a file path or a pre-loaded BGR numpy array (forward-compatible with a
+    future Gradio app passing in-memory uploaded images). Missing/undetectable parent
+    photos produce a 512-d zero-tensor, matching the spec's null-detection mechanism.
+  - Stage B (`stage_b_temporal_medical_warping`) — straightforward
+    `(target_age - current_age) * medical_modifier`. `MEDICAL_MODIFIERS` is a small
+    placeholder lookup table (5 illustrative conditions) — explicitly not clinically
+    validated, flagged in the notebook as easy to replace with real guidance.
+  - Stage D (`stage_d_heritability_weighting`) — alpha-blend of mother/father
+    embeddings, alpha auto-shifting to 1.0/0.0 when one parent is absent (avoids
+    diluting the blend with a zero-vector).
+  - Stage E (`MultimodalFusionMLP`, `demographic_encoding`) — see design decision
+    above. Demographics use a small placeholder one-hot encoding (8 ethnicity
+    categories + unknown bucket, 3 gender categories + unknown bucket).
+  - Stages F + G (`generate_age_progressed_faces`) — single orchestration function.
+    Stage G loops `num_outputs` times (default 4), each iteration varying: random
+    seed, heritability alpha (+/-0.1 steps around the base value when both parents are
+    present), and the age-gap modifier (+/-5% per step) — the spec's "representations
+    201-204" / probabilistic output requirement.
+
+Testing so far:
+  - A synthetic wiring test (`test_images, test_info = generate_age_progressed_faces(...)`)
+    reused insightface's bundled sample image as a stand-in for child+mother (father
+    omitted, to exercise the null-detection path). Confirmed the full call chain runs
+    without crashing and produces 4 images + printed run metadata (seed/alpha/age_gap
+    per output). NOT a meaningful biological test — same photo used for "child" and
+    "mother."
+  - A real-dataset test (using actual TSKinFace father-mother-child triples) is queued
+    but not yet run — a `find`/`ls` exploration cell was added to inspect TSKinFace's
+    actual on-disk folder structure first, since it was never directly inspected and
+    guessing at file-naming conventions risked another wrong-path bug.
+
+
+================================================================================
+POST-PHASE-2 FIX — DISTORTED FACES IN GENERATED OUTPUT
+================================================================================
+
+Both the Phase 1 smoke-test image and the Phase 2 synthetic-test grid, once actually
+inspected, showed the same failure signature: bodies, clothing, and backgrounds
+generated correctly, but faces specifically were distorted/mask-like (asymmetric
+features, blotchy skin, misaligned eyes). Since everything non-face-related was
+correct, this pointed at the face-conditioning signal itself, not a general generation
+failure.
+
+Diagnosis: compared our implementation against `diffusers`' own official documented
+usage example for `ip-adapter-faceid_sd15.bin` specifically (fetched live from
+huggingface.co/docs/diffusers, not assumed from memory) and found three concrete gaps:
+
+1) Missing scheduler override. Docs: "We recommend using the DDIMScheduler or
+   EulerDiscreteScheduler for face models." Our code used SD1.5's default scheduler
+   (PNDM). Fixed: `pipe.scheduler = DDIMScheduler.from_config(pipe.scheduler.config)`
+   added immediately after pipeline construction.
+
+2) Missing `set_ip_adapter_scale()` call. The official example explicitly calls
+   `pipeline.set_ip_adapter_scale(0.6)` after `load_ip_adapter()`. We never called this
+   at all, leaving it at whatever diffusers' internal default is (effectively full
+   strength), which is documented to overpower/distort FaceID-conditioned generation.
+   Fixed: `pipe.set_ip_adapter_scale(0.6)` added.
+
+3) Incomplete embedding tensor shape — the most likely primary cause. The official
+   example builds the embedding as:
+     `image.unsqueeze(0)` -> append to list -> `torch.stack(list, dim=0).unsqueeze(0)`
+     -> `torch.cat([neg, pos], dim=0)`
+   which works out to shape `(cfg=2, num_ref_images=1, batch=1, embed_dim=512)` — 4
+   dimensions. Our code built `(cfg=2, batch=1, embed_dim=512)` — 3 dimensions, missing
+   the "num_ref_images" axis. `diffusers`' input validation (`check_inputs`) accepts
+   both 3D and 4D tensors without erroring — which is exactly why this passed silently
+   both times and never threw an exception — but the FaceID image-projection module's
+   internal reshape logic apparently expects the 4D form specifically; feeding it one
+   dimension short doesn't crash, it silently misaligns the data during reshaping,
+   which plausibly explains face-specific (not global) corruption in the output.
+   Fixed in both locations that build this tensor (the Step 4 smoke test, and Stage
+   E/F inside `generate_age_progressed_faces`): changed from
+   `.unsqueeze(0).unsqueeze(0)` (3D) to `.view(1, 1, 1, -1)` (4D) before the
+   `torch.cat` with the zero/negative embedding.
+
+Status: fixes applied and pushed to the notebook; not yet re-verified on the DGX (no
+GPU available locally to test). Next step is re-running Step 4 and the Phase 2 smoke
+test to confirm the face distortion is actually resolved.
+
+
+================================================================================
+OPEN ITEMS / KNOWN GAPS
+================================================================================
+
+- Re-verify the three-part IP-Adapter fix above actually resolves the face distortion
+  once re-run on the DGX.
+- CACD is only 8,000 of 163,446 images (Drive throttle) — full set needs backfilling
+  once the quota clears, or a complete mirror needs to be found.
+- CACD's metadata `.mat` file never successfully downloaded (umiacs.umd.edu keeps
+  returning either connection failures or tiny error-page responses) — non-blocking,
+  filenames already carry age/identity, but the extra fields (birth year, LFW-overlap
+  flag) are unavailable.
+- KinFaceW's official site (kinfacew.com) is still down as of this writing — files
+  were recovered via Wayback Machine archive, but nothing has been re-verified against
+  the live site since.
+- Real-dataset test for Stages A-G (using actual TSKinFace family photos instead of
+  the synthetic stand-in) not yet run — waiting on the TSKinFace directory-structure
+  exploration output.
+- `MultimodalFusionMLP` (Stage E) is untrained — currently behaves as a fixed 60/40
+  child/parent heuristic blend by construction (zero-initialized final layer). Needs
+  real paired training data (child photo -> actual older photo, same identity) to
+  learn anything beyond that fixed blend.
+- `MEDICAL_MODIFIERS` (Stage B) values are illustrative placeholders, not clinically
+  validated.
+- No Gradio UI yet — `generate_age_progressed_faces()` is a plain Python function;
+  wrapping it in a Gradio interface (the originally stated "final outcome") is still
+  pending.
+- No formal evaluation yet (FID/SSIM/heritability-retention benchmarking mentioned in
+  the original patent-style spec) — FG-NET is reserved as held-out validation ground
+  truth for this once the pipeline is confirmed working correctly.
