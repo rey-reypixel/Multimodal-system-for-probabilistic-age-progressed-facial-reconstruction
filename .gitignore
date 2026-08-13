@@ -1,0 +1,23 @@
+# Claude Code local config
+.claude/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Datasets and generated outputs (large, don't belong in git)
+data/
+*.png
+*.jpg
+*.jpeg
+!docs/**/*.png
+!docs/**/*.jpg
+
+# OS junk
+.DS_Store
+Thumbs.db
