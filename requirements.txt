@@ -1,0 +1,15 @@
+# Install torch separately first, matching your CUDA build (DGX = CUDA 12.1 here):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+diffusers
+transformers
+accelerate
+safetensors
+huggingface_hub
+insightface
+onnxruntime-gpu
+opencv-python
+pillow
+gradio
+scikit-image
+tqdm
+matplotlib
