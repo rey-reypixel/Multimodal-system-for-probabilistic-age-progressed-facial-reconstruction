@@ -1,0 +1,170 @@
+WHAT WE DID AND WHY
+A plain-language walkthrough of building the age-progression system
+
+
+THE IDEA
+
+The goal here is to take a photo of a missing child, and photos of their parents if we
+have them, and generate realistic pictures of what that child probably looks like now,
+years later. Not one guess — several plausible ones side by side, since nobody can know
+for certain how a face will change, only what's likely. The system leans on the parents'
+faces to guess at things like bone structure that tend to run in families, and it can
+account for medical conditions that speed up or slow down how a child ages. This mirrors
+the patent work already on file, and the plan was to actually build the thing, not just
+describe it on paper.
+
+We split the work into phases: first get the machine and the AI models working at all,
+then gather the data we'd eventually need to train and test with, then build the actual
+logic that turns "here's a kid's photo and some facts about them" into "here are four
+believable older versions of that face."
+
+
+PHASE 1 — GETTING THE MACHINE READY
+
+We're running all of this on a shared research GPU machine at the university (a DGX
+B200 — think of it as a very powerful computer built specifically for AI work, on loan
+for about ten days). Before writing any real logic, we had to make sure that machine
+could actually do the things we'd be asking of it: load the AI models, use its graphics
+hardware properly, and not fall over.
+
+This took longer than expected, mostly because the machine is running on brand new
+hardware that a lot of AI software hasn't caught up to yet. A few things stand out:
+
+- The graphics card wasn't fully ours to use — the university had split it into slices
+  and given us one slice, not the whole card. That's normal for shared research
+  hardware, but it meant our first assumption about how much memory we'd have was
+  wrong, and we had to adjust rather than panic when the numbers didn't match.
+
+- One of the tools we needed — the one responsible for recognizing and measuring faces
+  — flatly refused to use the graphics card at all, silently falling back to using the
+  regular processor instead, which would have been painfully slow once we're processing
+  thousands of images. We spent a good while trying to force it to cooperate before
+  concluding the tool itself just doesn't support this generation of hardware yet.
+  Rather than keep fighting it, we took the actual face-recognition model — the trained
+  "knowledge" the tool uses — and loaded it through a different piece of software that
+  we already knew worked fine on this graphics card. Same brain, different vehicle. That
+  fixed it.
+
+- Once we had the image-generation model and the face-recognition piece talking to each
+  other, there was a small but important compatibility issue in how one fed data to the
+  other — like two people using the same word to mean slightly different things. Once we
+  worked out the mismatch, generation worked end to end: give it a face, get a picture
+  out the other side.
+
+By the end of Phase 1, we had solid proof the core machinery works: the machine can take
+a face, understand it, and generate a new image guided by that understanding, running on
+the actual graphics hardware the way it's supposed to.
+
+
+PHASE 1.5 — GATHERING THE DATA
+
+An AI system like this needs real examples to learn from and be tested against: photos
+of people at different ages, photos of parents and children together so it can learn
+what "family resemblance" tends to look like, and so on. We needed five different
+collections of images, each teaching the system something different — general
+demographics, parent-child pairs, whole family trios, the same people photographed years
+apart, and a small trusted set to check our results against at the end.
+
+This phase turned into a bit of a scavenger hunt, because a lot of these datasets are
+old — some from academic papers going back to 2017 — and the original download links
+have quietly rotted over the years, the way old web links do. For nearly every one of
+them, we hit a dead end and had to go find a live alternative:
+
+- One dataset's original link was simply gone. We found that someone else had run into
+  the exact same problem and had already re-uploaded the same collection elsewhere, so
+  we used that instead.
+
+- Another dataset's entire original website seemed to be down — not just one broken
+  link, but the whole site unreachable, confirmed from a few different angles so we
+  weren't chasing a fluke. We ended up pulling the files from the Internet Archive's
+  Wayback Machine, which had preserved a snapshot of them from years ago. That let us
+  recover the original files even though the source site itself was gone.
+
+- A third dataset is popular enough that the file-sharing service hosting it started
+  blocking downloads, treating the traffic as suspicious simply because too many people
+  had grabbed the same file recently. Rather than wait it out, we found a partial copy
+  hosted elsewhere and used that to keep moving, with a clear note to come back and get
+  the full version once the block clears.
+
+None of these were things we did wrong — they're just the ordinary decay of old internet
+links, and the fix each time was the same instinct: don't assume the first dead end is
+the end of the road, go find where the same information actually still lives.
+
+By the end of Phase 1.5, all five datasets were sitting on the machine, ready to use —
+some complete, one partial for now with a plan to fill in the rest later.
+
+
+PHASE 2 — BUILDING THE ACTUAL LOGIC
+
+This is where the real "thinking" of the system lives — the step-by-step process that
+turns a child's photo and some facts about them into finished, aged images.
+
+The process goes roughly like this:
+
+1. Look at whatever photos we've been given — the child, and the mother and/or father
+   if available — and work out which ones we actually have usable faces in. If a parent
+   photo is missing or unusable, the system doesn't crash or fake it; it just notes that
+   piece of information is absent and adjusts everything downstream accordingly.
+
+2. Work out how much the face should actually change, based on the time gap between the
+   child's current age and the target age, adjusted by any relevant medical condition
+   that might speed up or slow down aging. A straightforward multiplier, nothing fancy —
+   and worth saying clearly: these particular numbers are placeholders for now, not
+   medical advice, easy to swap for real clinical guidance later.
+
+3. Turn each available face into a compact mathematical fingerprint that captures what
+   makes that person's face theirs — the same tool from Phase 1, now doing real work.
+
+4. Blend the two parents' fingerprints together into one "family resemblance" signal.
+   If only one parent's photo is available, the system leans entirely on that one rather
+   than diluting the result with a placeholder for the missing parent.
+
+5. Combine the child's own fingerprint with that family-resemblance signal, plus the age
+   information, into one final instruction set that goes to the image generator.
+
+   Worth explaining a decision we made here, because it's the trickiest part of the
+   whole pipeline: the original plan called for mashing every piece of information —
+   child's face, parents' blended face, age gap, demographic details — into one single
+   number-blob and feeding all of it to the image generator at once. In practice, the
+   image generator we're using was specifically trained to understand faces one way, and
+   trying to smuggle extra unrelated information (age, ethnicity, gender) into that same
+   channel would have confused it rather than helped, since it was never taught to read
+   information that way. So we split the job along the lines that actually make sense:
+   face information (the child, blended with the parents) goes through the face-specific
+   channel the generator already understands well, while age and demographic
+   information get handed over in plain descriptive language instead, like giving
+   instructions in words rather than trying to encode them into the face signal itself.
+   Both pieces still get built and combined the way the original design called for — we
+   just route each piece through the channel it's actually suited for.
+
+   We also built this blending step as a small learnable component rather than a fixed
+   formula, but — since it hasn't been trained on real examples yet — we deliberately
+   set it up so that, right now, it behaves exactly like a sensible fixed formula (weighted
+   mostly toward the child's own face, with some influence from the parents) rather than
+   producing something random or unreliable. Once we have real "child photo → actual
+   older photo" pairs to learn from, this piece can be trained to do better than that
+   simple formula on its own — the scaffolding is already in place for that.
+
+6. Generate the actual image using all of the above as guidance.
+
+7. Do that four separate times per request, each time nudging things slightly — a
+   different random starting point, a slightly different balance between the two
+   parents, a slightly different strength on the age adjustment — so that instead of one
+   single "guess," the system produces a small spread of plausible outcomes. That mirrors
+   how a person would answer this question too: not with false certainty, but with a
+   short list of "here are a few ways this could plausibly look."
+
+We tested this whole chain with a placeholder image just to make sure every step talks
+to the next one correctly and nothing breaks along the way. The next real test uses
+actual parent-and-child photos from the family-photo dataset we downloaded in Phase 1.5,
+so we can see how it performs on genuine family resemblance rather than a stand-in.
+
+
+WHERE THINGS STAND
+
+The machine works, the models run on the actual graphics hardware the way they should,
+all five datasets are in place, and the full step-by-step logic — from "here's a photo
+and some facts" through to "here are four aged versions" — is built and wired together
+end to end. What's left is testing it against real family photos instead of placeholders,
+and eventually training that one learnable blending step on real before-and-after
+examples so it can do better than its current sensible-default behavior.
