@@ -303,6 +303,97 @@ in how forensic identification actually works, but it is currently untested.
 
 
 ================================================================================
+ENTRY 3 — TEXT CONDITIONING OVERRIDES PHOTOGRAPHIC EVIDENCE
+Date: 2026-08-19
+Severity: HIGH — this is a design hazard, not just a bug
+================================================================================
+
+--- 3.1 WHAT WAS OBSERVED ---
+
+First real-family run (TSKinFace FMD-1, run 20260819-111925). Inputs were three
+real photographs: a white child, a white mother, a white father. All four
+generated predictions were East Asian girls, bearing no ethnic resemblance to
+any of the three input faces.
+
+Immediate cause: the test cell hardcoded ethnicity="East Asian" with the comment
+"TSKinFace is predominantly East Asian" — an unverified assumption, and wrong for
+this family. TSKinFace contains families of multiple ethnicities.
+
+--- 3.2 WHY THIS IS MORE THAN A TYPO ---
+
+The shallow fix is one string. The finding underneath is structural:
+
+  A SINGLE WORD IN THE TEXT PROMPT OVERRODE THE FACIAL IDENTITY CARRIED BY THREE
+  REAL PHOTOGRAPHS PASSED THROUGH IP-ADAPTER-FACEID AT SCALE 0.6.
+
+For a system whose entire premise is "predict what THIS SPECIFIC child looks
+like", a demographic dropdown that can silently override the photographic
+evidence is dangerous:
+  - A careless or mistaken dropdown selection produces a confident, well-framed,
+    correctly-composed, completely wrong-ethnicity face.
+  - Nothing in the output flags the contradiction. The conditions table dutifully
+    reports "Ethnicity: East Asian" while the input thumbnails show white faces,
+    and no check compares the two.
+  - In a missing-child context this is worse than producing nothing: it actively
+    misdirects search effort toward the wrong appearance.
+
+This deserves to be treated as a safety property of the system, not a usability
+nit: THE PHOTOGRAPHS ARE STRONGER EVIDENCE THAN A DROPDOWN, and the architecture
+currently lets the dropdown win.
+
+--- 3.3 THE SAME EVIDENCE REVEALS STAGE B IS INERT ---
+
+The prompt requested "18 year old". The child input is roughly 8-10. The outputs
+look roughly 10-12 — barely aged at all.
+
+So text conditioning is strong enough to completely override ethnicity, but not
+strong enough to drive the aging. That asymmetry points at a real gap:
+
+  - Stage B computes biological_age_gap correctly (verified: 8.00 years).
+  - It is passed into MultimodalFusionMLP.
+  - MultimodalFusionMLP's final layer is ZERO-INITIALISED, so its `correction`
+    output is exactly zero, so the age_gap contributes EXACTLY NOTHING to the
+    conditioning embedding.
+  - Therefore age information reaches the generator ONLY through the text prompt,
+    where it loses to the face embedding's pull toward the input child's apparent
+    age.
+
+=> AS OF NOW, THE SYSTEM DOES NOT MEANINGFULLY AGE-PROGRESS. It generates an
+   identity-preserving, ID-styled face at approximately the input age. Stage B is
+   architecturally present and numerically correct but has no causal effect on
+   the output.
+=> This is the gap between what the patent claims about "temporal-medical
+   warping" and what the implementation currently does. It is fixable (train the
+   fusion MLP) but must not be described as working until it is.
+
+--- 3.4 CANDIDATE FIXES FOR THE DEMOGRAPHIC OVERRIDE (undecided) ---
+
+(a) Default ethnicity to unspecified and omit it from the prompt, letting the
+    face embedding carry ethnic features. Simplest, and arguably most correct:
+    the photos already encode this. Cost: loses explicit demographic control,
+    which the patent spec calls for.
+(b) Auto-detect ethnicity from the child photo and use that, with the dropdown as
+    an override that must be deliberate. insightface's buffalo_l ships a
+    genderage model but not ethnicity; UTKFace (already downloaded, has ethnicity
+    labels) could train a small classifier.
+(c) Keep the dropdown but add a contradiction check: compare the stated
+    demographic against a prediction from the photo, and warn loudly in the
+    conditions table when they disagree. Does not prevent the error but makes it
+    visible, which is the current total failure.
+(d) Lower IP-Adapter scale / raise it, to rebalance text vs face influence.
+    Crude, and trades one distortion for another.
+
+Leaning (a) as default with (c) as a guard. Deferred — being worked separately.
+
+--- 3.5 WHAT THIS DOES NOT INVALIDATE ---
+
+Stage D (heritability weighting) IS verified working from this same run: alpha
+varied 0.30 / 0.40 / 0.50 / 0.60 across outputs with both parents detected, which
+is the first genuine exercise of the parent-blending path. That result stands
+independently of the ethnicity problem.
+
+
+================================================================================
 OPEN RESEARCH QUESTIONS
 ================================================================================
 
@@ -326,3 +417,12 @@ OPEN RESEARCH QUESTIONS
    fixed 60/40 child/parent blend by construction. Candidate training data:
    FG-NET same-subject cross-age pairs, CACD same-identity cross-age pairs,
    TSKinFace parent-child triples.
+   PROMOTED TO HIGH PRIORITY by Entry 3.3 — until this is trained, Stage B's
+   age_gap has zero causal effect and the system does not actually age-progress.
+8. Decide and implement the demographic-override fix (Entry 3.4). Being worked
+   separately. Whatever is chosen, add the contradiction check (option c) as a
+   guard regardless, since silent disagreement between stated demographics and
+   photographic evidence is the actual hazard.
+9. Re-run FMD-1 with ethnicity="White/Caucasian" as an immediate sanity check
+   that correct demographics produce a family-plausible face. Cheap, and confirms
+   the diagnosis in Entry 3.1 rather than assuming it.

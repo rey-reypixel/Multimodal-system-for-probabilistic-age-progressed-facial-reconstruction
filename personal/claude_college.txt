@@ -1,0 +1,518 @@
+SESSION RECORD — Claude Code working session
+Project: Multimodal system for probabilistic age-progressed facial reconstruction
+Date: 2026-08-19
+Machine: Windows laptop (local) + NVIDIA DGX B200 via remote JupyterLab (GEU
+         NVIDIA Centre for AI and HPC)
+
+WHAT THIS FILE IS
+A chronological record of the working session: what was asked, what was built,
+what broke, how each failure was diagnosed, and what was decided. Written from
+the session context rather than being a byte-exact transcript — the technical
+content, decisions, and reasoning are faithful; exact wording is not always.
+
+REDACTIONS
+This repository is PUBLIC. The following were present in the working session and
+have been deliberately removed from this record:
+  - The DGX JupyterLab access token  ........................ [REDACTED]
+  - Support staff personal phone numbers .................... [REDACTED]
+  - Support staff contact email ............................. [REDACTED]
+The DGX host/port is an internal address reachable only from the GEU network and
+is referenced only generically below.
+Do not re-add any of the above to this file. If the token was ever committed
+anywhere, it should be rotated.
+
+
+================================================================================
+0. STARTING CONTEXT
+================================================================================
+
+Three documents were provided at the start:
+  - Form2Complete.docx — a filed Indian patent (Form 2, Patents Act 1970) for a
+    "VERIFIED DISASTER PREDICTION AND AUTOMATED MITIGATION SYSTEM". Applicant:
+    Graphic Era (Deemed to be University). Agent: Dr. Pareshkumar C. Dave,
+    IN/PA/3033. Dated April 08, 2026.
+  - Figures.pptx — the 5 patent drawing sheets (Fig. 1-5) for that same patent.
+  - GenAI.docx — a SEPARATE patent-style spec for the missing-child facial
+    age-progression system.
+
+Important disambiguation established early: these are two unrelated inventions
+that happen to sit in sibling Downloads folders. The disaster-prediction patent
+is a finished legal document with nothing to build. GenAI.docx is the one this
+project implements. The session was scoped to coding only.
+
+The GenAI.docx spec describes a 7-stage pipeline (Stages A-G) and includes
+benchmark figures (FID 24.5 -> 16.2, SSIM 0.68 -> 0.87, Heritability Retention
+91.4%, 450ms null-data latency) which the document itself labels "projected,
+simulated metrics ... (prophetic example)". These are NOT measured values, a fact
+that matters and is tracked in research.txt.
+
+
+================================================================================
+1. PHASE 1 — ENVIRONMENT SETUP AND MODEL ACQUISITION
+================================================================================
+
+Goal: prove the model stack runs on the DGX GPU before writing pipeline logic.
+
+1.1 GPU verification
+`nvidia-smi` showed a real B200, but MIG-partitioned — the allocation is one
+slice (`NVIDIA B200 MIG 1g.23gb`, ~20.5GB usable), not the whole card. The
+notebook's original check asserted >=23GB and crashed. Changed to treat <23GB as
+informational and hard-fail only below 8GB, since SD1.5 fp16 + IP-Adapter-FaceID
++ ArcFace fit comfortably in 20.5GB.
+
+Note: the first fix attempt failed because the edit was made to the local file
+while the DGX had the previously-uploaded copy. Established the working pattern
+for the rest of the session: paste cell contents directly into the live
+JupyterLab rather than re-uploading and re-running everything.
+
+1.2 SD1.5 model ID had changed
+`runwayml/stable-diffusion-v1-5` was removed from Hugging Face by RunwayML.
+Switched to the community successor mirror
+`stable-diffusion-v1-5/stable-diffusion-v1-5`.
+
+1.3 onnxruntime-gpu does not work on this hardware
+`FaceAnalysis(providers=["CUDAExecutionProvider", ...])` silently fell back to
+CPU. Diagnosis sequence:
+  - Both `onnxruntime` and `onnxruntime-gpu` were installed at the same version
+    (1.26.0), which is the classic cause. Clean uninstall + reinstall + kernel
+    restart did NOT fix it, ruling that out.
+  - A verbose `InferenceSession` load with logger severity 0 still showed no CUDA
+    EP and produced no useful error, then hung for 260+ seconds.
+  - A nightly `ort-nightly-gpu` build also failed.
+Conclusion: onnxruntime-gpu 1.26.0 does not ship compiled CUDA kernels for
+Blackwell (sm_100). Very new hardware.
+
+The user was explicit that CPU fallback was unacceptable and GPU was required.
+
+Fix adopted: bypass onnxruntime for the recognition step entirely. Converted the
+actual buffalo_l recognition weights (`w600k_r50.onnx`) to a native PyTorch
+module via `onnx2torch`, and run it on `torch.cuda` — the PyTorch CUDA path was
+already verified working. Face DETECTION stays on insightface's CPU path (cheap,
+never the bottleneck); only RECOGNITION (the embedding extraction that matters at
+dataset scale) moved to GPU.
+
+Preprocessing for the converted model was hand-matched against insightface's own
+`ArcFaceONNX` source rather than guessed: BGR->RGB, `(pixel - 127.5) / 127.5`,
+112x112 via `face_align.norm_crop`, output L2-normalised to match
+`.normed_embedding` semantics.
+
+A learning worth recording: several rounds were lost because a kernel restart was
+assumed rather than confirmed. Execution counts kept climbing ([19], not reset to
+[1]), proving the old shared library was still loaded in memory. `pip uninstall`
+changes disk, not a running process.
+
+1.4 Embedding shape
+First inference threw `ValueError: ip_adapter_image_embeds has to be a list of 3D
+or 4D tensors but is 2D`. Fixed at the time by building a 3D tensor. This turned
+out to be incomplete and caused a later bug — see section 4.
+
+1.5 Smoke test
+Completed without OOM. Treated as "Phase 1 verified" at the time. The output
+image was not actually inspected, which is why a real defect survived. See
+section 4.
+
+
+================================================================================
+2. PHASE 1.5 — DATASET ACQUISITION
+================================================================================
+
+Five datasets needed. Nearly every original source had rotted or was throttled.
+
+(1) UTKFace — demographics
+Original "Aligned&Cropped Faces" Google Drive folder returned 404, confirmed both
+via gdown and by opening the folder directly in a browser. Genuinely dead, not a
+permissions or quota issue.
+Replacement: `py97/UTKFace-Cropped` on Hugging Face — whose dataset card
+explicitly states it was re-uploaded because the original link died. Same 23,708
+images, 107MB, same `[age]_[gender]_[race]_[timestamp].jpg` convention, MIT.
+Result: 23,708 files.
+
+(2) KinFaceW-I / II — parent-child pairs
+`kinfacew.com` unreachable from three independent vantage points: the assistant's
+browser tooling (denied), WebFetch (connection refused), and later the DGX's own
+network (`[Errno 101] Network is unreachable`). Three different failure modes on
+three different networks — the site itself is down.
+Recovered via the Internet Archive: the original `.rar` files from the official
+domain, served from a 2017 snapshot. The user downloaded and extracted locally,
+then uploaded the `.rar` files to the DGX.
+Second obstacle: `p7zip-full`'s bundled RAR codec returned "Unsupported Method"
+on every file (open-source p7zip builds often lack real RAR decompression). Fixed
+by installing the actual `unrar` package instead of 7-Zip.
+Result: 3,082 files (1,073 + 2,007 + 2 archives).
+
+(3) TSKinFace — father+mother+child triples
+Google Drive, verified live. Failed initially with `gdown: error: unrecognized
+arguments: --id` — a mid-session gdown upgrade (done while troubleshooting
+UTKFace) had removed the `--id` flag in favour of a positional argument. Fixed
+across all remaining gdown calls.
+Result: 3,384 files.
+Note carried from the source page: the maintainer asks that the dataset not be
+redistributed.
+
+(4) CACD — cross-age same-identity pairs
+Original 3.5GB Drive file hit Google's "too many users have viewed or downloaded
+this file recently" quota throttle.
+Fell back to a PARTIAL Hugging Face mirror, `34data/CACD` — 8,000 of the original
+163,446 images, stored as a single `data.parquet`, preserving CACD's real
+`[age]_[name]_[index].jpg` filenames. Chosen over `oshaban/cacd_cropped_faces`
+because that mirror had no visible filename/label column.
+Two further obstacles:
+  - `datasets.load_dataset()` failed with `ImportError: cannot import name
+    'HfFolder' from 'huggingface_hub.utils'` — an internal inconsistency in the
+    installed huggingface_hub. Upgrading `datasets` did not fix it. Worked around
+    by skipping the `datasets` library entirely: `hf_hub_download` the parquet
+    and read it with pandas, decoding the image column manually via PIL.
+  - The companion metadata `.mat` file never downloaded successfully (connection
+    failures, then a 258-byte error page). Non-blocking — age and identity are
+    already in every filename.
+Result: 8,000 images. Full set still needs backfilling.
+
+(5) FG-NET — held-out validation
+Direct zip, no issues. Result: 3,010 files (1,002 images + landmark files +
+tools). Deliberately held out from all training as ground truth for later
+evaluation.
+
+Final tally: utkface 23,708 / kinfacew 3,082 / tskinface 3,384 / cacd 8,000 /
+fgnet 3,010.
+
+A note on process: an early exchange in this phase involved dataset links and
+access details arriving in a form that appeared to include instructions directed
+at the assistant. Those were flagged rather than acted on, and the user confirmed
+the content directly before anything was run. The underlying links turned out to
+be legitimate.
+
+
+================================================================================
+3. PHASE 2 — CONDITIONING PIPELINE (STAGES A-G)
+================================================================================
+
+3.1 The one real design decision
+The spec describes Stage E as "concatenate [child, parent_blend, age_gap,
+demographics] -> MLP -> Multimodal Conditioning Tensor" fed as one blob into
+Stage F. This cannot work as literally written: IP-Adapter-FaceID's
+cross-attention was pretrained specifically on 512-d ArcFace-space vectors, so an
+arbitrary concatenated tensor would require retraining IP-Adapter's projection
+layers. Stage F's own description in the spec already resolves this by saying
+age and demographics go via the text prompt.
+
+Resolution implemented: the fusion MLP is real and trainable but outputs back
+into 512-d ArcFace space; age and demographics route through the text prompt.
+The MLP's final layer is zero-initialised so that before training it is a
+mathematical no-op and the pipeline falls back to a 60/40 child/parent heuristic
+blend rather than emitting noise.
+(This zero-init decision later turned out to have a significant consequence —
+see section 6.)
+
+3.2 What was built
+  Stages A+C  load_face_embedding() / stage_a_input_acquisition() — detection and
+              embedding combined, since detection is a prerequisite. Missing
+              parents become 512-d zero-tensors (the spec's null-detection).
+  Stage B     stage_b_temporal_medical_warping() — (target-current) * modifier.
+              MEDICAL_MODIFIERS is a placeholder table, explicitly not clinical.
+  Stage D     stage_d_heritability_weighting() — alpha-blend of parent embeddings,
+              auto-shifting to 1.0/0.0 when one parent is absent.
+  Stage E     MultimodalFusionMLP + demographic one-hot encoding.
+  Stages F+G  generate_age_progressed_faces() — orchestration, looping 4x with
+              varied seed, alpha, and age-gap.
+
+
+================================================================================
+4. THE FACE DISTORTION BUG
+================================================================================
+
+Symptom: generated images had normal bodies, clothing, and backgrounds but
+mangled, mask-like faces. That asymmetry was the diagnostic clue — if only faces
+are wrong, the fault is in the face-conditioning path specifically.
+
+Method: compared the implementation line-by-line against diffusers' official
+documented example for `ip-adapter-faceid_sd15.bin`, fetched live rather than
+recalled. Three discrepancies:
+
+  1. No scheduler override. The docs recommend DDIMScheduler or
+     EulerDiscreteScheduler for face models; the code used SD1.5's PNDM default.
+  2. No `set_ip_adapter_scale()` call at all, leaving it at full strength. The
+     docs recommend 0.6 and warn that full strength distorts.
+  3. The embedding tensor was 3D `(2, 1, 512)` where the official example builds
+     4D `(2, 1, 1, 512)` — missing the num_ref_images axis.
+
+(3) was the likely primary cause and the most instructive. diffusers' input
+validation accepts BOTH 3D and 4D without erroring, so this passed silently
+through every prior test — it does not crash, it just misaligns the data during
+an internal reshape.
+
+The lesson recorded at the time: a test that only checks "did this crash?" is not
+a test. When the output is an image, someone has to look at the image.
+
+All three fixed together; verified on the DGX. Faces came out sharp and correct.
+
+
+================================================================================
+5. OUTPUT LEGIBILITY, PERSISTENCE, AND PROMPT DESIGN
+================================================================================
+
+5.1 Unauditable output
+The cell printed run metadata as a text block disconnected from the images and
+never displayed the INPUT photos at all. Given four faces and a separate list of
+four (seed, alpha, age_gap) triples, there was no way to tell which parameters
+produced which image.
+
+This caused real confusion: the outputs all looked like one person and it was not
+clear whether that was correct. It WAS correct — the test passed the same
+`sample_img` as both child and mother, so Stage D's blend was a no-op (alpha=1.00
+selects "mother", which IS the child photo). Nothing in the output surfaced that.
+
+Rebuilt into three sections: input thumbnails with per-file labels; a pandas
+table of every conditioning value with a "Source" column naming the variable it
+came from; and predictions in a 2x2 grid, each captioned with its own parameters.
+Fields the pipeline genuinely does not model (per-parent medical history,
+maternal/paternal geography) are labelled "Not modeled by this pipeline" rather
+than fabricated or omitted.
+
+5.2 mother_present / father_present were not exposed
+The function computed these internally but did not return them, so the caller
+could only infer "missing" from having passed None. That conflates "no photo
+supplied" with "photo supplied but no face detected" — materially different
+states for a forensic-adjacent tool. Both flags added to the returned dict; the
+display now renders three distinct states.
+
+5.3 Every run overwrote the previous one
+`plt.savefig("phase2_smoke_test_grid.png")` used a fixed filename. The pre-fix
+distorted-face images had already been destroyed this way; the only surviving
+record was screenshots. Fixed with `RUN_ID = time.strftime("%Y%m%d-%H%M%S")` and
+per-run artifacts under `outputs/`, including full-resolution individual
+predictions and the conditions table as CSV.
+This fix paid off almost immediately — see 5.4.
+
+5.4 Prompt design: two iterations, one of them a regression
+Original prompt: "a photo of a {age} year old {ethnicity} {gender}, plain
+background, high quality portrait".
+Output: glossy editorial portraits — varying outfits, jewellery, coloured
+backgrounds, dramatic side lighting, off-axis poses, retouched skin. None of it
+requested; it is SD1.5's prior for a generic "portrait" phrase. "plain
+background" was simply not honoured.
+
+Why it matters beyond aesthetics: the deliverable is an image a stranger must
+match against a real face in a shop or on CCTV. Editorial styling actively hurts
+that — off-axis poses and dramatic lighting hide bone geometry; makeup and
+jewellery are trivially mutable and distracting; and SD1.5's beautification bias
+regularises faces toward an attractive prototype, which is precisely wrong when
+the target is one specific individual. AN IDEALISED FACE IS A WRONG FACE.
+
+FIRST ATTEMPT (a regression): rewrote to "passport-style identification
+photograph of a {age} year old ...". SD1.5 took this literally and rendered the
+PHYSICAL ARTIFACT — framed ID photos mounted on brick walls, ID cards with
+garbled text, printed documents, multiple faces per image. Worse than the
+original. Naming a document summons the document.
+
+Compounding it, a likely silent truncation bug: CLIP caps at 77 tokens and the
+negative prompt ran ~36 comma-separated terms, almost certainly past the cap,
+with "multiple people" dead last — which would explain why it never suppressed
+the duplicate faces.
+
+SECOND ATTEMPT (worked): describe the photographic qualities directly with no
+document nouns — "plain frontal headshot of a {age} year old {ethnicity}
+{gender}, one person, centered, facing camera, neutral expression, even lighting,
+plain grey backdrop, natural skin, no makeup, sharp focus". Negative prompt cut
+to 24 terms ordered by observed failure frequency. Added
+`check_prompt_token_budget()` so truncation is visible rather than silent.
+Verified: single centered faces, plain backdrops, no artifacts.
+
+Both the broken and fixed runs are preserved in `outputs/` — which is exactly
+what the run-archiving fix in 5.3 was for.
+
+
+================================================================================
+6. THE REAL-FAMILY TEST — MILESTONE AND TWO SERIOUS FINDINGS
+================================================================================
+
+Every test up to this point had used the same photo for child and mother, making
+Stage D mathematically inert. The real test needed three genuinely different
+people.
+
+6.1 TSKinFace structure, resolved
+cropped/ holds per-person crops named {GROUP}-{familyN}-{ROLE}.jpg, e.g.
+FMD-1-D.jpg / FMD-1-F.jpg / FMD-1-M.jpg. FMD 822 files, FMS 855, FMSD 912.
+Auto-grouping across FMD+FMS yields 559 complete father+mother+child families.
+source/ holds whole-family group photos, so cropped/ is the correct set.
+
+6.2 64x64 crops defeat face detection
+Cell B failed with `AssertionError: Child photo is required and must contain a
+detectable face`. Diagnosed rather than assumed: measured FMD-1-D.jpg at 64x64,
+detected as-is = 0, after upscale+pad = 1. RetinaFace needs both resolution and
+margin around the face; a tight crop supplies neither.
+Fix: three-path load_face_embedding — detect as-is; upscale to >=320 short side
+and pad 30% then re-detect (recovers crops AND keeps proper landmark alignment);
+finally embed directly at 112x112 without alignment, warning loudly. A
+`allow_precropped_fallback=False` switch disables the last path for user uploads,
+where "no face found" beats silently embedding a photo of a car.
+FMD-1 resolved via path 2 — full-quality aligned embeddings, no fallback.
+
+6.3 STAGE D VERIFIED WORKING (the Phase 2 milestone)
+Family FMD-1, both parents detected: alpha varied 0.30 / 0.40 / 0.50 / 0.60
+across the four outputs. First genuine exercise of the parent-blending path.
+
+6.4 FINDING: text conditioning overrides photographic evidence (HIGH severity)
+The generated faces were East Asian girls. The FMD-1 inputs are a white child,
+white mother, white father.
+
+Proximate cause: the test cell hardcoded ethnicity="East Asian" on the unverified
+assumption that TSKinFace is predominantly East Asian. Wrong for this family.
+
+The underlying finding matters far more than the typo: ONE WORD OF TEXT PROMPT
+OVERRODE THE FACIAL IDENTITY CARRIED BY THREE REAL PHOTOGRAPHS through
+IP-Adapter-FaceID at scale 0.6. And nothing flags the contradiction — the
+conditions table reports the stated ethnicity while the input thumbnails show
+something else, with no check comparing them.
+
+For a missing-child tool this is worse than failing outright: it produces a
+confident, well-composed, wrong-ethnicity face that would misdirect a search.
+Treated as a safety property, not a usability nit. The photographs are stronger
+evidence than a dropdown, and the architecture currently lets the dropdown win.
+
+Candidate fixes (deferred, being worked separately): default ethnicity to
+unspecified and let the face embedding carry it; auto-detect from the photo with
+the dropdown as a deliberate override; or keep the dropdown but add a
+contradiction check that warns when stated demographics disagree with the image.
+Leaning toward the first, with the contradiction check as a guard regardless.
+
+6.5 FINDING: Stage B has no causal effect
+The prompt requested "18 year old"; the input child is roughly 8-10; the outputs
+look roughly 10-12. Text conditioning is strong enough to override ethnicity
+completely but not to drive aging.
+
+Traced: Stage B computes base_age_gap correctly (8.00 years, visible in the
+conditions table) and passes it to MultimodalFusionMLP — whose final layer is
+ZERO-INITIALISED, so its correction output is exactly zero and age_gap
+contributes literally nothing. Age reaches the generator only via the text
+prompt, where it loses to the face embedding.
+
+=> THE SYSTEM DOES NOT CURRENTLY AGE-PROGRESS in any meaningful sense. It
+   produces an identity-preserving, ID-styled face at approximately the input
+   age. Stage B is architecturally present and numerically correct but causally
+   inert until the fusion MLP is trained.
+This is the gap between what the patent claims about temporal-medical warping and
+what the implementation does. Fixable, but must not be described as working
+until it is.
+
+
+================================================================================
+7. PRIOR ART AND NOVELTY REVIEW
+================================================================================
+
+A literature search was run to check what the patent's claims actually contend
+with. Full detail in research.txt Entry 1. Summary:
+
+ALREADY EXISTS (not novel):
+  - Age progression for missing children: NCMEC forensic artists since 1989,
+    7,500+ progressions, using parent and sibling photos. ChildGAN (Pattern
+    Recognition, 2022) does this with a VAE+GAN, tested on real missing children
+    with occlusions and low resolution.
+  - Kinship-guided age progression: KinGAP (Pattern Recognition, 2016).
+  - Parent-embedding -> child-face synthesis: ChildNet (2023) — GAN-inversion of
+    parent images, kinship module, age & gender manipulation module.
+  - INDEPENDENT MATERNAL/PATERNAL WEIGHTING: StyleDiT (Dec 2024) includes a
+    "Relational Trait Guidance" mechanism giving independent control over each
+    parental image's influence. This directly anticipates Stage D and predates
+    the April 2026 filing. The most exposed claim.
+  - Diffusion-based age transformation: SelfAge, AgeBooth, DiverAge (2025).
+  - Multiple plausible outputs: standard ("diverse", "pluralistic").
+
+APPEARS DEFENSIBLE:
+  - MEDICAL CONDITION AS A COMPUTATIONAL MODIFIER ON AGING RATE. A 2024 Journal
+    of Forensic and Legal Medicine paper establishes that Down syndrome produces
+    facial growth trajectories deviating from standard ones and that this matters
+    for missing-persons age progression — motivated by DS individuals' elevated
+    abduction risk. But that work is anthropometric review, not an automated
+    generative system. No prior art found for a generative pipeline that takes a
+    medical condition as an input parameter and modulates the transformation.
+    CAVEAT: our MEDICAL_MODIFIERS are placeholder constants, not clinically
+    derived — which currently undermines this exact claim.
+  - Null-robustness as an explicit mechanism. No direct prior art found, but
+    novelty and NON-OBVIOUSNESS are different bars and "handle the missing input"
+    may be deemed obvious.
+  - The specific four-way combination.
+
+LIMITATIONS OF THAT SEARCH: academic literature and general web only. NO patent
+databases (USPTO, Espacenet, Google Patents, WIPO) were searched — which is the
+search that actually counts for filing. Not conducted by a patent attorney. Treat
+as directional, not a clearance opinion.
+
+SECTION 3(k) OBSERVATION: the Form 2 draft is heavily hardware-framed ("strictly
+defined as a specialized hardware apparatus", enumerating GPU/TPU, memory
+modules, storage, acquisition interface). This reads as deliberate drafting
+around Section 3(k) of the Indian Patents Act, which excludes "a computer
+programme per se". Worth confirming with the patent agent that the framing is
+load-bearing enough — particularly since the genuinely novel element (the medical
+modifier) is a scalar multiplier, i.e. the most mathematical part of the system.
+
+RECOMMENDED CLAIM STRATEGY (non-legal opinion): lead with medical-condition
+conditioning as the primary independent claim; demote heritability weighting to a
+dependent claim given StyleDiT; expect obviousness pushback on null-robustness;
+commission a real patent-database search; and ground MEDICAL_MODIFIERS in actual
+anthropometric literature so the implementation supports the claim.
+
+
+================================================================================
+8. DELIVERABLES PRODUCED
+================================================================================
+
+  age_progression_pipeline.ipynb  — Phases 1, 1.5, 2; 52 cells
+  requirements.txt                — dependencies (torch installed separately)
+  what_why.txt                    — plain-language narrative of what and why
+  progress.txt                    — detailed technical build/debug log
+  research.txt                    — prior-art findings and design rationale
+  outputs/                        — archived per-run results with provenance README
+  personal/claude_college.txt     — this file
+
+All committed to the public GitHub repository.
+
+
+================================================================================
+9. PHASE STATUS AT SESSION END
+================================================================================
+
+  Phase 1    — environment + models ............ DONE, GPU-verified
+  Phase 1.5  — datasets ........................ DONE (CACD partial: 8k/163k)
+  Phase 2    — Stages A-G ...................... BUILT; Stage D verified;
+                                                 Stage B causally inert
+  Phase 3    — Gradio UI ....................... NOT STARTED
+  Phase 4    — evaluation (FID/SSIM/FG-NET) .... NOT STARTED
+
+Immediate next actions:
+  1. Resolve the demographic-override problem (6.4). Being worked separately.
+  2. Train MultimodalFusionMLP so Stage B actually does something (6.5).
+     Promoted to high priority — the system does not age-progress without it.
+  3. Re-run FMD-1 with the correct ethnicity as a sanity check.
+  4. Backfill full CACD.
+  5. Build the Gradio UI (the originally stated final deliverable).
+  6. Run real FID/SSIM against held-out FG-NET to replace the projected numbers.
+
+
+================================================================================
+10. THINGS WORTH REMEMBERING FROM THIS SESSION
+================================================================================
+
+1. "It ran without erroring" is not "it worked". The face distortion, the silent
+   prompt truncation, and the inert Stage B all passed every test that only
+   checked for exceptions. Each was caught only by looking at output or tracing
+   data flow.
+
+2. Permissive APIs hide bugs. diffusers accepted a 3D tensor where it wanted 4D
+   and silently misaligned the data. CLIP truncates past 77 tokens with no
+   warning. Neither raised anything.
+
+3. Verify assumptions before building on them. The hardcoded "TSKinFace is
+   predominantly East Asian" assumption produced four confidently wrong outputs.
+   The kernel-restart assumption cost several rounds.
+
+4. Old academic links rot. Four of five datasets needed a replacement source.
+   The pattern that worked every time: confirm the source is genuinely dead, then
+   look for where the same data actually lives now.
+
+5. Archive everything, keyed by run. Fixed output filenames destroyed the
+   pre-fix evidence before anyone thought to compare.
+
+6. Be honest about what is not yet true. The system does not age-progress today,
+   Stage D's novelty is substantially anticipated by prior art, and the benchmark
+   numbers are simulated. All three are recoverable; none are helped by being
+   described optimistically.
