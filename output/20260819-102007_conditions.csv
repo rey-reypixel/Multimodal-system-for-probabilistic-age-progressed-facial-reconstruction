@@ -1,0 +1,10 @@
+Field,Value,Source
+Current age -> Target age,8 -> 16,RUN_SETTINGS
+Medical condition (modifier),none (x1.0),RUN_SETTINGS + MEDICAL_MODIFIERS
+Base biological age gap,8.00 years,test_info['base_age_gap']
+Ethnicity / Gender (target),South Asian / female,RUN_SETTINGS
+Mother photo provided?,Yes — face detected,mother_present (Stage A)
+Father photo provided?,No,father_present (Stage A)
+Per-parent medical/genetic history,Not modeled by this pipeline,n/a
+Maternal / Paternal geographic origin,Not modeled by this pipeline,n/a
+Text prompt sent to generator,"a photo of a 16 year old South Asian female, plain background, high quality portrait",build_prompt()
