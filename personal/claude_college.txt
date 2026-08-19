@@ -453,22 +453,98 @@ anthropometric literature so the implementation supports the claim.
 
 
 ================================================================================
-8. DELIVERABLES PRODUCED
+8. REPOSITORY AND PORTABILITY DECISIONS
+================================================================================
+
+8.1 Committing generated outputs to a public repo
+A request came to push the archived run images to GitHub. Two blockers were
+raised before acting:
+  - The files were on the DGX, not the local machine, so nothing could be staged.
+  - The repository is PUBLIC (verified), and `*_realfamily_inputs.png` is a
+    montage of three real identifiable people from TSKinFace — including a minor.
+    Publishing it puts those photographs in public git history, where removal is
+    genuinely hard, and runs against TSKinFace's redistribution request. The
+    generated predictions are a greyer case: synthetic, but derived from and
+    designed to resemble a real minor.
+
+Five options were laid out (commit nothing / synthetic runs only / predictions
+but not the real-photo montage / make the repo private first / commit
+everything). The user chose to commit everything, publicly, with the tradeoff
+understood. That was actioned.
+
+Mitigation added rather than argued further: `outputs/README.md` documents
+provenance — that predictions are AI-generated and must never be presented as
+photographs of anyone; that the input montages contain real TSKinFace
+individuals whose maintainer asks the dataset not be redistributed; that no
+accuracy claim is supported by any of it; and a removal-request route.
+
+A staging bug surfaced here too: downloaded artifacts had landed in `output/`
+(singular) while the notebook writes to `outputs/` (plural), so the .gitignore
+exception missed them and only two stray CSVs got committed. Consolidated into
+`outputs/`.
+
+8.2 Moving datasets to a machine without DGX access
+Follow-up request: zip all datasets and put them on GitHub, to work from a
+second laptop.
+
+Not done, for reasons in ascending order of importance:
+  - GitHub hard-rejects files over 100MB. The five datasets are roughly
+    500MB-1GB. The push would simply fail.
+  - Most of them carry academic-use redistribution terms, and TSKinFace's
+    maintainer specifically asks it not be passed around. Bundling them into a
+    public archive is precisely the thing that request exists to prevent.
+  - It is unnecessary. Four of five download from public sources reachable from
+    anywhere.
+
+The situation then sharpened: DGX access is restricted to the campus network, so
+from home the machine is unreachable entirely. The datasets genuinely are needed
+locally — but the right move is still to RE-DOWNLOAD rather than TRANSFER.
+
+Built `download_datasets.py` for this: standalone, no GPU, no notebook, no DGX.
+Fetches UTKFace and CACD from Hugging Face, TSKinFace from Drive, FG-NET from its
+direct URL. Skips anything already present using a file-count floor (so a
+half-finished download doesn't register as complete), and one dataset failing
+does not abort the rest, since Drive throttling and network flakiness are common
+enough to want per-dataset retry via `--only`.
+
+KinFaceW remains the one exception and cannot be automated — kinfacew.com is
+still down, so there is no live source. The script looks for local copies in
+Downloads (or `KINFACEW_SRC`), extracts them, and prints transfer instructions
+if it finds nothing. At ~6.6MB total the archives fit in a single email.
+
+Practical note recorded for the home setup: without a GPU, generation is not
+viable there (SD1.5 on CPU is impractically slow). But the deferred ethnicity
+work is a good fit — UTKFace carries ethnicity in every filename, so training or
+evaluating a small demographic classifier is comfortable on CPU.
+
+8.3 Credential hygiene
+The DGX JupyterLab access token was pasted into the working session in plain
+text, along with support staff phone numbers. All were redacted from this file
+before it was committed, and the redaction is declared at the top.
+OUTSTANDING ACTION: rotate the token with the AI & HPC team. It existed in plain
+text in a session whose record is now in a public repository, and rotating costs
+one email.
+
+
+================================================================================
+9. DELIVERABLES PRODUCED
 ================================================================================
 
   age_progression_pipeline.ipynb  — Phases 1, 1.5, 2; 52 cells
+  download_datasets.py            — standalone dataset fetcher, no GPU/DGX needed
   requirements.txt                — dependencies (torch installed separately)
   what_why.txt                    — plain-language narrative of what and why
-  progress.txt                    — detailed technical build/debug log
-  research.txt                    — prior-art findings and design rationale
-  outputs/                        — archived per-run results with provenance README
+  progress.txt                    — technical build/debug log, Problems 1-11
+  research.txt                    — prior-art findings and design rationale,
+                                    Entries 1-3
+  outputs/                        — archived per-run results + provenance README
   personal/claude_college.txt     — this file
 
 All committed to the public GitHub repository.
 
 
 ================================================================================
-9. PHASE STATUS AT SESSION END
+10. PHASE STATUS AT SESSION END
 ================================================================================
 
   Phase 1    — environment + models ............ DONE, GPU-verified
@@ -479,17 +555,26 @@ All committed to the public GitHub repository.
   Phase 4    — evaluation (FID/SSIM/FG-NET) .... NOT STARTED
 
 Immediate next actions:
-  1. Resolve the demographic-override problem (6.4). Being worked separately.
-  2. Train MultimodalFusionMLP so Stage B actually does something (6.5).
+  1. Rotate the DGX access token (8.3).
+  2. Resolve the demographic-override problem (6.4). Being worked separately on
+     a second machine.
+  3. Train MultimodalFusionMLP so Stage B actually does something (6.5).
      Promoted to high priority — the system does not age-progress without it.
-  3. Re-run FMD-1 with the correct ethnicity as a sanity check.
-  4. Backfill full CACD.
-  5. Build the Gradio UI (the originally stated final deliverable).
-  6. Run real FID/SSIM against held-out FG-NET to replace the projected numbers.
+  4. Re-run FMD-1 with the correct ethnicity as a sanity check.
+  5. Backfill full CACD.
+  6. Build the Gradio UI (the originally stated final deliverable).
+  7. Run real FID/SSIM against held-out FG-NET to replace the projected numbers.
+
+Setup on a machine without DGX access:
+    git clone <repo>
+    pip install huggingface_hub pandas pillow gdown
+    python download_datasets.py
+  then email yourself KinFaceW-I.zip and KinFaceW-II.zip (~6.6MB) from the
+  machine that has them, drop them in Downloads, and re-run.
 
 
 ================================================================================
-10. THINGS WORTH REMEMBERING FROM THIS SESSION
+11. THINGS WORTH REMEMBERING FROM THIS SESSION
 ================================================================================
 
 1. "It ran without erroring" is not "it worked". The face distortion, the silent
@@ -516,3 +601,14 @@ Immediate next actions:
    Stage D's novelty is substantially anticipated by prior art, and the benchmark
    numbers are simulated. All three are recoverable; none are helped by being
    described optimistically.
+
+7. Reproducing beats transferring. The instinct when a second machine is needed
+   is to move the data. But four of five datasets re-download from source in
+   minutes, and the one that cannot is 6.6MB. A pipeline that can rebuild its own
+   inputs is portable by construction; one that depends on a ~1GB archive is not.
+
+8. Think before publishing, then respect the decision. Pushing real people's
+   photographs to a public repository is close to irreversible, so the tradeoff
+   was surfaced with concrete options rather than assumed either way. Once the
+   call was made, the useful contribution was mitigation — provenance
+   documentation and a removal route — not repeating the objection.
