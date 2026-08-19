@@ -10,13 +10,19 @@ __pycache__/
 venv/
 .venv/
 
-# Datasets and generated outputs (large, don't belong in git)
+# Raw datasets — never committed (large, and redistribution-restricted)
 data/
+
+# Images ignored by default...
 *.png
 *.jpg
 *.jpeg
+
+# ...except docs and the archived run outputs, which are deliberately tracked
+# as a visual record of each run. See outputs/README.md for provenance.
 !docs/**/*.png
 !docs/**/*.jpg
+!outputs/**
 
 # OS junk
 .DS_Store

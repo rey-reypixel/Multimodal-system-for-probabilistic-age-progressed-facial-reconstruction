@@ -1,0 +1,11 @@
+Field,Value,Source
+TSKinFace family,FMD-1,auto-discovered from cropped/
+Current age -> Target age,10 -> 18  (ASSUMED — dataset has no age labels),RUN_SETTINGS
+Medical condition (modifier),none (x1.0),RUN_SETTINGS + MEDICAL_MODIFIERS
+Base biological age gap,8.00 years,test_info['base_age_gap']
+Ethnicity / Gender (target),East Asian / female,RUN_SETTINGS
+Mother photo provided?,Yes — face detected,mother_present (Stage A)
+Father photo provided?,Yes — face detected,father_present (Stage A)
+Alpha values used (Stage D),"0.30, 0.40, 0.50, 0.60   <- should VARY, not be pinned at 1.00",test_info['runs']
+Text prompt sent to generator,"plain frontal headshot of a 18 year old East Asian female, one person, centered, facing camera, neutral expression, even lighting, plain grey backdrop, natural skin, no makeup, sharp focus",build_prompt()
+Negative prompt,"picture frame, framed photo, poster, document, ID card, text, watermark, collage, two people, multiple faces, glamour, fashion model, airbrushed, heavy makeup, jewelry, hat, sunglasses, profile view, looking away, dramatic lighting, busy background, blurry, deformed, low quality",FORENSIC_NEGATIVE_PROMPT
