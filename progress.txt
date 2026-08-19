@@ -258,17 +258,139 @@ huggingface.co/docs/diffusers, not assumed from memory) and found three concrete
    `.unsqueeze(0).unsqueeze(0)` (3D) to `.view(1, 1, 1, -1)` (4D) before the
    `torch.cat` with the zero/negative embedding.
 
-Status: fixes applied and pushed to the notebook; not yet re-verified on the DGX (no
-GPU available locally to test). Next step is re-running Step 4 and the Phase 2 smoke
-test to confirm the face distortion is actually resolved.
+Status: VERIFIED FIXED. Re-run on the DGX after applying all three changes; both the
+Step 4 smoke test and the Phase 2 grid now produce sharp, undistorted, correctly-framed
+faces. Root cause was almost certainly (3), the embedding shape — (1) and (2) are
+documented best practice and were applied at the same time, so their individual
+contribution wasn't isolated.
+
+Incidental non-issue observed in the same output: `FutureWarning: 'estimate' is
+deprecated since version 0.26` from `insightface/utils/face_align.py:23`. This is
+insightface's own internal use of a scikit-image API that's being renamed; not our code,
+no action needed, harmless until insightface updates.
+
+
+================================================================================
+POST-FIX ROUND 2 — OUTPUT LEGIBILITY, PERSISTENCE, AND PROMPT DESIGN
+================================================================================
+
+Three further problems surfaced once the images were actually inspectable. None were
+crashes; all were cases of the pipeline being technically functional but practically
+wrong or unauditable.
+
+--- Problem 4: output was not auditable ---
+The Phase 2 cell printed run metadata as a text block spatially disconnected from the
+images, and never displayed the *input* photos at all. Given four output faces and a
+separate list of four (seed, alpha, age_gap) triples, there was no way to tell which
+parameters produced which image, nor to verify which reference photos were used.
+
+This actively caused user confusion: the outputs all looked like one person, and it was
+not clear from the cell whether that was correct behavior or a bug. It was in fact
+correct — the test passes the same `sample_img` as both child and mother, so Stage D's
+blend is mathematically a no-op (alpha=1.00 selects "mother", which IS the child photo),
+making all four outputs single-identity variations distinguished only by seed. Nothing in
+the output surfaced that.
+
+Fix: rebuilt the Phase 2 output cell into three explicit sections —
+  SECTION 1: input thumbnails, each captioned with a `*_LABEL` string naming the exact
+             source file/photo (not a generic "mother (input)").
+  SECTION 2: a pandas DataFrame of every conditioning value actually used, with a
+             "Source" column naming the variable it was read from. Fields the pipeline
+             genuinely doesn't model (per-parent medical history, maternal/paternal
+             geographic origin) are explicitly labeled "Not modeled by this pipeline"
+             rather than being fabricated or silently omitted.
+  SECTION 3: predictions in a 2x2 grid (was 1x4), each captioned with its own
+             seed/alpha/age_gap inline rather than in a separate list.
+
+Note on ordering: generation now runs BEFORE Sections 1-2 render, because those sections
+report the real detection outcome, which only exists post-generation.
+
+--- Problem 5: mother_present/father_present were not exposed ---
+`generate_age_progressed_faces()` computed `mother_present`/`father_present` internally
+(from `stage_a_input_acquisition`, which reflects actual face-detection success) but did
+not return them. The caller could therefore only infer "parent missing" from whether it
+had itself passed `None`.
+
+This conflates two materially different states:
+  (a) no photo was supplied, versus
+  (b) a photo was supplied but no face could be detected in it.
+For a forensic-adjacent tool, (b) silently presenting as (a) is a correctness problem —
+a reviewer would have no indication that a supplied photo failed to contribute.
+
+Fix: both flags added to the returned info dict; Sections 1 and 2 now render three
+distinct states ("Yes — face detected" / "No" / "Photo given, but no face detected").
+
+--- Problem 6: every run overwrote the previous run's outputs ---
+`plt.savefig("phase2_smoke_test_grid.png")` used a fixed filename, so each execution
+destroyed the prior result. The pre-fix distorted-face images were already lost this way;
+the only surviving record is screenshots pasted into the working session. This defeats
+before/after comparison, which is exactly what was needed to validate the distortion fix.
+
+Fix: `RUN_ID = time.strftime("%Y%m%d-%H%M%S")` per execution; all artifacts written to
+`outputs/{RUN_ID}_*`:
+  - `{RUN_ID}_inputs.png`            — the reference-photo figure
+  - `{RUN_ID}_conditions.csv`        — the full conditions table, machine-readable
+  - `{RUN_ID}_prediction{1..4}.png`  — full-resolution individual faces (NOT just the
+                                       downsampled matplotlib grid, which loses detail)
+  - `{RUN_ID}_predictions_grid.png`  — the labeled 2x2 grid
+`outputs/` is gitignored (covered by the existing `*.png` rule); this is local run
+history, not source.
+
+--- Problem 7: prompt produced fashion portraits, not identification images ---
+Original prompt: `"a photo of a {target_age} year old {ethnicity} {gender}, plain
+background, high quality portrait"`.
+
+Observed output: glossy editorial portraits — varying outfits (sarees, jewelry), coloured
+studio backgrounds, dramatic side lighting, off-axis head poses, heavily retouched skin.
+None of this was requested; it is SD1.5's learned prior for a generic "portrait" phrase.
+Note also that "plain background" in the positive prompt was simply not honored.
+
+Why this matters beyond aesthetics: the deliverable is an image a member of the public
+must be able to match against a real face seen in passing, or against CCTV. Editorial
+styling is counterproductive for that:
+  - off-axis poses and dramatic lighting obscure the bone geometry identification relies on
+  - makeup/jewelry/headwear are trivially mutable and distract from invariant features
+  - SD1.5's beautification bias is the sharpest problem: it regularizes faces toward an
+    attractive prototype, which is precisely the wrong direction when the goal is a
+    specific individual. An idealized face is a wrong face.
+
+Fix: rewrote `build_prompt()` to request passport/ID-style framing (front-facing, neutral
+expression, eyes to camera, head and shoulders, even diffuse lighting, plain light grey
+background, natural untouched skin texture, no makeup). Added a module-level
+`FORENSIC_NEGATIVE_PROMPT` replacing the previous four-term negative prompt, grouped as:
+  - anti-beautification: fashion photography, glamour shot, fashion model, beauty
+    retouching, airbrushed, flawless smooth skin
+  - anti-occlusion/distraction: heavy makeup, lipstick, eyeshadow, jewelry, earrings,
+    necklace, headwear, hat, veil, scarf, sunglasses, hands near face, hair covering face
+  - anti-pose/lighting: profile view, side view, looking away, tilted head, dramatic
+    lighting, harsh shadows, coloured lighting, busy background, outdoor scene, full body
+  - general quality: blurry, distorted, deformed, low quality, extra limbs, cropped face,
+    multiple people
+`negative_prompt` is now also returned in the info dict and shown in the Section 2 table,
+so the full conditioning is auditable rather than buried in the function body.
+
+Honest limitation, documented in the notebook alongside the change: this changes the
+*rendering style* of the output, which meaningfully improves usability. It does nothing
+to improve the accuracy of the underlying identity prediction. A well-framed rendering of
+an incorrect face is still incorrect. Any claim about improved identification utility
+would need actual human-matching trials, which have not been run.
+
+Status: applied to the notebook; the tightened prompt has NOT yet been visually verified
+on the DGX (previous verified run still used the old portrait prompt).
 
 
 ================================================================================
 OPEN ITEMS / KNOWN GAPS
 ================================================================================
 
-- Re-verify the three-part IP-Adapter fix above actually resolves the face distortion
-  once re-run on the DGX.
+- [RESOLVED] Face distortion — three-part IP-Adapter fix verified on the DGX.
+- [RESOLVED] Output auditability, run persistence, and mother/father presence
+  reporting — see Problems 4-6 above.
+- Tightened identification-oriented prompt (Problem 7) applied but NOT yet visually
+  verified on the DGX; the last verified run still used the old portrait prompt.
+- No human-matching evaluation of whether the identification-style framing actually
+  improves recognizability. The rationale for it is sound but currently untested;
+  avoid claiming improved identification utility without a trial.
 - CACD is only 8,000 of 163,446 images (Drive throttle) — full set needs backfilling
   once the quota clears, or a complete mirror needs to be found.
 - CACD's metadata `.mat` file never successfully downloaded (umiacs.umd.edu keeps

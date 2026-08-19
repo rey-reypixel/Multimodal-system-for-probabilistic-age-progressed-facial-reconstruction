@@ -160,11 +160,115 @@ actual parent-and-child photos from the family-photo dataset we downloaded in Ph
 so we can see how it performs on genuine family resemblance rather than a stand-in.
 
 
+WHAT WENT WRONG AFTER THAT, AND WHAT WE FIXED
+
+Once we actually looked closely at the pictures coming out — rather than just checking
+that the code ran without errors — several real problems surfaced. Worth writing down,
+because each one taught us something about the difference between "it works" and "it
+works correctly."
+
+1. The faces were coming out distorted.
+
+Everything else in the images looked fine — clothing, backgrounds, bodies, all normal.
+But the faces themselves were mangled, almost mask-like. That specific pattern was the
+clue: if only the face is wrong and everything else is right, the problem has to be in
+the part of the system responsible for faces specifically.
+
+We went back and compared our code line by line against the official usage example from
+the people who built the face-conditioning tool. Three things were off:
+
+  - We were using the wrong "scheduler." Think of it as the strategy the image generator
+    uses to go from noise to a finished picture. The tool's own documentation specifically
+    recommends a particular one for faces; we'd left it on the general-purpose default.
+
+  - We never set the strength dial. There's a setting controlling how strongly the face
+    information influences the result, and we'd simply never touched it, so it ran at
+    full blast — which the documentation warns actually distorts faces rather than making
+    them more accurate.
+
+  - The face data was being handed over in a slightly wrong shape. This was the real
+    culprit, and the sneakiest one. The tool expected the information packaged with one
+    more layer of structure than we were giving it. The frustrating part: the software
+    accepted our version without complaining at all. It didn't crash, didn't warn, didn't
+    error — it just quietly scrambled the face information internally and carried on. So
+    every test we'd run "passed," and we only caught it by actually looking at pictures.
+
+    The lesson we took from that: a test that only checks "did this crash?" is not really
+    a test. If the output is an image, someone has to look at the image.
+
+Fixing all three together cleared it up completely — faces now come out sharp and normal.
+
+2. We couldn't tell what the system had actually been given.
+
+The output was just a row of four faces plus a separate block of text above them. There
+was no way to look at it and know which photos went in, what settings were used, or which
+image corresponded to which settings. For a system whose whole purpose is producing
+evidence-like material, that's genuinely bad — you should never be in a position where
+you can't reconstruct how a particular image was produced.
+
+So we rebuilt the output into three clearly labeled sections: first the actual input
+photos with labels saying exactly which file each one is, then a table of every single
+setting that influenced the result and where each value came from, then the generated
+faces — each one individually labeled with its own settings. The whole thing now reads as
+an audit trail: these photos, plus these conditions, produced these faces.
+
+While doing that we found a related honesty problem. The system knew whether a parent's
+photo had been provided, but it wasn't distinguishing between two genuinely different
+situations: "no photo was given at all" versus "a photo was given, but the software
+couldn't find a face in it." Those mean very different things to someone reviewing a
+result, so we made the system report them separately instead of lumping them together.
+
+3. Every run was quietly deleting the previous one.
+
+All results were being saved to the same filename every time, so each run overwrote the
+last. We'd actually already lost the earlier distorted-face images this way — the only
+surviving record of them was screenshots taken during the conversation. For a project
+where we want to compare "before the fix" against "after the fix," silently destroying
+your own history is a real problem. Now every run gets its own timestamped folder of
+files, including the full-resolution individual faces and a copy of the settings table.
+
+4. The generated pictures looked like fashion photography.
+
+This one is subtle, because the images looked *good* — glossy magazine-style portraits,
+different outfits and jewelry each time, dramatic lighting. But we never asked for any of
+that. Our prompt just said "high quality portrait," and the image generator filled in the
+rest from what it had learned that phrase usually means.
+
+The problem is that for finding a missing child, a flattering portrait is close to
+worthless. What actually helps is the opposite: a plain, front-facing, evenly lit,
+neutral-expression image — essentially a passport photo. That's the view a stranger
+actually gets of someone's face in a shop or on a security camera, and it's the view that
+shows bone structure clearly instead of hiding it behind styling and shadows.
+
+There's a specific trap here too. These image generators have a strong pull toward making
+faces attractive — smoother skin, more symmetric features, more conventionally
+photogenic. For most uses that's a feature. For this one it's actively harmful, because
+an idealized face is a *wrong* face, and the whole point is accuracy, not appeal. So we
+rewrote the instructions to explicitly ask for a plain identification-style photograph,
+and added a long list of things to actively avoid: makeup, jewelry, headwear, hands near
+the face, dramatic lighting, retouched skin, side angles.
+
+One honest caveat we wrote into the notebook alongside this change: it improves how
+*usable* the pictures are, but it doesn't make the underlying guess about the face any
+more accurate. A well-framed picture of the wrong face is still the wrong face.
+
+
 WHERE THINGS STAND
 
 The machine works, the models run on the actual graphics hardware the way they should,
 all five datasets are in place, and the full step-by-step logic — from "here's a photo
 and some facts" through to "here are four aged versions" — is built and wired together
-end to end. What's left is testing it against real family photos instead of placeholders,
-and eventually training that one learnable blending step on real before-and-after
-examples so it can do better than its current sensible-default behavior.
+end to end. The face-quality bug is fixed, the output is now self-documenting, results
+are properly archived, and the generated images are framed for identification rather than
+for looking pretty.
+
+What's still genuinely untested is the part that matters most. Every test so far has used
+the same placeholder photo for both the child and the parent, which means the
+family-resemblance blending has never actually been exercised — you can't blend a face
+with itself and learn anything. The next real milestone is running it with three
+genuinely different people from the family-photo dataset.
+
+And beyond that, the learnable blending step still hasn't been trained on anything. Right
+now it behaves as a sensible fixed formula by design. Teaching it to do better requires
+real "here's a child, here's the same person years later" photo pairs, which we have the
+data for but haven't built the training loop for yet.
