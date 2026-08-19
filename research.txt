@@ -1,0 +1,328 @@
+RESEARCH LOG — Prior Art, Novelty, and Design Rationale
+Project: Multimodal system for probabilistic age-progressed facial reconstruction
+Repo: https://github.com/rey-reypixel/Multimodal-system-for-probabilistic-age-progressed-facial-reconstruction
+
+Purpose of this file: keep every literature finding, prior-art check, and
+research-backed design decision in one place, separate from the build log
+(progress.txt) and the plain-language narrative (what_why.txt). Append to this
+as new findings come in — do not overwrite earlier entries, since knowing what
+we believed at each point matters.
+
+
+================================================================================
+ENTRY 1 — PRIOR ART AND NOVELTY ASSESSMENT
+Date: 2026-08-19
+Scope of search: academic literature + general web
+NOT searched: USPTO, Espacenet, Google Patents, WIPO
+================================================================================
+
+--- 1.1 WHY THIS SEARCH WAS DONE ---
+
+The patent draft (GenAI.docx) claims a multimodal, medically-conditioned,
+heritability-aware, null-robust, probabilistic age-progression system. Before
+leaning on any of those as "novel," we checked what already exists. The finding
+matters commercially and legally, so it is recorded honestly here including the
+parts that are unfavourable.
+
+
+--- 1.2 WHAT ALREADY EXISTS (PRIOR ART FOUND) ---
+
+(a) Age progression for missing children — LONG ESTABLISHED, NOT NOVEL
+    - NCMEC (National Center for Missing & Exploited Children) has run a forensic
+      age-progression program since 1989, producing 7,500+ age-progressed images
+      of long-term missing children.
+    - Workflow: forensic artists start from a high-resolution photo of the child
+      plus family reference photos, and use Photoshop to merge features from the
+      reference photos with domain knowledge of how children's faces develop.
+      Artists study skull development, analyse family traits, and use ancestry
+      clues. Output goes through peer review by other artists.
+    - Children missing 2+ years are classed "long-term" and routinely
+      age-progressed.
+    - Refs: https://www.missingkids.org/theissues/longtermmissing
+            https://www.missingkids.org/blog/2025/celebrating-35-years-of-adobe-photoshop
+            https://www.wmar2news.com/infocus/science-and-art-creating-age-progressions-to-help-find-missing-kids
+
+(b) Using PARENT photos as kinship guidance — NOT NOVEL
+    - NCMEC's documented process explicitly collects photos of the missing
+      child's biological parents and siblings, ideally taken at the age the
+      child would be now, and merges them with the child's photo.
+      Ref: https://www.missingkids.org/blog/2022/watching-your-child-grow-up-in-pictures
+    - KinGAP — "Kinship-Guided Age Progression", Pattern Recognition (2016).
+      Generates personalised aging images by leveraging kinship, guided by a
+      senior kinship face. Three aging modules: preserve individual aging
+      characteristics, capture human aging tendency, guide aging direction.
+      Ref: https://www.sciencedirect.com/science/article/abs/pii/S0031320316000029
+    => The core idea "use the parents' faces to guide how the child will age"
+       predates this project by at least a decade.
+
+(c) Neural parent-embedding -> child-face synthesis — NOT NOVEL
+    - ChildNet (2023): "Structural Kinship Face Synthesis Model With Appearance
+      Control Mechanisms". Encodes parent images with a GAN-inversion encoder to
+      obtain latent codes, processes them with a Kinship Module predicting the
+      initial child latent code, then converts age and gender values into
+      embedding vectors concatenated and used by an Age & Gender Manipulation
+      Module.
+      Ref: https://www.researchgate.net/publication/370825226_ChildNet_Structural_Kinship_Face_Synthesis_Model_With_Appearance_Control_Mechanisms
+    => Note how closely this maps to our Stages C/D/E: parent images -> embeddings
+       -> kinship fusion -> age+gender conditioning -> generation.
+
+(d) INDEPENDENT MATERNAL vs PATERNAL WEIGHTING — NOT NOVEL (most exposed claim)
+    - StyleDiT: "A Unified Framework for Diverse Child and Partner Faces Synthesis
+      with Style Latent Diffusion Transformer" (Dec 2024). Synergizes style latent
+      space with diffusion models to capture kinship relationships. Critically, it
+      includes a Relational Trait Guidance (RTG) mechanism allowing INDEPENDENT
+      CONTROL OF EACH INFLUENCING CONDITION, such as individual parental facial
+      images. Also does high-fidelity kinship faces with precise control over age
+      and gender.
+      Ref: https://arxiv.org/pdf/2412.10785
+    => This directly anticipates our Stage D (heritability-aware alpha weighting
+       between mother and father embeddings). Published Dec 2024, i.e. BEFORE the
+       April 2026 filing date on Form 2. This is the single biggest novelty
+       problem identified.
+
+(e) Diffusion-based facial age transformation — NOT NOVEL
+    - SelfAge (2025): "Personalized Facial Age Transformation Using Self-reference
+      Images" — diffusion model taking a facial image + target age, with
+      additional supervision from self-reference images of the same person at
+      different ages. Ref: https://arxiv.org/html/2502.13987v1
+    - AgeBooth (2025): "Controllable Facial Aging and Rejuvenation via Diffusion
+      Models". Ref: https://arxiv.org/html/2510.05715v1
+    - DiverAge: "Reliable Pluralistic Face Aging with Cross-Age Identity Relation
+      Guidance". Ref: https://arxiv.org/pdf/2606.04881
+
+(f) Multiple plausible outputs instead of one — NOT NOVEL
+    - StyleDiT emphasises "diverse" kinship face synthesis; DiverAge is explicitly
+      "pluralistic face aging". Producing a spread of plausible outcomes rather
+      than a single point estimate is established practice.
+    => Our Stage G ("representations 201-204") is standard, not distinctive.
+
+(g) Deep-learning missing-child identification — NOT NOVEL
+    - ChildGAN, Pattern Recognition (2022): "Face aging and rejuvenation to find
+      missing children". VAE + GAN, simultaneously ages and rejuvenates in image
+      space. Notably tested on LOW-RESOLUTION faces and with OBSTRUCTIONS (caps,
+      scarves), on images of real missing children.
+      Ref: https://www.sciencedirect.com/science/article/abs/pii/S0031320322002424
+    - "Child Face Age-Progression via Deep Feature Aging" (2020) / "Identifying
+      Missing Children: Face Age-Progression via Deep Feature Aging".
+      Ref: https://arxiv.org/pdf/2003.08788
+    => ChildGAN's robustness testing is worth studying: it is a direct competitor
+       claim to our "graceful degradation" framing, though it degrades on the
+       CHILD image (occlusion/resolution) rather than on MISSING PARENT inputs.
+
+
+--- 1.3 WHAT APPEARS DEFENSIBLE ---
+
+(A) MEDICAL CONDITION AS A COMPUTATIONAL MODIFIER ON AGING RATE
+    Strongest remaining novelty candidate.
+
+    The clinical need is documented but the automated implementation is not:
+    - "Facial growth parameters in Down syndrome: Review of the literature and
+      forensic application for missing persons age progression", Journal of
+      Forensic and Legal Medicine, Vol 107, Oct 2024, Art. 102756.
+      Establishes that individuals with Down syndrome show growth trajectories
+      which DEVIATE FROM STANDARD ONES due to variation in facial-structure
+      growth, and that studying aging effects on DS faces is NECESSARY to obtain
+      an accurate age-progression result. Explicitly motivates this by DS
+      individuals' elevated victimisation/abduction risk from cognitive and
+      health vulnerability.
+      Ref: https://www.sciencedirect.com/science/article/abs/pii/S1752928X24001185
+    - That paper's method is literature review + anthropometric comparison of
+      standard growth values against measurements in DS individuals. It is NOT an
+      automated generative system.
+
+    => No prior art found for an automated generative pipeline that ACCEPTS A
+       MEDICAL CONDITION AS AN INPUT PARAMETER AND MODULATES THE AGING
+       TRANSFORMATION ACCORDINGLY. The need is established in the forensic
+       literature; the automation appears to be an open gap.
+    => ACTION: this should be the headline novelty claim, not heritability
+       weighting.
+    => CAVEAT: our MEDICAL_MODIFIERS table is currently illustrative placeholder
+       values (0.7-1.5), NOT clinically derived. To actually support this claim
+       the modifiers need grounding in anthropometric literature like the DS paper
+       above. This is a real gap between what we claim and what we implement.
+
+(B) NULL-ROBUSTNESS AS AN EXPLICIT DESIGNED MECHANISM
+    Weaker, but no direct prior art found.
+
+    - Searched specifically for missing-parent / incomplete-input / graceful
+      degradation in this context. Search returned nothing matching zero-tensor
+      masking plus automatic attention re-weighting when a parent photo is
+      unavailable.
+    - Operationally genuine: in real missing-child casework one parent is
+      frequently unreachable, deceased, estranged, or a suspect.
+    - RISK: novelty and NON-OBVIOUSNESS are separate patentability bars. "Handle
+      the missing input gracefully" is the kind of thing an examiner may well
+      deem an obvious engineering choice for a person skilled in the art. Absence
+      of published prior art is not the same as non-obviousness.
+
+(C) THE SPECIFIC COMBINATION
+    Medical warping + heritability weighting + null-robustness + probabilistic
+    multi-output, in a single pipeline. Combination claims are weaker than novel-
+    element claims, but they are real and may be the practical fallback position.
+
+
+--- 1.4 LIMITATIONS OF THIS SEARCH (IMPORTANT) ---
+
+1. PATENT DATABASES WERE NOT SEARCHED. This covered academic literature and the
+   general web only. No USPTO, Espacenet, Google Patents, or WIPO. For filing
+   purposes that is the search that actually counts, and it routinely surfaces
+   material academic search does not. Treat everything above as a directional
+   signal, NOT a clearance opinion.
+2. Not conducted by a patent attorney. No legal opinion is expressed or implied.
+3. "Novel" and "non-obvious" are different tests; this addresses the first only.
+4. Search was English-language.
+
+
+--- 1.5 SECTION 3(k) OBSERVATION (INDIAN PATENT LAW) ---
+
+Form2Complete.docx / GenAI.docx are drafted with heavy HARDWARE framing — the
+spec opens "the system is strictly defined as a specialized hardware apparatus"
+and enumerates a Multimodal Processing Unit (GPU/TPU), Volatile Memory Module,
+Secure Non-Volatile Storage Module, and Multimodal Data Acquisition Interface,
+with the actual algorithms described as "Executable Processing Modules (Stored
+in Memory, Executed by Processing Unit)".
+
+This reads as deliberate drafting around Section 3(k) of the Indian Patents Act,
+which excludes "a mathematical or business method or a computer programme per se
+or algorithms" from patentability. Section 3(k) is the standard failure point for
+software patents in India.
+
+=> ACTION: confirm with Dr. Pareshkumar C. Dave (IN/PA/3033) that the hardware
+   framing is load-bearing enough to survive a 3(k) objection, particularly given
+   that the genuinely novel element (A above) is a scalar multiplier — i.e. the
+   most mathematical part of the whole system.
+
+
+--- 1.6 BENCHMARK-NUMBER RISK ---
+
+GenAI.docx quotes FID 24.5 -> 16.2 (33.8% reduction), SSIM 0.68 -> 0.87 (27.9%
+improvement), Heritability Retention 91.4%, and Processing Latency 450ms for the
+null-data case. The document itself correctly labels these "projected, simulated
+metrics establishing the theoretical bounds" and calls it a "prophetic example".
+
+RISK: if these travel into a paper, presentation, or grant application without
+that qualifier attached, they become misrepresentation. They are currently not
+measured values.
+
+=> MITIGATION IN PLACE: FG-NET (1,002 images, 82 subjects, ages 0-69, with
+   ground-truth age in every filename) is deliberately held out from all training
+   precisely so these can be measured for real.
+=> ACTION: run the actual FID/SSIM evaluation before these numbers are cited
+   anywhere else.
+
+
+--- 1.7 RECOMMENDED CLAIM STRATEGY (non-legal opinion) ---
+
+1. Lead with medical-condition conditioning (A) as the primary independent claim.
+2. Demote heritability weighting to a dependent/supporting claim — StyleDiT's RTG
+   substantially anticipates it as a headline.
+3. Keep null-robustness (B) as a dependent claim; expect obviousness pushback.
+4. Commission a proper patent-database prior-art search focused specifically on
+   the medical-modifier angle before relying on it.
+5. Ground MEDICAL_MODIFIERS in real anthropometric literature so the claim is
+   supported by the implementation rather than by placeholder constants.
+
+
+================================================================================
+ENTRY 2 — PROMPT DESIGN FOR IDENTIFICATION UTILITY
+Date: 2026-08-19
+================================================================================
+
+--- 2.1 THE PROBLEM OBSERVED ---
+
+Initial prompt: "a photo of a {target_age} year old {ethnicity} {gender}, plain
+background, high quality portrait".
+
+Generated output was consistently glossy editorial portraiture: varying outfits
+(sarees, jewellery), coloured studio backgrounds, dramatic side lighting,
+off-axis head poses, heavily retouched skin. None of that was requested. It is
+SD1.5's learned prior for a generic "portrait" phrase. Note also that "plain
+background" in the positive prompt was simply not honoured.
+
+
+--- 2.2 WHY THIS MATTERS FOR THE ACTUAL USE CASE ---
+
+The deliverable is not a nice picture. It is an image a member of the public must
+be able to match against a real face glimpsed in a shop, a school, or on CCTV.
+Editorial styling is counterproductive for that:
+
+- Off-axis poses and dramatic lighting obscure the bone geometry that
+  identification actually relies on. NCMEC's own artists work from skull
+  development and facial structure, not styling.
+- Makeup, jewellery, and headwear are trivially mutable — an abductor can change
+  all of them in a day — and they pull a viewer's attention away from invariant
+  features.
+- SD1.5's BEAUTIFICATION BIAS is the sharpest problem. Diffusion models trained
+  on web imagery regularise faces toward an attractive prototype: smoother skin,
+  greater symmetry, more photogenic proportions. For most applications that is a
+  feature. Here it is actively harmful, because the target is one specific
+  individual and AN IDEALISED FACE IS A WRONG FACE.
+
+
+--- 2.3 THE CHANGE MADE ---
+
+build_prompt() now requests passport/ID-style framing: front-facing, neutral
+expression, eyes to camera, head and shoulders, even diffuse lighting, plain
+light grey background, natural untouched skin texture, no makeup, sharp focus on
+facial features.
+
+FORENSIC_NEGATIVE_PROMPT added as a module-level constant (replacing the previous
+four-term negative prompt), grouped by intent:
+  - anti-beautification: fashion photography, glamour shot, fashion model, beauty
+    retouching, airbrushed, flawless smooth skin
+  - anti-occlusion/distraction: heavy makeup, lipstick, eyeshadow, jewelry,
+    earrings, necklace, headwear, hat, veil, scarf, sunglasses, hands near face,
+    hair covering face
+  - anti-pose/lighting: profile view, side view, looking away, tilted head,
+    dramatic lighting, harsh shadows, coloured lighting, busy background, outdoor
+    scene, full body
+  - general quality: blurry, distorted, deformed, low quality, extra limbs,
+    cropped face, multiple people
+
+negative_prompt is now returned in the info dict and displayed in the Section 2
+conditions table, so the full conditioning is auditable rather than buried in the
+function body.
+
+
+--- 2.4 HONEST LIMITATION ---
+
+This changes the RENDERING STYLE of the output, which meaningfully improves
+usability. It does NOTHING to improve the accuracy of the underlying identity
+prediction. A well-framed rendering of an incorrect face is still incorrect.
+
+No human-matching trial has been run. Do not claim improved identification
+utility on the basis of this change alone — the rationale is sound and grounded
+in how forensic identification actually works, but it is currently untested.
+
+=> OPEN RESEARCH QUESTION: design a human-matching evaluation. Candidate
+   protocol: use FG-NET's same-subject-different-age pairs, generate progressions
+   from the young image, and measure whether human raters (or an independent face
+   recognition model not used in the pipeline) match the generated image to the
+   correct older ground-truth image above chance — comparing portrait-style vs
+   identification-style framing.
+
+
+================================================================================
+OPEN RESEARCH QUESTIONS
+================================================================================
+
+1. Ground MEDICAL_MODIFIERS in real anthropometric data. Start from the Down
+   syndrome paper (1.3A) and find equivalent growth-deviation literature for the
+   other conditions currently in the table. Placeholder constants undermine the
+   strongest novelty claim.
+2. Run the real FID / SSIM / heritability-retention evaluation against held-out
+   FG-NET, to replace the "projected, simulated" numbers (1.6).
+3. Design and run the human-matching / independent-recognition evaluation for
+   identification-style vs portrait-style framing (2.4).
+4. Commission a patent-database prior-art search (USPTO/Espacenet/Google Patents)
+   on the medical-modifier claim (1.4).
+5. Read StyleDiT (arxiv 2412.10785) in full and determine precisely how much of
+   Stage D it anticipates — this determines whether Stage D survives as a claim
+   at all.
+6. Read ChildGAN (Pattern Recognition 2022) in full — its robustness testing on
+   real missing-children images with occlusions is the closest existing work to
+   the operational claims here.
+7. Train MultimodalFusionMLP. It is currently zero-initialised and behaves as a
+   fixed 60/40 child/parent blend by construction. Candidate training data:
+   FG-NET same-subject cross-age pairs, CACD same-identity cross-age pairs,
+   TSKinFace parent-child triples.
