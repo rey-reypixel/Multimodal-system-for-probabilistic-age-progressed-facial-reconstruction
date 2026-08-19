@@ -380,6 +380,101 @@ on the DGX (previous verified run still used the old portrait prompt).
 
 
 ================================================================================
+PHASE 2 CLOSE-OUT — REAL-FAMILY TEST, AND TWO SIGNIFICANT FINDINGS
+================================================================================
+
+--- TSKinFace structure, resolved ---
+cropped/ contains per-person face crops named {GROUP}-{familyN}-{ROLE}.jpg, e.g.
+FMD-1-D.jpg / FMD-1-F.jpg / FMD-1-M.jpg. Groups: FMD (father-mother-daughter,
+822 files), FMS (father-mother-son, 855), FMSD (four-person, 912). Auto-grouping
+across FMD+FMS yields 559 complete father+mother+child families.
+source/ contains whole-family group photos (FMSD-211.jpg etc.) — NOT per-person,
+so cropped/ is the correct set for this pipeline.
+
+--- Problem 8: 64x64 crops defeat face detection ---
+Cell B initially failed on `AssertionError: Child photo is required and must
+contain a detectable face`. Diagnosed rather than guessed: TSKinFace cropped
+images are 64x64 with no margin around the face. Measured on FMD-1-D.jpg —
+detected as-is: 0, after upscale+pad: 1. RetinaFace needs both resolution and
+surrounding context; a tight crop supplies neither.
+
+Fix: load_face_embedding() now tries three paths in order —
+  1. detect as-is (normal photos)
+  2. upscale so the short side is >=320, pad 30% with BORDER_REPLICATE, re-detect
+     (recovers cropped faces AND still gets proper landmark alignment)
+  3. _embed_aligned_crop() — resize to 112x112 and embed directly, skipping
+     landmark alignment. Degraded, so it prints a loud warning.
+`allow_precropped_fallback=False` disables path 3, intended for Gradio uploads
+where "no face found, try another photo" beats silently embedding a photo of a
+car into a confident-looking garbage vector.
+Verified: FMD-1 resolved via path 2, so full-quality aligned embeddings, no
+fallback warnings.
+
+--- STAGE D VERIFIED WORKING (the Phase 2 milestone) ---
+Run 20260819-110738, family FMD-1, both parents detected:
+  alpha = 0.30, 0.40, 0.50, 0.60 across the four outputs.
+First time the heritability-blending path has done anything — every prior test
+passed the same photo as child and mother, making the blend a mathematical
+no-op. Stage D is now exercised and responds to its inputs as designed.
+
+--- Problem 9: "passport-style" prompt rendered the DOCUMENT ---
+Run 20260819-110738's images were badly broken in a new way: framed ID photos
+mounted on brick walls, ID cards with garbled text ("PSSOMIST 5 1"), documents,
+and multiple faces per image. SD1.5 read "passport-style identification
+photograph" literally and rendered the physical artifact rather than adopting the
+photographic style. Naming a document summons the document.
+
+Compounding this, a likely silent truncation bug: CLIP's text encoder caps at 77
+tokens. The previous FORENSIC_NEGATIVE_PROMPT ran ~36 comma-separated terms,
+almost certainly past the cap — and "multiple people" sat dead last, which would
+explain why it did nothing to suppress the duplicate faces.
+
+Fix: build_prompt() rewritten to describe photographic qualities directly with no
+document nouns ("plain frontal headshot ... one person, centered, facing camera,
+neutral expression, even lighting, plain grey backdrop, natural skin, no makeup,
+sharp focus"). Negative prompt cut to 24 terms ordered by observed failure
+frequency. Added check_prompt_token_budget(), which prints both token counts
+against the 77 limit so truncation is visible instead of silent.
+Verified on run 20260819-111925: single centered faces, plain backdrops, no
+frames/documents/text, no duplicates.
+
+--- Problem 10: TEXT CONDITIONING OVERRIDES PHOTOGRAPHIC EVIDENCE (HIGH) ---
+Run 20260819-111925 generated four East Asian girls. The FMD-1 inputs are a
+white child, white mother, white father.
+
+Proximate cause: the test cell hardcoded ethnicity="East Asian" on the
+unverified assumption that TSKinFace is predominantly East Asian. Wrong for this
+family.
+
+Underlying finding, which matters much more: one word of text prompt overrode the
+facial identity carried by three real photographs through IP-Adapter-FaceID at
+scale 0.6. Nothing in the output flags the contradiction — the conditions table
+reports the stated ethnicity while the input thumbnails show something else, and
+no check compares them. For a missing-child tool this is worse than failing
+outright: it produces a confident, well-composed, wrong-ethnicity face that would
+misdirect a search.
+Full analysis and candidate fixes in research.txt Entry 3. Deferred — being
+worked separately.
+
+--- Problem 11: Stage B has no causal effect on the output ---
+Same run: prompt requested "18 year old", input child is roughly 8-10, outputs
+look roughly 10-12. Text conditioning is strong enough to override ethnicity
+completely but not to drive aging.
+
+Traced: Stage B computes base_age_gap correctly (8.00 years, verified in the
+conditions table) and passes it to MultimodalFusionMLP — whose final layer is
+zero-initialised, so `correction` is exactly zero and age_gap contributes
+literally nothing to the conditioning embedding. Age therefore reaches the
+generator only via the text prompt, where it loses to the face embedding.
+
+=> THE SYSTEM DOES NOT CURRENTLY AGE-PROGRESS in any meaningful sense. It
+   produces an identity-preserving ID-styled face at approximately the input age.
+   Stage B is present and numerically correct but causally inert until the fusion
+   MLP is trained. Do not describe temporal-medical warping as functional until
+   that changes.
+
+
+================================================================================
 OPEN ITEMS / KNOWN GAPS
 ================================================================================
 
@@ -400,13 +495,16 @@ OPEN ITEMS / KNOWN GAPS
 - KinFaceW's official site (kinfacew.com) is still down as of this writing — files
   were recovered via Wayback Machine archive, but nothing has been re-verified against
   the live site since.
-- Real-dataset test for Stages A-G (using actual TSKinFace family photos instead of
-  the synthetic stand-in) not yet run — waiting on the TSKinFace directory-structure
-  exploration output.
-- `MultimodalFusionMLP` (Stage E) is untrained — currently behaves as a fixed 60/40
-  child/parent heuristic blend by construction (zero-initialized final layer). Needs
-  real paired training data (child photo -> actual older photo, same identity) to
-  learn anything beyond that fixed blend.
+- [RESOLVED] Real-dataset test for Stages A-G — run on TSKinFace FMD-1; Stage D
+  confirmed active (alpha varied 0.30/0.40/0.50/0.60).
+- [HIGH] Text conditioning can silently override photographic evidence (Problem 10).
+  Being worked separately.
+- [HIGH] `MultimodalFusionMLP` (Stage E) is untrained — zero-initialized final layer
+  means it behaves as a fixed 60/40 child/parent blend AND makes Stage B's age_gap
+  causally inert (Problem 11). The system does not currently age-progress. Needs real
+  paired training data (child photo -> actual older photo, same identity): FG-NET
+  same-subject cross-age pairs are the natural source.
+- Re-run FMD-1 with the correct ethnicity as an immediate sanity check.
 - `MEDICAL_MODIFIERS` (Stage B) values are illustrative placeholders, not clinically
   validated.
 - No Gradio UI yet — `generate_age_progressed_faces()` is a plain Python function;
