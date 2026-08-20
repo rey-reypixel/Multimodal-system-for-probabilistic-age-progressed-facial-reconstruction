@@ -135,12 +135,20 @@ for label, emb in CONDITIONS:
     results[label] = imgs
     sims = [identity_similarity(im, child_emb) for im in imgs]
     ok = [s for s in sims if s is not None]
+    # Age measured separately — ArcFace is age-invariant, so identity similarity cannot
+    # tell us whether the face looks the target age. Observed: a grey-haired ~60-year-old
+    # scored 0.356 against the real child, i.e. the identity metric was perfectly happy.
+    est_ages = [estimate_apparent_age(im) for im in imgs]
+    aged_ok = [a for a in est_ages if a is not None]
     rows.append({
         "conditioning": label,
         "mean sim to real child": round(sum(ok) / len(ok), 4) if ok else float("nan"),
-        "per-seed": [round(s, 3) if s is not None else None for s in sims],
+        "per-seed sim": [round(s, 3) if s is not None else None for s in sims],
+        "est_age": est_ages,
+        "mean_est_age": round(sum(aged_ok) / len(aged_ok), 1) if aged_ok else None,
     })
-    print(f"  {label}: {rows[-1]['mean sim to real child']}")
+    print(f"  {label}: sim={rows[-1]['mean sim to real child']}  "
+          f"est_age={est_ages} (target {TARGET_AGE})")
 
 print("\n" + "=" * 70)
 print("ABLATION RESULT")

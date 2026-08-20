@@ -120,15 +120,26 @@ for fid in COMPARE_FAMILIES:
             ok = [x for x in v if x is not None]
             return sum(ok) / len(ok) if ok else float("nan")
 
+        # Apparent age, measured separately from identity. ArcFace is age-INVARIANT by
+        # design, so sim_child says nothing about whether the aging is right — a 60-year-old
+        # version of the correct person scores high. These two columns answer different
+        # questions and neither substitutes for the other.
+        est_ages = [estimate_apparent_age(im) for im in imgs]
+        aged_ok = [a for a in est_ages if a is not None]
+
         all_rows.append({
             "family": fid,
             "variant": label,
             "sim_child": round(_mean(sims["child"]), 4),
             "sim_mother": round(_mean(sims["mother"]), 4),
             "sim_father": round(_mean(sims["father"]), 4),
+            "est_age": [a for a in est_ages],
+            "mean_est_age": round(sum(aged_ok) / len(aged_ok), 1) if aged_ok else None,
+            "age_err_vs_target": round(sum(abs(a - TARGET_AGE) for a in aged_ok) / len(aged_ok), 1) if aged_ok else None,
             "faces_found": f"{sum(x is not None for x in sims['child'])}/{len(imgs)}",
         })
-        print(f"  {label:20s} sim_child={_mean(sims['child']):.4f}")
+        print(f"  {label:20s} sim_child={_mean(sims['child']):.4f}  "
+              f"est_age={est_ages} (target {TARGET_AGE})")
 
 scores = pd.DataFrame(all_rows)
 print("\n" + "=" * 78)
