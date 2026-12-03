@@ -1,0 +1,43 @@
+DATASETS
+========
+
+Five datasets were acquired for this project (Phase 1.5). download_datasets.py
+re-fetches them. KinFaceW needs its archives downloaded manually first.
+
+
+1. UTKFace
+   Role   : Demographics (age, gender, ethnicity)
+   Source : Hugging Face mirror "py97/UTKFace-Cropped"
+            (original: https://susanqq.github.io/UTKFace/, download link dead)
+   Files  : 23,708
+   Status : Downloaded
+
+2. KinFaceW-I and KinFaceW-II
+   Role   : Parent-child conditioning
+   Source : Internet Archive copies of the files from http://www.kinfacew.com
+            (official site unreachable)
+   Files  : 3,082 (including the 2 original .rar archives)
+   Status : Downloaded
+
+3. TSKinFace
+   Role   : Father + mother + child triples (heritability fusion)
+   Source : Official TSKinFace page, Nanjing University of Aeronautics and
+            Astronautics
+            https://parnec.nuaa.edu.cn/_upload/tpl/02/db/731/template731/pages/xtan/TSKinFace.html
+   Files  : 3,384 (source photos, crops and metadata)
+   Status : Downloaded and used in the real-family tests and experiments
+   Note   : Academic research use. The maintainer asks that the dataset not be
+            redistributed.
+
+4. CACD (Cross-Age Celebrity Dataset) - PARTIAL
+   Role   : Age transformation (same identity across ages)
+   Source : Hugging Face mirror "34data/CACD"
+   Files  : 8,000 of the original 163,446 images
+   Status : Partially downloaded. The metadata file (celebrity2000_meta.mat)
+            did not download.
+
+5. FG-NET
+   Role   : Held-out validation ground truth (ages 0-69)
+   Source : http://yanweifu.github.io/FG_NET_data/FGNET.zip
+   Files  : 3,010 (1,002 face images of 82 subjects, plus landmark and tool files)
+   Status : Downloaded. Evaluation against it has not been run yet.
