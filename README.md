@@ -33,7 +33,6 @@ Install torch first, matching your CUDA build (see the comment at the top of
 
 ```bash
 pip install -r requirements.txt
-pip install pandas gdown
 python download_datasets.py
 ```
 

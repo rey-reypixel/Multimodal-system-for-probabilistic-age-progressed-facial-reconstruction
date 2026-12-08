@@ -13,3 +13,8 @@ gradio
 scikit-image
 tqdm
 matplotlib
+onnx
+onnx2torch
+pandas
+pyarrow
+gdown
