@@ -12,8 +12,8 @@ a teammate who just joined) can follow along without decoding a notebook.
 | Phase | What | Status |
 |---|---|---|
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
-| 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done, 14 tests |
-| 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | 🟡 Built and tested on laptop; **Colab run pending** |
+| 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
+| 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | 🟡 Run 1 on Colab ✅; three weak spots fixed; **run 2 pending** |
 | 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ⏳ Not started |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
@@ -295,17 +295,112 @@ that could send a search looking for the wrong-looking kid.
 5. Commit the notebook plus `phase2_summary.json` and the conditioning CSV
    from `phase2_cache/`. Numbers only: no `.pkl`, no `.joblib`, no images.
 
+### Run 1 on Colab: the receipts
+
+First real GPU run (T4, 9 Dec 2026). Full results are in
+`mvp/results/phase 2/`: the summary JSON, the per-family CSV and the notebook
+with outputs.
+
+**What held up:**
+
+| Check | Result | In plain words |
+|---|---|---|
+| FG-NET identity | AUC 0.984 for all ages, 0.975 for ages 0–17 | ArcFace picks the right person ~97–98% of the time, even in childhood |
+| Looking like yourself over time | 0.60 at 0–4 yrs apart, 0.50 at 5–9, 0.38 at 10+ | The longer the gap, the less a kid still looks like their photo. That's literally the problem the patent solves, now measured |
+| Family signal (TSKinFace) | Kinship AUC 0.878: own parents 0.169, a stranger's parents 0.051 | Kids genuinely look more like their own parents, so heritability has something real to work with |
+| Tiny 64×64 crops | 850 of 856 faces found; only 3 needed the degraded fallback | The detection fix works |
+| Missing parent | Father got weight 0 in all 300 families | Null detection works on real faces |
+| Parent weighting | Mum's weight ranged 0.04–0.97 | It adapts per family |
+| The guard | Typing "white" for a kid the photo reads as East Asian → warning | The prior-trials bug now gets caught |
+
+**What didn't (the three weak spots):**
+1. **52% of UTKFace found no face.** Its crops are tight, and one padding
+   amount wasn't enough. That left only 2,886 images to train the guard.
+2. **The ethnicity guesser was 66% accurate,** and "other" was 25% precise.
+   Not good enough for something that raises warnings.
+3. **The attention barely moved.** Parents got ~0.15 and the face lock
+   ~0.61 for *every* family. Partly because every family got the same
+   10-year gap, but mostly because a typical family similarity (0.17) looked
+   tiny next to the child's fixed score, so parents could never win.
+
+**Plus a surprise:** 254 of 300 TSKinFace "children" (85%) were read as
+adults. TSKinFace has lots of grown-up kids of public figures, and the age
+model is shaky on tiny crops anyway.
+
+### Round 2: fixing the weak spots
+
+The rule for every fix: use numbers we *measured*, not numbers we guessed.
+
+**1. A 5-step "find the face" ladder.** As-is → 30% padding → 60% → 100% →
+a smaller detector window (320 instead of 640, which suits faces that fill
+the frame). Each face still records which step found it. Faces that failed
+in run 1 get retried automatically from the cache; successes are kept. The
+notebook now breaks detection failures down **by age, gender and ethnicity,
+before vs after**, so we'd see it if the detector fails some groups more than
+others (which would also skew the guard).
+
+**2. A guard that only speaks when it's sure.** Overall accuracy was the
+wrong target. For a warning, what matters is how often it's wrong when it
+fires. So:
+- **"Other" is out.** It's a catch-all and can't be predicted. It's never
+  trained on or predicted, and never triggers a warning.
+- **It picks its own confidence cut-off:** the lowest one where confident
+  guesses are wrong ≤ 5% of the time, with at least 20 guesses as evidence.
+  If none qualifies, the ethnicity warning switches itself off.
+- **It's checked by age band** (0–5, 6–11, 12–17, 18+) and only warns from
+  the age where it's trustworthy. Same for gender. Face models are often
+  worse on kids, and kids are this app's whole input.
+- **It uses the age the user typed,** not the model's guess.
+- It trains on all 23,705 UTKFace images, with balanced classes.
+
+Heads-up: in run 1 the gender model was 91% right, which is 9% wrong. That's
+above the 5% bar, so **gender warnings may switch themselves off** in run 2.
+That's the system working as designed, not a bug.
+
+**3. Attention calibrated on real numbers.**
+- **Parent score:** a parent's similarity to the kid is rescaled so that a
+  stranger's level (0.051) = 0, a typical parent (0.169) = 1, and a strong
+  resemblance = up to 2. Parents who actually look like the kid finally get
+  weight.
+- **Child score:** follows the measured FG-NET curve of how fast people stop
+  looking like themselves (trust 1.0 at 1 year, 0.71 at 10, 0.29 at 20),
+  instead of a made-up formula.
+- These numbers live in `core.Calibration` and are re-measured on every
+  notebook run.
+
+What it does now (laptop, synthetic faces):
+
+| Parents look… | Parent attention |
+|---|---|
+| like strangers | ~0.10 |
+| like a typical family | ~0.24 |
+| strongly like the kid | ~0.45 |
+
+The face lock goes from ~0.75 at a 1-year gap to ~0.45 at 20 years.
+
+The notebook now gives every family its own random 2–20 year gap, and it
+**fails loudly** unless four checks pass: missing father = 0 weight; face
+lock spans > 0.15; longer gap → looser lock; parent attention actually
+varies between families.
+
+**4. TSKinFace kids who are actually kids.** The notebook saves the list of
+families whose child reads as under 17, for the Phase 3 demo. The model's age
+guess is never treated as a real age.
+
+**5. No dataset photos in the notebook anymore.** The "look at one family"
+cell shows numbers only, so the notebook is safe to push with its outputs.
+
 ### Where it stands, honestly
 
-- 24 laptop tests pass. They cover the dataset parsers, the image fixes, the
-  cache and the classifier plumbing.
-- We dry-ran the whole notebook on the real zips with a fake encoder. That
-  proved every cell runs and the parsers count right.
-- **It has not run on a GPU yet**, so there are no real accuracy numbers.
-  Don't quote any until the Colab run saves `phase2_summary.json`.
-- The code is on the `mvp-phase1` branch on GitHub. It was pushed before the
-  Colab run, which it shouldn't have been (see `bug_debug.md` #1); we left
-  it there. `main` hasn't been touched.
+- 37 laptop tests pass: the retry ladder, cache retries, the guard's
+  cut-off and age logic, and the calibration.
+- One of the new tests caught a real bug before Colab did: old cached
+  failures would never have been retried (see `bug_debug.md`, finding E).
+- The whole new notebook was dry-run on the real zips with a fake encoder.
+  Every cell runs and all four checks pass.
+- **Run 2 hasn't happened on Colab yet.** Run 1's numbers are real; the
+  round-2 numbers above are from synthetic faces.
+- The code is on the `mvp-phase1` branch. Round 2 is **not pushed** yet.
 
 ---
 
@@ -322,9 +417,9 @@ that could send a search looking for the wrong-looking kid.
 
 ## What's next
 
-- **Run Phase 2 on Colab** and read the numbers, especially how many
-  TSKinFace faces needed the degraded fallback, and whether the kinship
-  signal is actually there.
+- **Run Phase 2 (run 2) on Colab.** Check that detection failures drop and
+  are even across groups, what cut-off the guard picks (or whether it turns
+  itself off), and that the four attention checks pass on real faces.
 - **Phase 3:** plug the conditioning into Stable Diffusion + IP-Adapter and
   get actual faces out.
 - **Phase 4–7:** the four-output loop, a Gradio app, a sanity eval on FG-NET,

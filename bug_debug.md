@@ -10,6 +10,69 @@ Status key: ✅ fixed · ⚠️ worked around / partly fixed · 🔓 still open
 
 ## MVP build (current work)
 
+### Phase 2, run 1 findings (first real Colab run)
+
+#### A. Half of UTKFace found no face 🟡 fix ready, run 2 pending
+- **What:** 3,114 of 6,000 UTKFace images (52%) failed detection, even
+  after upscaling and padding by 30%.
+- **Why:** UTKFace crops are tight (200×200, face fills the frame). The
+  detector needs some context around a face, and 30% padding wasn't
+  enough for half of them.
+- **Fix:** a 5-step retry ladder (30% → 60% → 100% padding, then a smaller
+  320 detector window). Run-1 failures in the cache get retried
+  automatically.
+- **Also checking:** whether failures hit some ages or ethnicities more than
+  others. The notebook now prints that breakdown, before vs after.
+
+#### B. The ethnicity guesser wasn't trustworthy 🟡 fix ready, run 2 pending
+- **What:** 66% overall accuracy; "other" had 25% precision.
+- **Why it matters:** this powers a *warning*. A warning that's often wrong
+  is worse than none.
+- **Fix:**
+  - drop "other" entirely
+  - measure error *among confident guesses*
+  - auto-pick the cut-off where that error is ≤ 5%
+  - check error per age band and only warn from a trustworthy age
+  - same treatment for gender
+  - if nothing qualifies, the warning turns itself off
+
+#### C. The attention barely moved 🟡 fix ready, run 2 pending
+- **What:** across 300 families, parent attention was ~0.15 (std 0.012)
+  and the face lock ~0.61 (std 0.003). Basically constant.
+- **Why:**
+  1. every family got the same 10-year gap, so the age effect couldn't
+     show (a test-design flaw)
+  2. parents were scored by raw similarity (~0.17 for real family) against
+     a child score of ~1.3, so parents could never compete
+- **Fix:** rescale parent similarity against the measured stranger (0.051)
+  and family (0.169) levels; base the child's trust on the measured FG-NET
+  aging curve; give each family a random 2–20 year gap; and add four
+  pass/fail checks that stop the notebook if the attention doesn't move.
+
+#### D. Most TSKinFace "children" are adults ✅ handled
+- **What:** 254 of 300 children (85%) read as 17+.
+- **Why:** TSKinFace includes grown-up children of public figures, and age
+  guesses on 64×64 crops are shaky anyway.
+- **Handling:** the notebook saves the families whose child reads as under
+  17 for the Phase 3 demo. The model's age guess is never used as a real
+  age; in the app, the user types it.
+
+#### E. The cache would never have retried old failures ✅ (caught by a test)
+- **What:** to retry run-1 failures, each cached result carries a
+  `ladder_version`. Run-1 results were saved before that field existed.
+  Python's `getattr(r, "ladder_version", 1)` then quietly returned the
+  *class default* (the new version, 2), so every old failure looked
+  up-to-date and would have been skipped.
+- **How we found it:** a new test built a fake "old" cache, and it failed.
+  On Colab it would have silently re-used all 3,114 UTKFace failures.
+- **Fix:** read the field from the object's own saved data
+  (`r.__dict__.get(...)`), which is missing for old results, so they count
+  as version 1.
+- **Lesson:** default values on a class can masquerade as saved data. Test
+  migrations with *actually old* data.
+
+---
+
 ### 0. Colab couldn't clone the repo (exit status 128) ✅
 - **What:** the notebook's `git clone` failed on Colab.
 - **Debugging:** first we checked the branch really was on GitHub (it was).
@@ -37,13 +100,13 @@ Status key: ✅ fixed · ⚠️ worked around / partly fixed · 🔓 still open
   an explicit yes. Possible fix later: let the notebook load code from Drive,
   so testing never depends on pushing.
 
-### 2. Notebook output could leak dataset photos 🔓
+### 2. Notebook output could leak dataset photos ✅
 - **What:** the "Look at one family" cell in `phase2_embeddings.ipynb`
-  displays real TSKinFace photos, including a child. TSKinFace's terms forbid
-  posting any image online, and that includes GitHub.
-- **Current fix:** clear that cell's output before pushing the notebook.
-- **Better fix (offered, not done):** make the cell show numbers only, so the
-  notebook is safe to push as-is.
+  displayed real TSKinFace photos, including a child. TSKinFace's terms
+  forbid posting any image online, and that includes GitHub.
+- **Fix:** the image was stripped from run 1's saved notebook. From run 2
+  the cell shows numbers only, so the notebook is safe to push with
+  outputs.
 
 ### 3. UTKFace zip was 4× bloated ✅
 - **What:** the Kaggle zip was 347 MB with 66,976 files for a 23,708-image
