@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 `generate.py` + notebook built and dry-run; **Colab run pending** |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Run 1 done: 4/5 checks pass; 20-year gaps and young ages need work |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -598,6 +598,35 @@ age". The age guess and human eyes check that part.
   for academic use. Waiting on which dataset it is and its terms; see
   `dataset.md`.
 
+### Run 1 on Colab: first real faces
+
+10 Dec 2026, free Colab, T4. 160 faces in about 15 minutes. All the numbers
+and what they mean are in `understanding_the_results.md` (Phase 3); files in
+`mvp/results/phase 3/`.
+
+**Worked:**
+- **The attention matters in real images.** At short gaps it holds the face
+  tighter than prior trials' fixed 0.6. At 20 years it lets go, and the face
+  changes noticeably more (similarity 0.36 vs 0.50). The age gap finally
+  does something visible.
+- **Identity is kept up to 8 years:** no output lost the child.
+- **Parents show up:** outputs resemble the best-matching parent at 0.24 vs
+  0.10 without parents.
+- **The safety filter never fired:** 0 of 160.
+
+**Didn't:**
+- **20-year gaps:** 4 of 10 outputs had no detectable face, with our face
+  lock and with fixed 0.6 alike. Cause unknown until we look at the images.
+- **Young ages look too old,** going by the face model's guess: asked 8.5,
+  guessed 14.8. The guess itself may be the problem.
+- **Our own scoring rule:** the "not aged" verdict misfired, calling faces
+  unaged just for keeping strong identity.
+- **The LoRA comparison** was the same model twice, because diffusers
+  already loads FaceID's LoRA.
+
+**Next:** look at the contact sheets to explain the 20-year failures and
+the age question, then fix the verdict, drop the LoRA comparison, and tune.
+
 ---
 
 ## Git & repo state
@@ -615,8 +644,8 @@ age". The age guess and human eyes check that part.
 
 ## What's next
 
-- **Phase 3:** the generation notebook: run it on Colab, read the scores,
-  decide on the LoRA and whether long gaps need a minimum trust in the
-  child's photo.
+- **Phase 3:** read the contact sheets, then fix the 20-year no-face
+  problem, the verdict rule and (if the eyes agree) the too-old young faces.
+  Run 2.
 - **Phase 4–7:** the four-output loop, a Gradio app, a sanity eval on FG-NET,
   and guardrails.

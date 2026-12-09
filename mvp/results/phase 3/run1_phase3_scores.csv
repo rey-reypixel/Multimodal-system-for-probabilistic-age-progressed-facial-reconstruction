@@ -1,0 +1,121 @@
+family,variant,gap,current_age,att_child,att_parents,face_found,nsfw_flagged,elapsed_years,appearance_age,ip_scale,expected_sim,sim_child,est_age,est_gender,sim_mother,sim_father,verdict,file,sim_parent_best,age_error
+FMD-106-D,attention (ours),2,13.0,0.657,0.189,True,False,2.0,15.0,0.7306349668628522,0.603,0.569,22.0,female,0.09,0.05,ok,FMD-106-D/20261209-214951-506_attention_gap2_age15_seed0.png,0.09,7.0
+FMD-106-D,fixed 0.6 (prior trials),2,13.0,0.657,0.189,True,False,2.0,15.0,0.6,0.603,0.546,6.0,female,0.105,0.039,ok,FMD-106-D/20261209-214957-824_fixed-0-6_gap2_age15_seed0.png,0.105,9.0
+FMD-106-D,no parents,2,13.0,0.81,0.0,True,False,2.0,15.0,0.7144992952931093,0.603,0.561,22.0,female,0.031,0.01,ok,FMD-106-D/20261209-215002-908_no-parents_gap2_age15_seed0.png,0.031,7.0
+FMD-106-D,attention (ours),8,13.0,0.456,0.199,True,False,8.0,21.0,0.6449205332974499,0.477,0.58,23.0,female,0.141,0.08,ok,FMD-106-D/20261209-215007-933_attention_gap8_age21_seed0.png,0.141,2.0
+FMD-106-D,fixed 0.6 (prior trials),8,13.0,0.456,0.199,True,False,8.0,21.0,0.6,0.477,0.572,23.0,female,0.155,0.062,ok,FMD-106-D/20261209-215012-992_fixed-0-6_gap8_age21_seed0.png,0.155,2.0
+FMD-106-D,no parents,8,13.0,0.57,0.0,True,False,8.0,21.0,0.6063198154854927,0.477,0.567,23.0,female,0.12,0.027,ok,FMD-106-D/20261209-215018-147_no-parents_gap8_age21_seed0.png,0.12,2.0
+FMD-106-D,attention (ours),14,13.0,0.23,0.165,True,False,14.0,27.0,0.5278422577454646,0.327,0.455,23.0,female,0.201,0.124,ok,FMD-106-D/20261209-215023-270_attention_gap14_age27_seed0.png,0.201,4.0
+FMD-106-D,fixed 0.6 (prior trials),14,13.0,0.23,0.165,True,False,14.0,27.0,0.6,0.327,0.491,24.0,female,0.196,0.131,not aged,FMD-106-D/20261209-215028-411_fixed-0-6_gap14_age27_seed0.png,0.196,3.0
+FMD-106-D,no parents,14,13.0,0.276,0.0,True,False,14.0,27.0,0.47397771005181866,0.327,0.409,24.0,female,0.095,0.045,ok,FMD-106-D/20261209-215033-615_no-parents_gap14_age27_seed0.png,0.095,3.0
+FMD-106-D,attention (ours),20,13.0,0.088,0.104,False,False,20.0,33.0,0.4366013088191187,0.177,,,,,,no face,FMD-106-D/20261209-215038-807_attention_gap20_age33_seed0.png,,
+FMD-106-D,fixed 0.6 (prior trials),20,13.0,0.088,0.104,True,False,20.0,33.0,0.6,0.177,0.482,31.0,female,0.188,0.152,not aged,FMD-106-D/20261209-215044-229_fixed-0-6_gap20_age33_seed0.png,0.188,2.0
+FMD-106-D,no parents,20,13.0,0.099,0.0,False,False,20.0,33.0,0.3943273134052385,0.177,,,,,,no face,FMD-106-D/20261209-215049-561_no-parents_gap20_age33_seed0.png,,
+FMD-132-D,attention (ours),2,5.0,0.697,0.139,True,False,2.0,7.0,0.7263807208197928,0.603,0.729,7.0,female,0.177,0.188,ok,FMD-132-D/20261209-215054-838_attention_gap2_age7_seed0.png,0.188,0.0
+FMD-132-D,fixed 0.6 (prior trials),2,5.0,0.697,0.139,True,False,2.0,7.0,0.6,0.603,0.705,7.0,female,0.158,0.17,ok,FMD-132-D/20261209-215100-176_fixed-0-6_gap2_age7_seed0.png,0.17,0.0
+FMD-132-D,no parents,2,5.0,0.81,0.0,True,False,2.0,7.0,0.7144992952931093,0.603,0.739,6.0,female,0.12,0.149,ok,FMD-132-D/20261209-215105-437_no-parents_gap2_age7_seed0.png,0.149,1.0
+FMD-132-D,attention (ours),8,5.0,0.486,0.147,True,False,8.0,13.0,0.634841353383043,0.477,0.728,18.0,female,0.182,0.239,not aged,FMD-132-D/20261209-215110-744_attention_gap8_age13_seed0.png,0.239,5.0
+FMD-132-D,fixed 0.6 (prior trials),8,5.0,0.486,0.147,True,False,8.0,13.0,0.6,0.477,0.717,18.0,female,0.18,0.243,not aged,FMD-132-D/20261209-215116-113_fixed-0-6_gap8_age13_seed0.png,0.243,5.0
+FMD-132-D,no parents,8,5.0,0.57,0.0,True,False,8.0,13.0,0.6063198154854927,0.477,0.735,18.0,female,0.103,0.155,not aged,FMD-132-D/20261209-215121-418_no-parents_gap8_age13_seed0.png,0.155,5.0
+FMD-132-D,attention (ours),14,5.0,0.242,0.121,True,False,14.0,19.0,0.5133399686151611,0.327,0.654,18.0,female,0.164,0.195,not aged,FMD-132-D/20261209-215126-713_attention_gap14_age19_seed0.png,0.195,1.0
+FMD-132-D,fixed 0.6 (prior trials),14,5.0,0.242,0.121,True,False,14.0,19.0,0.6,0.327,0.678,18.0,female,0.183,0.22,not aged,FMD-132-D/20261209-215132-118_fixed-0-6_gap14_age19_seed0.png,0.22,1.0
+FMD-132-D,no parents,14,5.0,0.276,0.0,True,False,14.0,19.0,0.47397771005181866,0.327,0.654,20.0,female,0.08,0.092,not aged,FMD-132-D/20261209-215137-492_no-parents_gap14_age19_seed0.png,0.092,1.0
+FMD-132-D,attention (ours),20,5.0,0.091,0.075,True,False,20.0,25.0,0.42462347370778664,0.177,0.405,22.0,female,0.355,0.355,not aged,FMD-132-D/20261209-215143-004_attention_gap20_age25_seed0.png,0.355,3.0
+FMD-132-D,fixed 0.6 (prior trials),20,5.0,0.091,0.075,True,False,20.0,25.0,0.6,0.177,0.625,20.0,female,0.263,0.289,not aged,FMD-132-D/20261209-215148-500_fixed-0-6_gap20_age25_seed0.png,0.289,5.0
+FMD-132-D,no parents,20,5.0,0.099,0.0,True,False,20.0,25.0,0.3943273134052385,0.177,0.537,23.0,female,0.154,0.133,not aged,FMD-132-D/20261209-215154-065_no-parents_gap20_age25_seed0.png,0.154,2.0
+FMD-146-D,attention (ours),2,3.0,0.664,0.18,True,False,2.0,5.0,0.7298901333044405,0.603,0.734,22.0,female,0.128,0.177,ok,FMD-146-D/20261209-215159-732_attention_gap2_age5_seed0.png,0.177,17.0
+FMD-146-D,fixed 0.6 (prior trials),2,3.0,0.664,0.18,True,False,2.0,5.0,0.6,0.603,0.724,23.0,female,0.113,0.162,ok,FMD-146-D/20261209-215205-399_fixed-0-6_gap2_age5_seed0.png,0.162,18.0
+FMD-146-D,no parents,2,3.0,0.81,0.0,True,False,2.0,5.0,0.7144992952931093,0.603,0.739,22.0,female,0.074,0.125,ok,FMD-146-D/20261209-215211-192_no-parents_gap2_age5_seed0.png,0.125,17.0
+FMD-146-D,attention (ours),8,3.0,0.461,0.19,True,False,8.0,11.0,0.6431608790874503,0.477,0.735,22.0,female,0.124,0.203,not aged,FMD-146-D/20261209-215217-091_attention_gap8_age11_seed0.png,0.203,11.0
+FMD-146-D,fixed 0.6 (prior trials),8,3.0,0.461,0.19,True,False,8.0,11.0,0.6,0.477,0.73,22.0,female,0.128,0.199,not aged,FMD-146-D/20261209-215223-057_fixed-0-6_gap8_age11_seed0.png,0.199,11.0
+FMD-146-D,no parents,8,3.0,0.57,0.0,True,False,8.0,11.0,0.6063198154854927,0.477,0.74,21.0,female,0.034,0.138,not aged,FMD-146-D/20261209-215229-043_no-parents_gap8_age11_seed0.png,0.138,10.0
+FMD-146-D,attention (ours),14,3.0,0.232,0.157,True,False,14.0,17.0,0.5252872199393039,0.327,0.669,23.0,female,0.208,0.149,not aged,FMD-146-D/20261209-215234-982_attention_gap14_age17_seed0.png,0.208,6.0
+FMD-146-D,fixed 0.6 (prior trials),14,3.0,0.232,0.157,True,False,14.0,17.0,0.6,0.327,0.682,22.0,female,0.188,0.156,not aged,FMD-146-D/20261209-215240-829_fixed-0-6_gap14_age17_seed0.png,0.188,5.0
+FMD-146-D,no parents,14,3.0,0.276,0.0,True,False,14.0,17.0,0.47397771005181866,0.327,0.697,22.0,female,0.056,0.115,not aged,FMD-146-D/20261209-215246-588_no-parents_gap14_age17_seed0.png,0.115,5.0
+FMD-146-D,attention (ours),20,3.0,0.089,0.099,True,False,20.0,23.0,0.43445694332747864,0.177,0.449,28.0,female,0.283,0.125,not aged,FMD-146-D/20261209-215252-326_attention_gap20_age23_seed0.png,0.283,5.0
+FMD-146-D,fixed 0.6 (prior trials),20,3.0,0.089,0.099,True,False,20.0,23.0,0.6,0.177,0.535,25.0,female,0.343,0.167,not aged,FMD-146-D/20261209-215258-117_fixed-0-6_gap20_age23_seed0.png,0.343,2.0
+FMD-146-D,no parents,20,3.0,0.099,0.0,True,False,20.0,23.0,0.3943273134052385,0.177,0.552,25.0,female,0.038,0.033,not aged,FMD-146-D/20261209-215303-769_no-parents_gap20_age23_seed0.png,0.038,2.0
+FMD-49-D,attention (ours),2,4.0,0.512,0.368,True,False,2.0,6.0,0.7459216423469397,0.603,0.687,14.0,female,0.365,0.195,ok,FMD-49-D/20261209-215309-472_attention_gap2_age6_seed0.png,0.365,8.0
+FMD-49-D,fixed 0.6 (prior trials),2,4.0,0.512,0.368,True,False,2.0,6.0,0.6,0.603,0.666,8.0,female,0.377,0.18,ok,FMD-49-D/20261209-215315-202_fixed-0-6_gap2_age6_seed0.png,0.377,2.0
+FMD-49-D,no parents,2,4.0,0.81,0.0,True,False,2.0,6.0,0.7144992952931093,0.603,0.699,16.0,female,0.179,0.151,ok,FMD-49-D/20261209-215320-891_no-parents_gap2_age6_seed0.png,0.179,10.0
+FMD-49-D,attention (ours),8,4.0,0.351,0.383,True,False,8.0,12.0,0.6805727048810788,0.477,0.607,8.0,female,0.448,0.2,ok,FMD-49-D/20261209-215326-634_attention_gap8_age12_seed0.png,0.448,4.0
+FMD-49-D,fixed 0.6 (prior trials),8,4.0,0.351,0.383,True,False,8.0,12.0,0.6,0.477,0.591,17.0,female,0.435,0.191,ok,FMD-49-D/20261209-215332-354_fixed-0-6_gap8_age12_seed0.png,0.435,5.0
+FMD-49-D,no parents,8,4.0,0.57,0.0,True,False,8.0,12.0,0.6063198154854927,0.477,0.647,20.0,male,0.166,0.13,not aged,FMD-49-D/20261209-215338-096_no-parents_gap8_age12_seed0.png,0.166,8.0
+FMD-49-D,attention (ours),14,4.0,0.184,0.331,True,False,14.0,18.0,0.5818327694591319,0.327,0.44,26.0,female,0.497,0.176,ok,FMD-49-D/20261209-215343-908_attention_gap14_age18_seed0.png,0.497,8.0
+FMD-49-D,fixed 0.6 (prior trials),14,4.0,0.184,0.331,True,False,14.0,18.0,0.6,0.327,0.434,26.0,female,0.501,0.179,ok,FMD-49-D/20261209-215349-675_fixed-0-6_gap14_age18_seed0.png,0.501,8.0
+FMD-49-D,no parents,14,4.0,0.276,0.0,True,False,14.0,18.0,0.47397771005181866,0.327,0.519,23.0,female,0.164,0.196,not aged,FMD-49-D/20261209-215355-524_no-parents_gap14_age18_seed0.png,0.196,5.0
+FMD-49-D,attention (ours),20,4.0,0.076,0.225,True,False,20.0,24.0,0.4856652200202956,0.177,0.4,31.0,female,0.49,0.195,not aged,FMD-49-D/20261209-215401-281_attention_gap20_age24_seed0.png,0.49,7.0
+FMD-49-D,fixed 0.6 (prior trials),20,4.0,0.076,0.225,True,False,20.0,24.0,0.6,0.177,0.378,31.0,female,0.531,0.223,not aged,FMD-49-D/20261209-215407-023_fixed-0-6_gap20_age24_seed0.png,0.531,7.0
+FMD-49-D,no parents,20,4.0,0.099,0.0,True,False,20.0,24.0,0.3943273134052385,0.177,0.462,26.0,female,0.113,0.213,not aged,FMD-49-D/20261209-215412-802_no-parents_gap20_age24_seed0.png,0.213,2.0
+FMD-69-D,attention (ours),2,10.0,0.58,0.284,True,False,2.0,12.0,0.7387947627329878,0.603,0.745,25.0,female,0.351,0.164,ok,FMD-69-D/20261209-215418-548_attention_gap2_age12_seed0.png,0.351,13.0
+FMD-69-D,fixed 0.6 (prior trials),2,10.0,0.58,0.284,True,False,2.0,12.0,0.6,0.603,0.728,24.0,female,0.31,0.138,ok,FMD-69-D/20261209-215424-330_fixed-0-6_gap2_age12_seed0.png,0.31,12.0
+FMD-69-D,no parents,2,10.0,0.81,0.0,True,False,2.0,12.0,0.7144992952931093,0.603,0.759,23.0,female,0.164,0.076,not aged,FMD-69-D/20261209-215430-047_no-parents_gap2_age12_seed0.png,0.164,11.0
+FMD-69-D,attention (ours),8,10.0,0.4,0.298,True,False,8.0,18.0,0.6640600378930483,0.477,0.56,23.0,female,0.31,0.116,ok,FMD-69-D/20261209-215435-771_attention_gap8_age18_seed0.png,0.31,5.0
+FMD-69-D,fixed 0.6 (prior trials),8,10.0,0.4,0.298,True,False,8.0,18.0,0.6,0.477,0.524,23.0,female,0.326,0.126,ok,FMD-69-D/20261209-215441-600_fixed-0-6_gap8_age18_seed0.png,0.326,5.0
+FMD-69-D,no parents,8,10.0,0.57,0.0,True,False,8.0,18.0,0.6063198154854927,0.477,0.586,28.0,female,0.14,0.04,ok,FMD-69-D/20261209-215447-368_no-parents_gap8_age18_seed0.png,0.14,10.0
+FMD-69-D,attention (ours),14,10.0,0.206,0.252,True,False,14.0,24.0,0.5562873386457494,0.327,0.419,25.0,female,0.421,0.161,ok,FMD-69-D/20261209-215453-183_attention_gap14_age24_seed0.png,0.421,1.0
+FMD-69-D,fixed 0.6 (prior trials),14,10.0,0.206,0.252,True,False,14.0,24.0,0.6,0.327,0.427,26.0,female,0.439,0.176,ok,FMD-69-D/20261209-215458-926_fixed-0-6_gap14_age24_seed0.png,0.439,2.0
+FMD-69-D,no parents,14,10.0,0.276,0.0,True,False,14.0,24.0,0.47397771005181866,0.327,0.45,23.0,female,0.119,0.03,ok,FMD-69-D/20261209-215504-684_no-parents_gap14_age24_seed0.png,0.119,1.0
+FMD-69-D,attention (ours),20,10.0,0.082,0.166,True,False,20.0,30.0,0.4615188600527889,0.177,0.267,28.0,female,0.484,0.223,ok,FMD-69-D/20261209-215510-486_attention_gap20_age30_seed0.png,0.484,2.0
+FMD-69-D,fixed 0.6 (prior trials),20,10.0,0.082,0.166,True,False,20.0,30.0,0.6,0.177,0.342,30.0,female,0.52,0.174,not aged,FMD-69-D/20261209-215516-262_fixed-0-6_gap20_age30_seed0.png,0.52,0.0
+FMD-69-D,no parents,20,10.0,0.099,0.0,True,False,20.0,30.0,0.3943273134052385,0.177,0.33,32.0,female,0.009,0.036,not aged,FMD-69-D/20261209-215522-082_no-parents_gap20_age30_seed0.png,0.036,2.0
+FMD-77-D,attention (ours),2,3.0,0.684,0.156,True,False,2.0,5.0,0.7278493271438777,0.603,0.764,6.0,female,0.19,0.101,not aged,FMD-77-D/20261209-215527-837_attention_gap2_age5_seed0.png,0.19,1.0
+FMD-77-D,fixed 0.6 (prior trials),2,3.0,0.684,0.156,True,False,2.0,5.0,0.6,0.603,0.737,6.0,female,0.205,0.087,ok,FMD-77-D/20261209-215533-547_fixed-0-6_gap2_age5_seed0.png,0.205,1.0
+FMD-77-D,no parents,2,3.0,0.81,0.0,True,False,2.0,5.0,0.7144992952931093,0.603,0.764,8.0,female,0.124,0.076,not aged,FMD-77-D/20261209-215539-288_no-parents_gap2_age5_seed0.png,0.124,3.0
+FMD-77-D,attention (ours),8,3.0,0.475,0.165,True,False,8.0,11.0,0.6383286348919803,0.477,0.752,24.0,female,0.245,0.094,not aged,FMD-77-D/20261209-215545-014_attention_gap8_age11_seed0.png,0.245,13.0
+FMD-77-D,fixed 0.6 (prior trials),8,3.0,0.475,0.165,True,False,8.0,11.0,0.6,0.477,0.742,25.0,female,0.247,0.089,not aged,FMD-77-D/20261209-215550-774_fixed-0-6_gap8_age11_seed0.png,0.247,14.0
+FMD-77-D,no parents,8,3.0,0.57,0.0,True,False,8.0,11.0,0.6063198154854927,0.477,0.747,24.0,female,0.137,0.05,not aged,FMD-77-D/20261209-215556-477_no-parents_gap8_age11_seed0.png,0.137,13.0
+FMD-77-D,attention (ours),14,3.0,0.238,0.136,True,False,14.0,17.0,0.5183213838795715,0.327,0.667,25.0,female,0.233,0.128,not aged,FMD-77-D/20261209-215602-189_attention_gap14_age17_seed0.png,0.233,8.0
+FMD-77-D,fixed 0.6 (prior trials),14,3.0,0.238,0.136,True,False,14.0,17.0,0.6,0.327,0.699,24.0,female,0.274,0.079,not aged,FMD-77-D/20261209-215607-947_fixed-0-6_gap14_age17_seed0.png,0.274,7.0
+FMD-77-D,no parents,14,3.0,0.276,0.0,True,False,14.0,17.0,0.47397771005181866,0.327,0.675,24.0,female,0.051,0.028,not aged,FMD-77-D/20261209-215613-669_no-parents_gap14_age17_seed0.png,0.051,7.0
+FMD-77-D,attention (ours),20,3.0,0.09,0.085,True,False,20.0,23.0,0.42868528862808825,0.177,0.527,23.0,female,0.389,0.086,not aged,FMD-77-D/20261209-215619-441_attention_gap20_age23_seed0.png,0.389,0.0
+FMD-77-D,fixed 0.6 (prior trials),20,3.0,0.09,0.085,True,False,20.0,23.0,0.6,0.177,0.647,27.0,female,0.352,0.152,not aged,FMD-77-D/20261209-215625-170_fixed-0-6_gap20_age23_seed0.png,0.352,4.0
+FMD-77-D,no parents,20,3.0,0.099,0.0,True,False,20.0,23.0,0.3943273134052385,0.177,0.547,23.0,female,0.067,0.077,not aged,FMD-77-D/20261209-215630-908_no-parents_gap20_age23_seed0.png,0.077,0.0
+FMS-169-S,attention (ours),2,3.0,0.723,0.107,True,False,2.0,5.0,0.7236855284028322,0.603,0.754,2.0,male,0.036,0.035,not aged,FMS-169-S/20261209-215636-702_attention_gap2_age5_seed0.png,0.036,3.0
+FMS-169-S,fixed 0.6 (prior trials),2,3.0,0.723,0.107,True,False,2.0,5.0,0.6,0.603,0.74,3.0,male,0.029,0.027,ok,FMS-169-S/20261209-215642-425_fixed-0-6_gap2_age5_seed0.png,0.029,2.0
+FMS-169-S,no parents,2,3.0,0.81,0.0,True,False,2.0,5.0,0.7144992952931093,0.603,0.773,2.0,male,0.002,0.021,not aged,FMS-169-S/20261209-215648-187_no-parents_gap2_age5_seed0.png,0.021,3.0
+FMS-169-S,attention (ours),8,3.0,0.505,0.114,True,False,8.0,11.0,0.6284198178164109,0.477,0.684,5.0,male,0.1,0.032,not aged,FMS-169-S/20261209-215653-900_attention_gap8_age11_seed0.png,0.1,6.0
+FMS-169-S,fixed 0.6 (prior trials),8,3.0,0.505,0.114,True,False,8.0,11.0,0.6,0.477,0.683,4.0,male,0.098,0.026,not aged,FMS-169-S/20261209-215659-657_fixed-0-6_gap8_age11_seed0.png,0.098,7.0
+FMS-169-S,no parents,8,3.0,0.57,0.0,True,False,8.0,11.0,0.6063198154854927,0.477,0.698,3.0,male,0.048,0.012,not aged,FMS-169-S/20261209-215705-412_no-parents_gap8_age11_seed0.png,0.048,8.0
+FMS-169-S,attention (ours),14,3.0,0.25,0.093,True,False,14.0,17.0,0.504265553379623,0.327,0.301,24.0,male,0.022,-0.004,ok,FMS-169-S/20261209-215711-138_attention_gap14_age17_seed0.png,0.022,7.0
+FMS-169-S,fixed 0.6 (prior trials),14,3.0,0.25,0.093,True,False,14.0,17.0,0.6,0.327,0.364,22.0,female,0.003,-0.048,ok,FMS-169-S/20261209-215716-931_fixed-0-6_gap14_age17_seed0.png,0.003,5.0
+FMS-169-S,no parents,14,3.0,0.276,0.0,True,False,14.0,17.0,0.47397771005181866,0.327,0.32,28.0,male,-0.07,-0.099,ok,FMS-169-S/20261209-215722-677_no-parents_gap14_age17_seed0.png,-0.07,11.0
+FMS-169-S,attention (ours),20,3.0,0.093,0.057,True,False,20.0,23.0,0.4173609914734676,0.177,0.125,44.0,male,0.122,0.008,identity lost,FMS-169-S/20261209-215728-457_attention_gap20_age23_seed0.png,0.122,21.0
+FMS-169-S,fixed 0.6 (prior trials),20,3.0,0.093,0.057,False,False,20.0,23.0,0.6,0.177,,,,,,no face,FMS-169-S/20261209-215734-244_fixed-0-6_gap20_age23_seed0.png,,
+FMS-169-S,no parents,20,3.0,0.099,0.0,True,False,20.0,23.0,0.3943273134052385,0.177,0.092,40.0,male,0.091,-0.007,identity lost,FMS-169-S/20261209-215740-010_no-parents_gap20_age23_seed0.png,0.091,17.0
+FMS-216-S,attention (ours),2,14.0,0.587,0.275,True,False,2.0,16.0,0.7380393513681158,0.603,0.387,23.0,male,-0.02,0.159,ok,FMS-216-S/20261209-215745-868_attention_gap2_age16_seed0.png,0.159,7.0
+FMS-216-S,fixed 0.6 (prior trials),2,14.0,0.587,0.275,True,False,2.0,16.0,0.6,0.603,0.386,27.0,male,-0.029,0.16,ok,FMS-216-S/20261209-215751-600_fixed-0-6_gap2_age16_seed0.png,0.16,11.0
+FMS-216-S,no parents,2,14.0,0.81,0.0,True,False,2.0,16.0,0.7144992952931093,0.603,0.393,23.0,male,-0.042,0.017,ok,FMS-216-S/20261209-215757-328_no-parents_gap2_age16_seed0.png,0.017,7.0
+FMS-216-S,attention (ours),8,14.0,0.405,0.289,True,False,8.0,22.0,0.6622986974615781,0.477,0.416,24.0,male,0.115,0.232,ok,FMS-216-S/20261209-215803-086_attention_gap8_age22_seed0.png,0.232,2.0
+FMS-216-S,fixed 0.6 (prior trials),8,14.0,0.405,0.289,True,False,8.0,22.0,0.6,0.477,0.451,22.0,male,0.134,0.261,ok,FMS-216-S/20261209-215808-846_fixed-0-6_gap8_age22_seed0.png,0.261,0.0
+FMS-216-S,no parents,8,14.0,0.57,0.0,True,False,8.0,22.0,0.6063198154854927,0.477,0.501,23.0,male,-0.023,0.045,ok,FMS-216-S/20261209-215814-662_no-parents_gap8_age22_seed0.png,0.045,1.0
+FMS-216-S,attention (ours),14,14.0,0.208,0.244,True,False,14.0,28.0,0.5536184930448272,0.327,0.084,46.0,male,0.044,0.077,identity lost,FMS-216-S/20261209-215820-368_attention_gap14_age28_seed0.png,0.077,18.0
+FMS-216-S,fixed 0.6 (prior trials),14,14.0,0.208,0.244,True,False,14.0,28.0,0.6,0.327,0.098,48.0,male,0.036,0.074,identity lost,FMS-216-S/20261209-215826-154_fixed-0-6_gap14_age28_seed0.png,0.074,20.0
+FMS-216-S,no parents,14,14.0,0.276,0.0,True,False,14.0,28.0,0.47397771005181866,0.327,0.443,26.0,male,0.024,0.088,ok,FMS-216-S/20261209-215831-951_no-parents_gap14_age28_seed0.png,0.088,2.0
+FMS-216-S,attention (ours),20,14.0,0.083,0.16,False,False,20.0,34.0,0.45909625490355743,0.177,,,,,,no face,FMS-216-S/20261209-215837-651_attention_gap20_age34_seed0.png,,
+FMS-216-S,fixed 0.6 (prior trials),20,14.0,0.083,0.16,False,False,20.0,34.0,0.6,0.177,,,,,,no face,FMS-216-S/20261209-215843-441_fixed-0-6_gap20_age34_seed0.png,,
+FMS-216-S,no parents,20,14.0,0.099,0.0,True,False,20.0,34.0,0.3943273134052385,0.177,0.143,48.0,male,-0.064,-0.017,identity lost,FMS-216-S/20261209-215849-205_no-parents_gap20_age34_seed0.png,-0.017,14.0
+FMSD-101-D,attention (ours),2,7.0,0.474,0.415,True,False,2.0,9.0,0.7499470333686423,0.603,0.537,23.0,female,0.269,0.263,ok,FMSD-101-D/20261209-215854-988_attention_gap2_age9_seed0.png,0.269,14.0
+FMSD-101-D,fixed 0.6 (prior trials),2,7.0,0.474,0.415,True,False,2.0,9.0,0.6,0.603,0.5,21.0,female,0.256,0.23,ok,FMSD-101-D/20261209-215900-776_fixed-0-6_gap2_age9_seed0.png,0.256,12.0
+FMSD-101-D,no parents,2,7.0,0.81,0.0,True,False,2.0,9.0,0.7144992952931093,0.603,0.591,24.0,female,0.176,0.105,ok,FMSD-101-D/20261209-215906-506_no-parents_gap2_age9_seed0.png,0.176,15.0
+FMSD-101-D,attention (ours),8,7.0,0.324,0.431,True,False,8.0,15.0,0.6898165735231855,0.477,0.377,23.0,female,0.316,0.217,ok,FMSD-101-D/20261209-215912-286_attention_gap8_age15_seed0.png,0.316,8.0
+FMSD-101-D,fixed 0.6 (prior trials),8,7.0,0.324,0.431,True,False,8.0,15.0,0.6,0.477,0.373,22.0,female,0.297,0.193,ok,FMSD-101-D/20261209-215918-049_fixed-0-6_gap8_age15_seed0.png,0.297,7.0
+FMSD-101-D,no parents,8,7.0,0.57,0.0,True,False,8.0,15.0,0.6063198154854927,0.477,0.5,25.0,female,0.186,0.078,ok,FMSD-101-D/20261209-215923-819_no-parents_gap8_age15_seed0.png,0.186,10.0
+FMSD-101-D,attention (ours),14,7.0,0.172,0.376,True,False,14.0,21.0,0.5965605633283184,0.327,0.284,23.0,female,0.277,0.2,ok,FMSD-101-D/20261209-215929-626_attention_gap14_age21_seed0.png,0.277,2.0
+FMSD-101-D,fixed 0.6 (prior trials),14,7.0,0.172,0.376,True,False,14.0,21.0,0.6,0.327,0.282,23.0,female,0.278,0.201,ok,FMSD-101-D/20261209-215935-389_fixed-0-6_gap14_age21_seed0.png,0.278,2.0
+FMSD-101-D,no parents,14,7.0,0.276,0.0,True,False,14.0,21.0,0.47397771005181866,0.327,0.461,23.0,female,0.146,0.063,ok,FMSD-101-D/20261209-215941-207_no-parents_gap14_age21_seed0.png,0.146,2.0
+FMSD-101-D,attention (ours),20,7.0,0.073,0.262,False,False,20.0,27.0,0.5004253334112105,0.177,,,,,,no face,FMSD-101-D/20261209-215946-962_attention_gap20_age27_seed0.png,,
+FMSD-101-D,fixed 0.6 (prior trials),20,7.0,0.073,0.262,False,False,20.0,27.0,0.6,0.177,,,,,,no face,FMSD-101-D/20261209-215952-755_fixed-0-6_gap20_age27_seed0.png,,
+FMSD-101-D,no parents,20,7.0,0.099,0.0,True,False,20.0,27.0,0.3943273134052385,0.177,0.368,25.0,female,0.119,-0.004,not aged,FMSD-101-D/20261209-215958-616_no-parents_gap20_age27_seed0.png,0.119,2.0
+FMSD-146-S,attention (ours),2,3.0,0.701,0.135,True,False,2.0,5.0,0.7260160912452776,0.603,0.671,4.0,female,0.107,0.08,ok,FMSD-146-S/20261209-220004-394_attention_gap2_age5_seed0.png,0.107,1.0
+FMSD-146-S,fixed 0.6 (prior trials),2,3.0,0.701,0.135,True,False,2.0,5.0,0.6,0.603,0.638,11.0,female,0.089,0.047,ok,FMSD-146-S/20261209-220010-162_fixed-0-6_gap2_age5_seed0.png,0.089,6.0
+FMSD-146-S,no parents,2,3.0,0.81,0.0,True,False,2.0,5.0,0.7144992952931093,0.603,0.691,6.0,male,0.076,0.025,ok,FMSD-146-S/20261209-220015-886_no-parents_gap2_age5_seed0.png,0.076,1.0
+FMSD-146-S,attention (ours),8,3.0,0.488,0.143,True,False,8.0,11.0,0.6339742337798293,0.477,0.539,28.0,female,0.047,0.07,ok,FMSD-146-S/20261209-220021-642_attention_gap8_age11_seed0.png,0.07,17.0
+FMSD-146-S,fixed 0.6 (prior trials),8,3.0,0.488,0.143,True,False,8.0,11.0,0.6,0.477,0.533,25.0,female,0.043,0.075,ok,FMSD-146-S/20261209-220027-518_fixed-0-6_gap8_age11_seed0.png,0.075,14.0
+FMSD-146-S,no parents,8,3.0,0.57,0.0,True,False,8.0,11.0,0.6063198154854927,0.477,0.549,23.0,female,-0.011,-0.013,ok,FMSD-146-S/20261209-220033-293_no-parents_gap8_age11_seed0.png,-0.011,12.0
+FMSD-146-S,attention (ours),14,3.0,0.243,0.117,True,False,14.0,17.0,0.5121072065197865,0.327,0.444,21.0,male,0.063,0.099,ok,FMSD-146-S/20261209-220039-124_attention_gap14_age17_seed0.png,0.099,4.0
+FMSD-146-S,fixed 0.6 (prior trials),14,3.0,0.243,0.117,True,False,14.0,17.0,0.6,0.327,0.491,22.0,male,0.05,0.082,not aged,FMSD-146-S/20261209-220044-891_fixed-0-6_gap14_age17_seed0.png,0.082,5.0
+FMSD-146-S,no parents,14,3.0,0.276,0.0,True,False,14.0,17.0,0.47397771005181866,0.327,0.412,19.0,male,0.007,0.074,ok,FMSD-146-S/20261209-220050-688_no-parents_gap14_age17_seed0.png,0.074,2.0
+FMSD-146-S,attention (ours),20,3.0,0.091,0.072,False,False,20.0,23.0,0.42362658535176145,0.177,,,,,,no face,FMSD-146-S/20261209-220056-533_attention_gap20_age23_seed0.png,,
+FMSD-146-S,fixed 0.6 (prior trials),20,3.0,0.091,0.072,False,False,20.0,23.0,0.6,0.177,,,,,,no face,FMSD-146-S/20261209-220102-296_fixed-0-6_gap20_age23_seed0.png,,
+FMSD-146-S,no parents,20,3.0,0.099,0.0,True,False,20.0,23.0,0.3943273134052385,0.177,0.269,37.0,male,-0.014,0.09,ok,FMSD-146-S/20261209-220108-091_no-parents_gap20_age23_seed0.png,0.09,14.0

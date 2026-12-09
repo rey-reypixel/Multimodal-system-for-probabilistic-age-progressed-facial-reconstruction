@@ -133,6 +133,48 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 - **Options:** keep it (safest), let each age band switch on by itself (so
   0–11 and 18+ would warn), or get more teenage data.
 
+### Phase 3, run 1 findings
+
+#### J. "With LoRA" was the same model twice ✅ understood
+- **What:** the LoRA comparison gave the same averages as without it. Per
+  face, similarity moved by 0.001, and no verdict changed.
+- **Why:** diffusers already loads FaceID's own LoRA weights when it loads
+  the FaceID adapter. Its log message about LoRA keys shows up in the
+  *non*-LoRA run too. Loading the LoRA file again added nothing.
+- **Fix:** drop the comparison from run 2 (saves ~4 minutes).
+- **Lesson:** a comparison that comes out identical is a finding about the
+  setup, not about the method.
+
+#### K. No face at 20-year gaps 🔓 open
+- **What:** at the 20-year gap, 4 of 10 outputs with our face lock had no
+  detectable face. So did 4 of 10 with fixed 0.6, and 1 of 10 without
+  parents. Every other gap: 100%.
+- **Ruled out:** the safety filter (0 images flagged), and our face lock
+  (fixed 0.6 failed just as often).
+- **Next:** look at those images in the contact sheets
+  (FMD-106-D, FMS-216-S, FMSD-101-D, FMSD-146-S, 20-year column). Are they
+  side views, blank, two faces, something else?
+
+#### L. The "not aged" verdict misfired ⚠️ fix planned
+- **What:** many outputs were called "not aged". The rule calls it that
+  when a face keeps much more identity than a real person does after that
+  many years.
+- **Why that's wrong:** the age guesses rose with the target (14.8 → 29.3),
+  so the faces did age. Keeping strong identity while ageing is arguably
+  what we want. The rule mixed up two separate things.
+- **Fix planned:** the verdict judges identity only (`kept` / `lost`), and
+  age gets its own column from the age guess, once we trust it (see M).
+
+#### M. Young faces may come out too old 🔓 open
+- **What:** for young targets, the face model guessed 5–7 years older than
+  asked (8.5 asked → 14.8 guessed).
+- **Two possible causes:** Stable Diffusion 1.5 draws children too old (a
+  known weakness), or the face model over-guesses kids' ages (in Phase 2 it
+  read 85% of TSKinFace children as adults).
+- **Next:** the contact sheets decide. If the young faces look like teens,
+  we strengthen the prompt for kids. If they look the right age, the age
+  guess just isn't usable for kids.
+
 ---
 
 ### 0. Colab couldn't clone the repo (exit status 128) ✅

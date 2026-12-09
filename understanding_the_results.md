@@ -422,8 +422,9 @@ notebook would re-measure them automatically.
 ## Coming next (filled in as we go)
 
 ### Phase 3: generating the aged face
-*Code built (`mvp/generate.py`), not run on a GPU yet.* Here's how the results
-will be read, so the numbers make sense when they arrive.
+*Run 1 done (10 Dec 2026, free Colab, T4). Files: `mvp/results/phase 3/run1_*`.*
+
+First, how each face is scored. Then the run 1 results.
 
 Each generated face is scored with ArcFace:
 
@@ -446,12 +447,79 @@ The verdict, per face:
 identity). So `ok` means "plausibly the same kid", not "the right age".
 The age guess and human eyes cover that.
 
-To fill in after the notebook runs:
-- the scores across families and gaps
-- attention-driven face lock vs the old fixed 0.6
-- with vs without parents
-- with vs without the FaceID LoRA
-- whether 20-year gaps need a minimum trust in the child's photo
+#### Phase 3 run 1: what happened
+
+**Setup:** 10 families (child currently 3–14), 4 gaps (2, 8, 14 and 20
+years), three variants, same random seed. That's 120 faces in 11.4 minutes,
+plus 40 more with the LoRA.
+
+**Results for "attention (ours)", averaged over the 10 families:**
+
+| Gap | Face lock | Face found | Similarity to child | Real-person level (FG-NET) | Best-parent similarity | Age asked | Age guessed |
+|---|---|---|---|---|---|---|---|
+| 2 | 0.73 | 100% | 0.66 | 0.60 | 0.19 | 8.5 | 14.8 |
+| 8 | 0.65 | 100% | 0.60 | 0.48 | 0.23 | 14.5 | 19.8 |
+| 14 | 0.54 | 100% | 0.44 | 0.33 | 0.22 | 20.5 | 25.4 |
+| 20 | 0.45 | **60%** | 0.36 | 0.18 | 0.35 | 26.5 | 29.3 |
+
+**The five checks:**
+
+| Check | Result |
+|---|---|
+| A proper face in ≥95% of outputs | ❌ 90%. All misses at the 20-year gap |
+| Looks less like the child as the gap grows | ✅ 0.66 → 0.36 |
+| Identity kept at gaps ≤ 8 years | ✅ lost in 0% |
+| Our face lock changes long-gap faces more than fixed 0.6 | ✅ 0.36 vs 0.50 at 20 years |
+| Parents show up in the face | ✅ 0.24 vs 0.10 without parents |
+
+**What it means:**
+- **The patent's attention is doing real work in actual images.**
+  - At short gaps it holds the face *tighter* than the old fixed 0.6
+    (0.73 lock).
+  - At long gaps it lets go (0.45), so the face changes more: 0.36
+    similarity vs 0.50 with the fixed lock.
+  - That's prior-trials Problem 11 (the gap did nothing) fixed, measured on
+    generated faces.
+- **Identity holds where it matters.** No face lost the child's identity up
+  to 8 years.
+  - Similarity stays *above* the real-person curve, so the generator keeps
+    more identity than nature does.
+  - For a "find this kid" tool, that's arguably the safer direction.
+- **Heritability shows up in the faces.**
+  - With parents, outputs resemble the best-matching parent at 0.24 on
+    average, vs 0.10 without them.
+  - Both are above the 0.17 a real child reaches with their parent, except
+    without parents.
+  - At 20 years it reaches 0.35: the face leans on the family as the
+    child's photo gets less trust, which is the design.
+- **The 20-year gap is the weak point.** 4 of 10 outputs had no detectable
+  face.
+  - It's not the safety filter (0 flagged).
+  - It's not our face lock either: fixed 0.6 failed just as often.
+  - The images are needed to see what's going on (`bug_debug.md` K).
+
+**Two things that are less clear than they look:**
+- **The "not aged" verdict misfired.** It flagged faces as "not aged" because
+  they kept more identity than real people do. But the age guesses *did*
+  climb with the target (14.8 → 29.3), so the faces got older. The verdict
+  mixed up "kept strong identity" with "didn't age". It needs fixing
+  (`bug_debug.md` L).
+- **Ages come out about 5–7 years older than asked** for young targets
+  (8.5 asked, 14.8 guessed). Either Stable Diffusion 1.5 draws kids too old
+  (a known weakness), or the face model over-guesses kids' ages (Phase 2
+  showed it reads many kids as adults). The numbers can't separate those;
+  the contact sheets can (`bug_debug.md` M).
+
+**The LoRA changed nothing.**
+- Per face, it moved similarity by 0.001 on average, and no verdict changed.
+- Diffusers already loads FaceID's own LoRA together with the adapter (its
+  log message about LoRA keys appears in the non-LoRA run too). So "with
+  LoRA" was the same model twice.
+- Dropped from future runs (`bug_debug.md` J).
+
+**Open question answered:** at 20 years, identity was lost in only 1 of 10.
+So no minimum trust for the child's photo is needed yet. The no-face
+problem comes first.
 
 ### Phase 4: the four probabilistic outputs
 *Not run yet.* How different the four scenarios are from each other, and
@@ -483,6 +551,18 @@ Everything is in `mvp/results/phase 2/`:
 | `run2_phase2_tskinface_conditioning.csv` | Run 2: each family × (both parents / father missing): gap, weights, attention, face lock |
 | `run2_phase2_utkface_detection_by_group.csv` | Detection failure by age, gender and ethnicity, before vs after |
 | `run2_phase2_demo_families.csv` | The 44 families whose child reads as under 17 |
+
+And in `mvp/results/phase 3/`:
+
+| File | What's in it |
+|---|---|
+| `run1_phase3_generation.ipynb` | Phase 3 run 1 notebook with outputs (no faces shown) |
+| `run1_phase3_summary.json` | Settings, checks, and the variant × gap table |
+| `run1_phase3_scores.csv` | Every generated face: family, variant, gap, face lock, scores, verdict, file name on Drive |
+| `run1_phase3_scores_lora.csv` | Same, for the LoRA repeat |
+
+The generated images themselves stay on Drive; they're derived from
+TSKinFace children.
 
 Not in the repo, on purpose: the `.pkl` embedding caches and the `.joblib`
 guard. They're derived from research-only datasets that can't be
