@@ -422,10 +422,36 @@ notebook would re-measure them automatically.
 ## Coming next (filled in as we go)
 
 ### Phase 3: generating the aged face
-*Not run yet.* This will explain: what the generated faces show, how close
-they stay to the input identity at different gaps (ArcFace similarity
-between input and output), and whether the 20-year case needs a floor on
-the child's photo.
+*Code built (`mvp/generate.py`), not run on a GPU yet.* Here's how the results
+will be read, so the numbers make sense when they arrive.
+
+Each generated face is scored with ArcFace:
+
+| Score | Question | How to read it |
+|---|---|---|
+| `face_found` | Is there a proper face? | Should be true for ≥95% of outputs |
+| `sim_child` | Does it still look like the input child? | Compare with `expected_sim` |
+| `expected_sim` | How similar a *real* person stays after this many years | From FG-NET: ~0.60 at 0–4 yrs, ~0.50 at 5–9, ~0.38 at 10+ |
+| `sim_mother` / `sim_father` | Does it look like the family? | Above ~0.17 (the measured parent level) = family resemblance |
+| `est_age` | Does it look the target age? | The face model's guess. Shaky on kids, so a sanity check only |
+
+The verdict, per face:
+- **`identity lost`:** `sim_child` is below 0.169, the level a real parent
+  reaches. The output is no more like the kid than their mum is.
+- **`not aged`:** `sim_child` is more than 0.15 above `expected_sim`. It
+  barely changed, so the age gap didn't take.
+- **`ok`:** in between, plausibly the same kid after that many years.
+
+**The catch:** ArcFace ignores age by design (that's what makes it good at
+identity). So `ok` means "plausibly the same kid", not "the right age".
+The age guess and human eyes cover that.
+
+To fill in after the notebook runs:
+- the scores across families and gaps
+- attention-driven face lock vs the old fixed 0.6
+- with vs without parents
+- with vs without the FaceID LoRA
+- whether 20-year gaps need a minimum trust in the child's photo
 
 ### Phase 4: the four probabilistic outputs
 *Not run yet.* How different the four scenarios are from each other, and
