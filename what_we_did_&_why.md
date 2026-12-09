@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ⏳ Not started |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 `mvp/generate.py` built + tested on laptop; notebook next |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -475,6 +475,87 @@ Phase 3 will show whether the curve needs a floor.
 
 ---
 
+## Phase 3: from numbers to an actual face
+
+Phase 2 ended with numbers: a blended face fingerprint, attention weights and
+a face-lock strength. Phase 3 turns them into an image. First piece:
+`mvp/generate.py` (patent module 440, claim 9).
+
+### What we built and why
+
+**The generator: Stable Diffusion 1.5 + IP-Adapter-FaceID.**
+- FaceID takes a 512-number ArcFace fingerprint as its face input. That's
+  exactly what Phase 2 produces, so nothing needs translating.
+- It runs on a free Colab T4 in half precision, with the DDIM sampler (the
+  most stable setting in prior trials).
+- An optional companion LoRA from the FaceID authors usually holds identity
+  tighter. We'll test with and without it, not assume.
+
+**The face-lock strength comes from the attention.** Prior trials hardcoded
+0.6, which is why the age gap did nothing there (Problem 11). Now a short
+gap locks the face tight and a long gap loosens it so the face can age.
+Phase 2 showed that range is 0.42–0.75 on real families.
+
+**The text prompt is deliberately boring:**
+`"plain frontal headshot photo of an 8-year-old South Asian girl, one person,
+centered, facing camera, neutral expression, even lighting, plain grey
+backdrop, natural skin, sharp focus"`.
+Each choice fixes something prior trials ran into:
+- **The age in it is the *appearance* age**, already adjusted for medical
+  conditions (e.g. growth-hormone deficiency makes it younger). The
+  condition itself is never named; the age carries it.
+- **Gender and ethnicity only if the user typed them.** The photo-based
+  guard's guess never gets in, and "unknown" stays out of the prompt so the
+  face fingerprint carries it.
+- **No slashed labels:** "White/Caucasian" produced ~60-year-olds from an
+  "18 year old" prompt.
+- **No document words:** "passport photo" gave pictures *of* passports.
+- **Length is checked:** CLIP silently ignores anything past 77 tokens.
+- Grammar handled: "an 8-year-old", "an 11-year-old", "a baby girl", "a
+  14-year-old teenage boy".
+
+**Safety and honesty built in from the start:**
+- Stable Diffusion's built-in filter for inappropriate images **stays on**.
+  This system makes faces of children; a flagged image counts as a failed
+  generation, never something to bypass.
+- **Every saved image is labelled** *"AI-generated age-progression estimate.
+  Not a photograph of a real person at this age."* The label lives inside
+  the PNG and in a JSON file next to it, along with every setting used. An
+  early start on Phase 7's guardrails: a generated face must never pass for
+  a real photo.
+- Files are timestamped and never overwrite each other. Tags are case IDs
+  only, never a child's name.
+
+**Every output gets scored, not just looked at.** ArcFace (the same encoder as
+Phase 2) checks:
+- whether there's a proper face at all
+- how similar it is to the input child, compared with how similar a *real*
+  person stays after that many years (the FG-NET curve)
+- resemblance to each parent
+- the face model's age guess (shaky on kids: a sanity check only)
+
+Then a verdict:
+- `identity lost`: no more like the child than a parent is
+- `not aged`: way more similar than a real person would be after that gap
+- `ok`
+
+ArcFace is age-blind, so `ok` means "plausibly the same kid", not "right
+age". The age guess and human eyes check that part.
+
+### Where it stands
+
+- 21 new laptop tests (58 total) cover the prompt, the embedding layout,
+  saving with labels, and scoring.
+- The GPU part (actually generating) can't run on a laptop. It gets tested in
+  the Phase 3 notebook, which is next. That notebook will generate about 10
+  TSKinFace families × 3 gaps, compare our attention-driven face lock vs a
+  fixed 0.6, and compare with vs without parents.
+- **Real missing-children cases for the uni demo:** planned for 2–3 cases,
+  for academic use. Waiting on which dataset it is and its terms; see
+  `dataset.md`.
+
+---
+
 ## Git & repo state
 
 - Branch **`mvp-phase1`** holds all the MVP work. `main` is still the
@@ -488,7 +569,8 @@ Phase 3 will show whether the curve needs a floor.
 
 ## What's next
 
-- **Phase 3:** plug the conditioning into Stable Diffusion + IP-Adapter and
-  get actual faces out.
+- **Phase 3:** the generation notebook: run it on Colab, read the scores,
+  decide on the LoRA and whether long gaps need a minimum trust in the
+  child's photo.
 - **Phase 4–7:** the four-output loop, a Gradio app, a sanity eval on FG-NET,
   and guardrails.
