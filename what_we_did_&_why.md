@@ -6,6 +6,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 **Companion docs:**
 - [`dataset.md`](dataset.md): every dataset, its links, what's inside, the rules
 - [`bug_debug.md`](bug_debug.md): everything that broke and how we dealt with it
+- [`understanding_the_results.md`](understanding_the_results.md): what every number means, in plain words
 
 ### Where we're at
 

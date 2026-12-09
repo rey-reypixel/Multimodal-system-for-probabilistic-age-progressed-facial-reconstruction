@@ -6,6 +6,9 @@ did, and what we learned. Newest work first, then the stuff inherited from
 
 Status key: ✅ fixed · ⚠️ worked around / partly fixed · 🔓 still open
 
+
+What the numbers mean: [`understanding_the_results.md`](understanding_the_results.md).
+
 ---
 
 ## MVP build (current work)
