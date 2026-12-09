@@ -4,9 +4,10 @@ Everything about the data: what we use, what we skipped, where it comes
 from, what's inside, and the rules attached to it.
 
 **TL;DR:** the MVP uses three datasets: **FG-NET**, **TSKinFace** and
-**UTKFace**. None of them get committed to this repo, ever. They live in a
-**private** Cloud Storage bucket (Colab Enterprise, what we use from run 2)
-or in your Google Drive (regular Colab), and get unzipped inside the runtime.
+**UTKFace**. None of them get committed to this repo, ever. They live in
+your Google Drive (free Colab, what we use) and get unzipped inside the
+runtime. The notebook can also read them from a private Cloud Storage bucket
+(Colab Enterprise), but we're not using that.
 
 ---
 
@@ -40,13 +41,13 @@ age-progression-data/
 └── UTKFace.zip          (121 MB, after our cleanup)
 ```
 
-- **Colab Enterprise (default):** that folder lives in a Cloud Storage bucket
+- **Free Colab (what we use):** the folder is `MyDrive/age-progression-data/`,
+  and results go to `phase2_cache/` next to it.
+- **Colab Enterprise (tried, dropped):** that folder lives in a Cloud Storage bucket
   in your Google Cloud project, e.g. `gs://<your-bucket>/age-progression-data/`.
   The bucket must stay **private** (public access prevention on). TSKinFace
   and UTKFace can't be redistributed, so a public bucket would break their
   terms. Results go to `.../age-progression-data/phase2_cache/` in the bucket.
-- **Regular Colab:** the folder is `MyDrive/age-progression-data/`, and
-  results go to `phase2_cache/` next to it.
 
 Either way, the notebook unzips to `/content/data/` on the runtime's local
 disk, which is much faster.

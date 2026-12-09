@@ -71,6 +71,38 @@ Status key: ✅ fixed · ⚠️ worked around / partly fixed · 🔓 still open
 - **Lesson:** default values on a class can masquerade as saved data. Test
   migrations with *actually old* data.
 
+### Phase 2, run 2 setup problems
+
+#### F. Colab Enterprise wouldn't import the notebook ⚠️ dropped
+- **What:** importing `phase2_embeddings.ipynb` into Colab Enterprise kept
+  failing with "notebook import failed", even from Cloud Storage.
+- **Likely why:** project setup (an API not enabled, or billing), not the
+  notebook itself.
+- **Decision:** not worth the time for the MVP. Back to free Colab with
+  Drive; `STORAGE = "drive"` is the default again. The Cloud Storage mode
+  stays in the notebook in case we retry.
+
+#### G. Drive mount failed: "Mountpoint must not already contain files" ✅
+- **What:** on free Colab, the data cell crashed at `drive.mount`.
+- **Why:** the cell created the cache folder (which lives under
+  `/content/drive/...`) *before* mounting Drive. That put files in the
+  mountpoint, so the mount refused.
+- **Fix:** mount first (skipped if Drive is already mounted), then create
+  the cache folder.
+- **Lesson:** our Colab Enterprise rewrite moved that line, and the laptop
+  dry run couldn't catch it because it fakes the Drive cell. Anything
+  touching the mount needs a real Colab check.
+
+#### H. GitHub token prompt crashed: `'dict' object has no attribute 'strip'` ✅
+- **What:** when the `GITHUB_TOKEN` secret couldn't be read, the notebook
+  fell back to a hidden `getpass` prompt. On current Colab that returned a
+  dict, not text, so it crashed.
+- **Real cause underneath:** the secret existed but **Notebook access** was
+  switched off for it.
+- **Fix:** on Drive mode, no fallback: the notebook stops with a clear
+  message to check the secret's name, value and Notebook access toggle.
+  The Cloud Storage path still uses the prompt and now handles a dict.
+
 ---
 
 ### 0. Colab couldn't clone the repo (exit status 128) ✅
