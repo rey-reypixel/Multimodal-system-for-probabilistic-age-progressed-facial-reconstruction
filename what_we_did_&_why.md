@@ -6,6 +6,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 **Companion docs:**
 - [`dataset.md`](dataset.md): every dataset, its links, what's inside, the rules
 - [`bug_debug.md`](bug_debug.md): everything that broke and how we dealt with it
+- [`understanding_the_results.md`](understanding_the_results.md): what every number means, in plain words
 
 ### Where we're at
 
@@ -13,8 +14,8 @@ a teammate who just joined) can follow along without decoding a notebook.
 |---|---|---|
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
-| 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | 🟡 Run 1 on Colab ✅; three weak spots fixed; **run 2 pending** |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ⏳ Not started |
+| 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 `generate.py` + notebook built and dry-run; **Colab run pending** |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -280,11 +281,23 @@ that could send a search looking for the wrong-looking kid.
 
 ### How to run it (and what to push after)
 
-Run 1 was on free Colab with Google Drive. From run 2 we use **Colab
-Enterprise** (Google Cloud, billed to the project): steadier GPUs (T4 or L4)
-and no surprise disconnects. The notebook does both; one setting picks which.
+We run on **free Colab with Google Drive** (`STORAGE = "drive"`, the
+default):
+1. Put `FGNET.zip`, `TSKinFace_Data.zip` and `UTKFace.zip` in
+   `MyDrive/age-progression-data/`.
+2. Add the read-only GitHub token to Colab's Secrets panel (key icon) as
+   `GITHUB_TOKEN`, and switch on **Notebook access** for it. If the notebook
+   can't read it, it stops with a message saying exactly that.
+3. Runtime → T4 GPU, then Run all. Allow Drive access when asked.
+4. Download the notebook **from the Colab tab you ran it in**
+   (File → Download → .ipynb). A fresh copy from GitHub has no outputs.
 
-**Colab Enterprise (`STORAGE = "gcs"`):**
+We tried **Colab Enterprise** (Google Cloud) for run 2, for steadier GPUs.
+Importing the notebook kept failing, probably a project setup issue (APIs or
+billing), so we went back to free Colab. The notebook still has a Cloud
+Storage mode if we ever retry it:
+
+**Colab Enterprise (`STORAGE = "gcs"`, not in use):**
 1. Put the three zips in a **private** Cloud Storage bucket, under
    `age-progression-data/`, and set `GCS_DIR` in the notebook's first cell.
 2. Import `mvp/phase2_embeddings.ipynb`, connect to a GPU runtime, Run all.
@@ -295,9 +308,6 @@ and no surprise disconnects. The notebook does both; one setting picks which.
 4. The cache is copied to the bucket after every big step, so a dead runtime
    loses almost nothing. Stop the runtime when done; it costs money while on.
 
-**Regular Colab (`STORAGE = "drive"`):** zips in `MyDrive/age-progression-data/`,
-token in the Secrets panel as `GITHUB_TOKEN`, Runtime → T4 GPU, Run all.
-
 After either: download the notebook with outputs plus the four CSV/JSON
 files from `phase2_cache/`. Numbers only: no `.pkl`, no `.joblib`, no images.
 From run 2 the notebook shows no dataset photos, so it's safe to push as-is.
@@ -305,8 +315,8 @@ From run 2 the notebook shows no dataset photos, so it's safe to push as-is.
 ### Run 1 on Colab: the receipts
 
 First real GPU run (T4, 9 Dec 2026). Full results are in
-`mvp/results/phase 2/`: the summary JSON, the per-family CSV and the notebook
-with outputs.
+`mvp/results/phase 2/`, the files starting `run1_`: the summary JSON, the
+per-family CSV and the notebook with outputs.
 
 **What held up:**
 
@@ -397,17 +407,196 @@ guess is never treated as a real age.
 **5. No dataset photos in the notebook anymore.** The "look at one family"
 cell shows numbers only, so the notebook is safe to push with its outputs.
 
+### Run 2 on Colab: did the fixes work?
+
+Free Colab, T4, 9 Dec 2026. Files starting `run2_` in `mvp/results/phase 2/`.
+37/37 tests passed on the GPU box too.
+
+**1. Finding faces: fixed.**
+
+| | Run 1 | Run 2 |
+|---|---|---|
+| UTKFace images used | 6,000 | all 23,705 |
+| No face found | 52% | **0.17%** (41 images) |
+| Worst group | n/a | ages 0–5: 0.4% |
+
+Before the fix, the youngest kids were the worst off (83% failed for ages
+0–5). Now every age, gender and ethnicity group is under 0.5%. Most faces
+needed the 60% padding step, which is why one padding amount wasn't enough.
+
+**2. The warning guard: much better, and honest about kids.**
+- Ethnicity accuracy went from 66% to **84%** (without "other", on all of
+  UTKFace).
+- It picked a confidence cut-off of **0.8**. Above that, it's wrong 4.5% of
+  the time and speaks up on about half of faces. Below it, it says "unknown".
+- **Ethnicity warnings only fire from age 18.** Ages 0–5 (4.1% wrong) and
+  6–11 (1.1%) met the bar, but 12–17 didn't (7.6% wrong). The rule needs
+  every band from the starting age up to pass, so it starts at 18. That
+  band had only 66 confident guesses (5 wrong), so it's thin evidence. See
+  `bug_debug.md`, finding I.
+- **Gender warnings are off.** The gender model is wrong 41% of the time for
+  ages 0–5, 37% for 6–11, 27% for 12–17, and even 6.4% for adults. Close to
+  a coin flip for little kids, so it's right to stay quiet.
+- The Problem 10 demo still fires: typing "east asian" for a face the
+  guard reads as Black gives the warning.
+
+**3. Attention: it moves now.** All four checks passed:
+
+| Check | Run 1 | Run 2 |
+|---|---|---|
+| Missing father gets 0 weight | ✅ | ✅ |
+| Face lock range across families | 0.014 | **0.33** |
+| Longer gap → looser face lock | not tested (same gap for all) | **corr −0.96** |
+| Parent attention varies (std) | 0.012 | **0.107** |
+
+One family, gap swept from 1 to 20 years: child attention goes 0.71 → 0.09,
+context 0.15 → 0.84, face lock 0.73 → 0.42. The handover from "trust the
+photo" to "trust the age model" is now real, and it follows the measured
+FG-NET curve.
+
+**4. Kids who are actually kids:** 44 of 300 TSKinFace families have a
+child who reads as under 17. That list (`run2_phase2_demo_families.csv`)
+is what Phase 3 demos with.
+
+**For Phase 3 to watch:** at a 20-year gap the child's own photo only gets
+~9% attention, so the face blend leans heavily on the parents. That's the
+patent's idea, but it may lose too much identity in the actual images.
+Phase 3 will show whether the curve needs a floor.
+
 ### Where it stands, honestly
 
-- 37 laptop tests pass: the retry ladder, cache retries, the guard's
-  cut-off and age logic, and the calibration.
-- One of the new tests caught a real bug before Colab did: old cached
-  failures would never have been retried (see `bug_debug.md`, finding E).
-- The whole new notebook was dry-run on the real zips with a fake encoder.
-  Every cell runs and all four checks pass.
-- **Run 2 hasn't happened on Colab yet.** Run 1's numbers are real; the
-  round-2 numbers above are from synthetic faces.
-- The code is on the `mvp-phase1` branch. Round 2 is **not pushed** yet.
+- Phase 2 is done. Every weak spot from run 1 is fixed and measured on a GPU.
+- Each round-2 change was checked twice: by laptop tests first (one caught
+  the cache bug, `bug_debug.md` E), then by run 2.
+- Two judgement calls are open, both conservative: ethnicity warnings start
+  at 18, and gender warnings are off.
+- The calibration numbers in `core.py` match run 2 exactly (same data, same
+  seed), so nothing needs re-tuning.
+
+---
+
+## Phase 3: from numbers to an actual face
+
+Phase 2 ended with numbers: a blended face fingerprint, attention weights and
+a face-lock strength. Phase 3 turns them into an image. First piece:
+`mvp/generate.py` (patent module 440, claim 9).
+
+### What we built and why
+
+**The generator: Stable Diffusion 1.5 + IP-Adapter-FaceID.**
+- FaceID takes a 512-number ArcFace fingerprint as its face input. That's
+  exactly what Phase 2 produces, so nothing needs translating.
+- It runs on a free Colab T4 in half precision, with the DDIM sampler (the
+  most stable setting in prior trials).
+- An optional companion LoRA from the FaceID authors usually holds identity
+  tighter. We'll test with and without it, not assume.
+
+**The face-lock strength comes from the attention.** Prior trials hardcoded
+0.6, which is why the age gap did nothing there (Problem 11). Now a short
+gap locks the face tight and a long gap loosens it so the face can age.
+Phase 2 showed that range is 0.42–0.75 on real families.
+
+**The text prompt is deliberately boring:**
+`"plain frontal headshot photo of an 8-year-old South Asian girl, one person,
+centered, facing camera, neutral expression, even lighting, plain grey
+backdrop, natural skin, sharp focus"`.
+Each choice fixes something prior trials ran into:
+- **The age in it is the *appearance* age**, already adjusted for medical
+  conditions (e.g. growth-hormone deficiency makes it younger). The
+  condition itself is never named; the age carries it.
+- **Gender and ethnicity only if the user typed them.** The photo-based
+  guard's guess never gets in, and "unknown" stays out of the prompt so the
+  face fingerprint carries it.
+- **No slashed labels:** "White/Caucasian" produced ~60-year-olds from an
+  "18 year old" prompt.
+- **No document words:** "passport photo" gave pictures *of* passports.
+- **Length is checked:** CLIP silently ignores anything past 77 tokens.
+- Grammar handled: "an 8-year-old", "an 11-year-old", "a baby girl", "a
+  14-year-old teenage boy".
+
+**Safety and honesty built in from the start:**
+- Stable Diffusion's built-in filter for inappropriate images **stays on**.
+  This system makes faces of children; a flagged image counts as a failed
+  generation, never something to bypass.
+- **Every saved image is labelled** *"AI-generated age-progression estimate.
+  Not a photograph of a real person at this age."* The label lives inside
+  the PNG and in a JSON file next to it, along with every setting used. An
+  early start on Phase 7's guardrails: a generated face must never pass for
+  a real photo.
+- Files are timestamped and never overwrite each other. Tags are case IDs
+  only, never a child's name.
+
+**Every output gets scored, not just looked at.** ArcFace (the same encoder as
+Phase 2) checks:
+- whether there's a proper face at all
+- how similar it is to the input child, compared with how similar a *real*
+  person stays after that many years (the FG-NET curve)
+- resemblance to each parent
+- the face model's age guess (shaky on kids: a sanity check only)
+
+Then a verdict:
+- `identity lost`: no more like the child than a parent is
+- `not aged`: way more similar than a real person would be after that gap
+- `ok`
+
+ArcFace is age-blind, so `ok` means "plausibly the same kid", not "right
+age". The age guess and human eyes check that part.
+
+### The notebook (`mvp/phase3_generation.ipynb`)
+
+**What it runs:**
+- **10 TSKinFace families**, picked from Phase 2's under-17 list. It reuses
+  Phase 2's saved fingerprints and calibration, so nothing is re-encoded.
+- **Each family at 4 gaps** (2, 8, 14 and 20 years), **three ways**, all with
+  the same random seed so the comparison is fair:
+  - **attention (ours):** the patent's attention sets the face lock
+  - **fixed 0.6:** the prior-trials way. If ours doesn't beat it, the
+    attention isn't earning its place.
+  - **no parents:** the child's photo alone. If the parents don't show up
+    in the face, heritability isn't working.
+- **Optionally, "ours" again with FaceID's LoRA**, to see if it holds
+  identity better. That's 160 faces in total, about 10–15 minutes on a T4.
+
+**What comes out:**
+- Every face is scored and gets a verdict.
+- Five checks print PASS or FAIL:
+  - a proper face in at least 95% of outputs
+  - the face looks less like the child as the gap grows
+  - identity is kept at gaps up to 8 years
+  - our face lock changes long-gap faces more than fixed 0.6
+  - parents show up in the face
+
+  Unlike Phase 2, a FAIL doesn't stop the notebook: Phase 3 is where we
+  learn what to tune.
+- It also answers the open question from Phase 2: whether 20-year gaps
+  need a minimum trust in the child's photo.
+
+**Privacy:**
+- **No faces are displayed in the notebook.** Faces generated from TSKinFace
+  kids are derived from restricted data. They go to
+  `MyDrive/age-progression-data/phase3_outputs/<run>/` only, with one
+  **contact sheet** per family (input child + every variant × gap) for
+  eyeballing.
+- So the notebook can be pushed with its outputs; only the numbers
+  (`phase3_summary.json`, `phase3_scores*.csv`) come back to the repo.
+
+**How to run it:** same as Phase 2.
+1. Free Colab, T4 GPU, same Drive folder and `GITHUB_TOKEN` secret.
+2. Open the notebook from GitHub and click Run all. Phase 2's
+   `phase2_cache/` must be in Drive.
+
+### Where it stands
+
+- 21 new laptop tests (58 total) cover the prompt, the embedding layout,
+  saving with labels, and scoring.
+- The whole notebook was dry-run on the real TSKinFace zip with fake
+  stand-ins for ArcFace and Stable Diffusion. All 24 cells run, 160 labelled
+  images and 10 contact sheets get saved, and a safety-filtered image is
+  counted as a failure. The fake numbers prove nothing about quality; that's
+  what the Colab run is for.
+- **Real missing-children cases for the uni demo:** planned for 2–3 cases,
+  for academic use. Waiting on which dataset it is and its terms; see
+  `dataset.md`.
 
 ---
 
@@ -424,10 +613,8 @@ cell shows numbers only, so the notebook is safe to push with its outputs.
 
 ## What's next
 
-- **Run Phase 2 (run 2) on Colab.** Check that detection failures drop and
-  are even across groups, what cut-off the guard picks (or whether it turns
-  itself off), and that the four attention checks pass on real faces.
-- **Phase 3:** plug the conditioning into Stable Diffusion + IP-Adapter and
-  get actual faces out.
+- **Phase 3:** the generation notebook: run it on Colab, read the scores,
+  decide on the LoRA and whether long gaps need a minimum trust in the
+  child's photo.
 - **Phase 4–7:** the four-output loop, a Gradio app, a sanity eval on FG-NET,
   and guardrails.

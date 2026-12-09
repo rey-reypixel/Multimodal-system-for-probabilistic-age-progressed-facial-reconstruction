@@ -1,0 +1,489 @@
+# Understanding the results
+
+What every number we've produced actually means, in plain words. If you're
+about to present this at uni, answer an examiner, or you just opened a
+results file and went "ok but is 0.169 good?", this is the doc.
+
+**How it's organised:**
+- **Part 0** is the vocabulary. Read it once; everything else leans on it.
+- Then one part per phase, in the order we ran things.
+- Each result follows the same pattern: **the question → how we measured it →
+  the number → what it means → the catch.**
+- It grows with the project. Phases that haven't happened yet are listed at
+  the end as placeholders.
+
+**Companion docs:** [`what_we_did_&_why.md`](what_we_did_&_why.md) (the
+story and the decisions), [`dataset.md`](dataset.md) (the data),
+[`bug_debug.md`](bug_debug.md) (what broke).
+
+**Where the raw numbers live:** `mvp/results/phase 2/`. Files starting
+`run1_` are the first Colab run, `run2_` the second (see
+[the file guide](#file-guide) at the bottom).
+
+---
+
+## Part 0: the vocabulary
+
+**Embedding.** ArcFace turns a face photo into a list of 512 numbers. Faces
+that look alike get similar lists. Everything the system does with faces, it
+does with these lists, not the pixels. Think of it as the face's fingerprint.
+
+**Cosine similarity (or just "similarity").** How alike two embeddings are,
+from −1 to 1. 1 = identical, 0 = unrelated, around 0.05 = two random
+strangers. For ArcFace, two photos of the same adult taken on the same day
+usually score 0.6–0.8.
+
+**Mean and std (standard deviation).** The mean is the average. The std is
+how spread out the values are around it: std 0.01 means "basically all the
+same", std 0.1 means "they genuinely vary". We use std to check whether
+something actually changes between families.
+
+**AUC.** Take one pair that *should* match (same person, or child + own
+parent) and one that shouldn't (strangers). AUC is the chance the matching
+pair scores higher. 0.5 = coin flip, the system can't tell. 1.0 = perfect.
+Rough guide: 0.7 decent, 0.8 good, 0.9+ excellent.
+
+**Correlation (corr).** Whether two things move together, from −1 to 1.
++1 = one goes up, the other goes up, perfectly. −1 = one goes up, the other
+goes down, perfectly. 0 = no relationship. Past ±0.8 is a strong link.
+
+**Heritability weights.** How much each parent's face counts toward the
+"family look", always adding up to 1. Mother 0.7 / father 0.3 means the kid
+looks more like mum. A missing parent gets 0. (Patent module 430, claim 8.)
+
+**Attention.** How much the final face blend trusts each source: the child's
+own photo, the parents, the parents' childhood photos, and "context" (age,
+medical info). The shares add up to 1. (Patent module 420, claims 1 and 7.)
+
+**Face lock (`ip_adapter_scale`).** In Phase 3, how tightly the image
+generator sticks to the input face, from 0.35 (loose, lots of change
+allowed) to 0.8 (tight, stays close to the photo). It's set from the
+attention: the more weight context gets, the looser the lock, so the face
+is free to age.
+
+**Calibration.** Replacing guessed constants with numbers we measured. For
+example, "how similar is a kid to their parent?" was a guess in Phase 1; now
+it's 0.169, measured on 300 real families.
+
+**Coverage and error (for the warning guard).** If the guard only speaks
+when it's confident, two things trade off:
+- *coverage* = what share of faces it's willing to make a guess on
+- *error* = how often those guesses are wrong
+
+A higher confidence bar means less coverage but fewer mistakes.
+
+**Cut-off (threshold).** The confidence bar itself. "Cut-off 0.8" = the guard
+only gives an answer when it's at least 80% sure.
+
+**Age bands.** We split ages into 0–5, 6–11, 12–17 and 18+ (in the files:
+`0-6`, `6-12`, `12-18`, `18-200`, where the second number is "up to, not
+including"). Face models often behave very differently on kids, so we check
+each band separately.
+
+---
+
+## Part 1: Phase 1 (the logic, no real faces yet)
+
+Phase 1 built the patent's logic in plain code (`mvp/core.py`) and tested it
+with random vectors standing in for faces. There are no "results" in the
+data sense, just tests that prove the rules behave:
+
+| The rule | What the test proves |
+|---|---|
+| Missing photos become zeros (module 300) | A missing parent never sneaks into the blend |
+| Medical conditions change biological age (310a) | Growth-hormone deficiency ages slower, precocious puberty faster |
+| Bigger age gap → looser face lock | The fix for prior-trials Problem 11, where the gap did nothing |
+| Typed demographics can't override photos | The fix for prior-trials Problem 10 |
+| Four probabilistic scenarios (450) | Scenario 0 is the main guess; the other three are believable variations |
+
+**The catch:** random vectors aren't faces. Phase 2 is where the logic met
+real photos. That's also where we found the constants we'd guessed were
+off (see Part 3).
+
+---
+
+## Part 2: Phase 2, run 1 (first real faces)
+
+First GPU run, 9 Dec 2026. Files: `run1_*`.
+
+### 2.1 Does ArcFace recognise the same person across ages? (FG-NET)
+
+- **Question:** the whole system relies on the face fingerprint. Does it
+  still work on children, and across years?
+- **How:** FG-NET has 82 people photographed from childhood to adulthood
+  (1,002 photos). We compare same-person pairs against different-person
+  pairs.
+- **Numbers (same in run 2):**
+
+| | Same person | Different people | AUC |
+|---|---|---|---|
+| All ages | 0.475 | 0.045 | **0.983** |
+| Only ages 0–17 | 0.446 | 0.065 | **0.970** |
+
+- **Means:** ArcFace tells "same person" from "someone else" right about 97–98%
+  of the time, even using only childhood photos. The fingerprint is
+  trustworthy, which claim 6 relies on.
+- **Catch:** FG-NET is small (82 people) and mostly one ethnicity. That's
+  enough to show the method works, not to claim it works for everyone.
+
+### 2.2 How fast do people stop looking like themselves?
+
+- **Question:** the patent's core problem. If a kid went missing 10 years
+  ago, how much does the old photo still help?
+- **How:** same FG-NET people, grouped by how many years apart the two photos
+  are.
+- **Numbers:**
+
+| Years between photos | Same-person similarity |
+|---|---|
+| 0–4 | 0.603 |
+| 5–9 | 0.502 |
+| 10+ | 0.377 |
+
+- **Means:** a face keeps drifting away from its old photo, steadily. After
+  10+ years it's at about 60% of its short-gap similarity. That's the
+  measured reason the system has to lean on other information (parents, age
+  modelling) as the gap grows.
+- **Where it's used:** this curve now sets how much the child's photo is
+  trusted at any gap (Part 3.3).
+
+### 2.3 Do kids actually look like their parents? (TSKinFace)
+
+- **Question:** the patent blends in parents' faces (heritability, claim 8).
+  That only makes sense if kids measurably resemble their parents.
+- **How:** for 300 families, the child's best similarity to either own
+  parent vs to the parents of a different, random family.
+- **Numbers:**
+
+| | Similarity |
+|---|---|
+| Child vs own parents | **0.169** |
+| Child vs a stranger's parents | **0.051** |
+| Kinship AUC | **0.878** |
+
+- **Means:** 0.169 looks small next to 0.6 for the same person, and that's
+  expected: a kid is a *different person* from their parents. What matters is
+  the gap. Own parents score about 3× strangers, and 88% of the time the real
+  parents win. There's a real family signal for the system to use.
+- **Catch:** a 0.88 AUC means the signal is real but imperfect. Some kids
+  just don't look like either parent. That's why the system *weighs* the
+  parents rather than trusting them blindly.
+
+### 2.4 Can the system find faces in tiny photos?
+
+- **Question:** TSKinFace photos are 64×64 pixels, too small for the face
+  detector out of the box.
+- **Numbers:** 850 of 856 photos were found after upscaling and padding.
+  Only 3 needed the "no face found, use the whole image" fallback.
+- **Means:** the fix from prior trials works, and nearly every embedding is a
+  proper, aligned one.
+
+### 2.5 Does the heritability weighting adapt per family?
+
+- **Numbers (from the run 2 file; the weights don't depend on the fixes):**
+  - Mother's weight ranged from **0.04 to 0.97** across families.
+  - **61 of 300** were strongly one-sided (one parent above 0.8).
+  - When we removed the father, his weight was **exactly 0 in all 300**.
+- **Means:** the system isn't splitting 50/50 by default. It picks the parent
+  the kid actually resembles, and a missing parent can't leak in (module 300
+  working on real faces).
+
+### 2.6 What run 1 got wrong
+
+Three weak spots, all fixed in run 2 (details in `bug_debug.md` A–C):
+
+1. **52% of UTKFace photos found no face**, so the warning guard trained on
+   only half the data.
+2. **The ethnicity guesser was 66% accurate.** Too unreliable to raise
+   warnings.
+3. **The attention was basically constant:**
+   - parents got ~0.15 and the face lock ~0.61 for every family
+   - stds of 0.012 and 0.003, meaning nothing moved
+
+   An "attention-guided" system whose attention does nothing would be hard
+   to defend.
+
+Plus a surprise: **85% of TSKinFace "children" looked adult.** The dataset
+includes grown-up children of public figures.
+
+---
+
+## Part 3: Phase 2, run 2 (after the fixes)
+
+Second GPU run, 9 Dec 2026, free Colab, T4. Files: `run2_*`. All 37 code
+tests passed on the GPU machine too.
+
+### 3.1 Finding faces: fixed
+
+- **What changed:** a 5-step retry ladder: try as-is → add 30% padding → 60%
+  → 100% → a smaller detector window.
+- **Numbers:**
+
+| | Run 1 | Run 2 |
+|---|---|---|
+| UTKFace photos used | 6,000 | all 23,705 |
+| No face found | 52% | **0.17%** (41 photos) |
+
+  By group (`run2_phase2_utkface_detection_by_group.csv`):
+
+| Group | Failed with the old 2 steps | Failed with the new 5 steps |
+|---|---|---|
+| Ages 0–5 | 83.2% | 0.4% |
+| Ages 6–11 | 60.3% | 0.0% |
+| Ages 12–17 | 45.5% | 0.0% |
+| Adults | 47.8% | 0.2% |
+| Each ethnicity | 46–56% | 0.1–0.2% |
+| Female / male | 53.6% / 49.9% | 0.1% / 0.2% |
+
+- **Means:** the detector now works almost everywhere. And it's **even**:
+  no age, gender or ethnicity is left behind. That matters because the
+  youngest kids were the worst off before (83%), and kids are exactly who
+  this system is for.
+- **Why it worked:** most photos (12,173) needed 60% padding. The face fills
+  the whole UTKFace crop, and the detector needs some background around a
+  face to recognise it as one.
+
+### 3.2 The warning guard: better, and careful with kids
+
+**Background:** in prior trials, typing the wrong ethnicity in a dropdown
+overrode three real photos (Problem 10). The fix has two parts:
+1. Typed demographics can never override the photos. This is built into the
+   logic and doesn't depend on any model.
+2. A *warning* when what was typed disagrees with what the photo suggests.
+   That's this guard. It's only a warning, so it must rarely be wrong.
+
+**The bar we set:** when it speaks up, it may be wrong at most **5%** of the
+time.
+
+**Ethnicity accuracy:** **84%** (run 1: 66%). "Other" was dropped: it's a
+catch-all of very different groups, so it can't be predicted.
+
+**The coverage vs error table** (`confidence_table` in
+`run2_phase2_summary.json`), selected rows:
+
+| Cut-off | Speaks up on | Wrong when it speaks |
+|---|---|---|
+| 0.3 | 99.9% | 15.9% |
+| 0.5 | 86.3% | 10.9% |
+| 0.7 | 63.1% | 5.8% |
+| **0.8** | **48.9%** | **4.5%** ← first one under 5% |
+| 0.9 | 28.6% | 3.3% |
+
+So it picked **0.8**: it guesses on about half of faces, and says
+"unknown" for the rest.
+
+**By age, at that cut-off:**
+
+| Age band | Confident guesses | Wrong |
+|---|---|---|
+| 0–5 | 271 | 4.1% ✅ |
+| 6–11 | 89 | 1.1% ✅ |
+| 12–17 | 66 | 7.6% ❌ |
+| 18+ | 1,724 | 4.6% ✅ |
+
+The rule is "start warning from the youngest age where *every* older band
+passes". 12–17 fails, so **ethnicity warnings start at 18**.
+
+**Gender:**
+
+| Age band | Gender guess wrong |
+|---|---|
+| 0–5 | 40.6% |
+| 6–11 | 36.7% |
+| 12–17 | 26.8% |
+| 18+ | 6.4% |
+
+No band gets under 5%, so **gender warnings switched themselves off**.
+
+**Means:**
+- For adults, the ethnicity warning is trustworthy.
+- For children, the guard stays quiet. That's the right call for gender,
+  where the model is close to a coin flip for little kids. Face models
+  genuinely struggle there, because kids' faces don't show much of a
+  difference yet.
+- For ethnicity it's a judgement call. The 12–17 band rests on only 66
+  guesses, 5 of them wrong. Logged as `bug_debug.md` finding I, with
+  options.
+
+**The demo:** typing "east asian" for a face the guard reads as Black
+(confident, adult-looking) gives the warning:
+`stated ethnicity 'east asian' disagrees with photo-based prediction 'black'`.
+
+**Catch:** UTKFace's labels come from the dataset makers, not the people in
+the photos, and its groups are broad. The guard is a sanity check, never an
+identity claim.
+
+### 3.3 Attention: it moves now
+
+**What changed:**
+- **Parents** are scored on a scale built from the measured numbers in 2.3.
+  A stranger's similarity (0.051) = 0, a typical parent (0.169) = 1, a strong
+  resemblance = up to 2. Before, the raw 0.17 could never compete.
+- **The child's own photo** is trusted according to the measured curve in
+  2.2: full trust at 1 year apart, 0.90 at 5 years, 0.71 at 10, 0.50 at 15,
+  0.29 at 20.
+- **Each family got its own random gap** (2–20 years). In run 1 every family
+  got 10 years, so the gap's effect couldn't show.
+
+**The four checks** (the notebook stops if any fails):
+
+| Check | What it guards against | Run 1 | Run 2 |
+|---|---|---|---|
+| Missing father gets weight 0 | a missing parent leaking in | ✅ | ✅ |
+| Face lock range across families > 0.15 | the lock being stuck | 0.014 | **0.33** ✅ |
+| Longer gap → looser lock, corr < −0.8 | the gap not mattering (Problem 11) | not tested | **−0.96** ✅ |
+| Parent attention std > 0.03 | parents counting the same for every family | 0.012 | **0.107** ✅ |
+
+**Ranges across the 300 families:**
+- parent attention 0.05–0.47
+- face lock 0.42–0.75
+
+**One family, gap swept from 1 to 20 years:**
+
+| Gap (years) | Child's photo | Parents | Context | Face lock |
+|---|---|---|---|---|
+| 1 | 0.71 | 0.14 | 0.15 | 0.73 |
+| 5 | 0.60 | 0.15 | 0.25 | 0.69 |
+| 10 | 0.40 | 0.14 | 0.46 | 0.59 |
+| 15 | 0.21 | 0.11 | 0.68 | 0.50 |
+| 20 | 0.09 | 0.07 | 0.84 | 0.42 |
+
+- **Means:** this is the patent's attention-guided fusion working the way
+  it's described.
+  - At a short gap, the system mostly trusts the photo and holds the face
+    tight.
+  - As the gap grows, it hands over to the age and context information and
+    loosens the lock, so the face can actually age.
+  - Families whose kid resembles the parents give the parents more say.
+- **Missing father:** average parent attention drops from 0.219 to 0.187.
+  With one parent there's less family evidence, so it counts a bit less.
+  That's the sensible direction.
+- **Catch, for Phase 3:** at 20 years, the child's photo gets ~9%. The face
+  blend then leans heavily on the parents, which may lose too much of the
+  kid's own identity in the actual images. The numbers can't tell us that;
+  generated faces will. If so, we add a minimum trust level for the child's
+  photo.
+
+### 3.4 Which families are kids, really?
+
+- **Number:** **44 of 300** TSKinFace families have a child the model reads
+  as under 17 (`run2_phase2_demo_families.csv`).
+- **Means:** these are the families Phase 3 demos with.
+- **Important:** the model's age *guess* is never treated as a real age. In
+  the app, the user types the current age.
+
+### 3.5 Did the calibration change between runs?
+
+No: same data, same random seed, so run 2 measured exactly the numbers
+`core.py` was calibrated with (0.051 / 0.169, and 0.603 / 0.502 / 0.377).
+That's a consistency check, not new evidence. With different data the
+notebook would re-measure them automatically.
+
+---
+
+## Part 4: what all this does and doesn't prove
+
+**It does show:**
+- The face fingerprint works on kids and across years (AUC 0.97).
+- The age-drift problem the patent targets is real and measurable.
+- There's a real family resemblance signal, and the system uses it per
+  family.
+- Missing inputs are handled safely.
+- The attention responds to the age gap and to family resemblance, as
+  claimed.
+- Detection works evenly across groups.
+
+**It doesn't show (yet):**
+- **Any generated images.** All of this is numbers going *into* the
+  generator. Whether the aged faces look right is Phase 3 and 6.
+- **Aging accuracy.** That needs generated faces compared to real later
+  photos (FG-NET, Phase 6).
+- **Fairness across ethnicities for the full pipeline.** Detection is even,
+  but FG-NET is small and not diverse.
+- **Real-world readiness.** These are research datasets with research-only
+  licences. It's an MVP, not a forensic tool.
+
+---
+
+## Part 5: results mapped to the patent
+
+| Patent part | Result that backs it | Where |
+|---|---|---|
+| 300: missing-input detection (claim 1) | Missing father = weight 0 in 300/300 families | 2.5, 3.3 |
+| 310a: temporal and medical adjustment | Tested in Phase 1; gap drives attention | Part 1, 3.3 |
+| 410: CNN feature extraction (claim 6) | ArcFace AUC 0.983 (0.970 for kids) | 2.1 |
+| 420: attention-guided fusion (claims 1, 7) | 4/4 checks; lock range 0.33; corr −0.96 | 3.3 |
+| 430: heritability weighting (claim 8) | Kinship AUC 0.878; mother's weight 0.04–0.97 | 2.3, 2.5 |
+| 440: generator (claim 9) | Not yet | Phase 3 |
+| 450: probabilistic outputs (claims 10, 12) | Logic tested; images not yet | Part 1, Phase 4 |
+
+---
+
+## Coming next (filled in as we go)
+
+### Phase 3: generating the aged face
+*Code built (`mvp/generate.py`), not run on a GPU yet.* Here's how the results
+will be read, so the numbers make sense when they arrive.
+
+Each generated face is scored with ArcFace:
+
+| Score | Question | How to read it |
+|---|---|---|
+| `face_found` | Is there a proper face? | Should be true for ≥95% of outputs |
+| `sim_child` | Does it still look like the input child? | Compare with `expected_sim` |
+| `expected_sim` | How similar a *real* person stays after this many years | From FG-NET: ~0.60 at 0–4 yrs, ~0.50 at 5–9, ~0.38 at 10+ |
+| `sim_mother` / `sim_father` | Does it look like the family? | Above ~0.17 (the measured parent level) = family resemblance |
+| `est_age` | Does it look the target age? | The face model's guess. Shaky on kids, so a sanity check only |
+
+The verdict, per face:
+- **`identity lost`:** `sim_child` is below 0.169, the level a real parent
+  reaches. The output is no more like the kid than their mum is.
+- **`not aged`:** `sim_child` is more than 0.15 above `expected_sim`. It
+  barely changed, so the age gap didn't take.
+- **`ok`:** in between, plausibly the same kid after that many years.
+
+**The catch:** ArcFace ignores age by design (that's what makes it good at
+identity). So `ok` means "plausibly the same kid", not "the right age".
+The age guess and human eyes cover that.
+
+To fill in after the notebook runs:
+- the scores across families and gaps
+- attention-driven face lock vs the old fixed 0.6
+- with vs without parents
+- with vs without the FaceID LoRA
+- whether 20-year gaps need a minimum trust in the child's photo
+
+### Phase 4: the four probabilistic outputs
+*Not run yet.* How different the four scenarios are from each other, and
+what that spread means.
+
+### Phase 5: the demo app
+*Not run yet.* What the app shows, and how to read it.
+
+### Phase 6: evaluation on FG-NET
+*Not run yet.* Generated face vs the real later photo: the closest thing we
+have to "did it get it right?"
+
+### Phase 7: guardrails
+*Not run yet.* Consent, labelling outputs as estimates, watermarking.
+
+---
+
+## File guide
+
+Everything is in `mvp/results/phase 2/`:
+
+| File | What's in it |
+|---|---|
+| `run1_phase2_embeddings.ipynb` | Run 1 notebook with outputs (dataset photo removed) |
+| `run1_phase2_summary.json` | Run 1 headline numbers |
+| `run1_phase2_tskinface_conditioning.csv` | Run 1: every family's weights and attention |
+| `run2_phase2_embeddings.ipynb` | Run 2 notebook with outputs (no photos shown) |
+| `run2_phase2_summary.json` | Run 2 headline numbers, the calibration, the guard's full tables |
+| `run2_phase2_tskinface_conditioning.csv` | Run 2: each family × (both parents / father missing): gap, weights, attention, face lock |
+| `run2_phase2_utkface_detection_by_group.csv` | Detection failure by age, gender and ethnicity, before vs after |
+| `run2_phase2_demo_families.csv` | The 44 families whose child reads as under 17 |
+
+Not in the repo, on purpose: the `.pkl` embedding caches and the `.joblib`
+guard. They're derived from research-only datasets that can't be
+redistributed.

@@ -4,9 +4,13 @@ Everything about the data: what we use, what we skipped, where it comes
 from, what's inside, and the rules attached to it.
 
 **TL;DR:** the MVP uses three datasets: **FG-NET**, **TSKinFace** and
-**UTKFace**. None of them get committed to this repo, ever. They live in a
-**private** Cloud Storage bucket (Colab Enterprise, what we use from run 2)
-or in your Google Drive (regular Colab), and get unzipped inside the runtime.
+**UTKFace**. None of them get committed to this repo, ever. They live in
+your Google Drive (free Colab, what we use) and get unzipped inside the
+runtime. The notebook can also read them from a private Cloud Storage bucket
+(Colab Enterprise), but we're not using that.
+
+
+What the numbers mean: [`understanding_the_results.md`](understanding_the_results.md).
 
 ---
 
@@ -40,13 +44,13 @@ age-progression-data/
 └── UTKFace.zip          (121 MB, after our cleanup)
 ```
 
-- **Colab Enterprise (default):** that folder lives in a Cloud Storage bucket
+- **Free Colab (what we use):** the folder is `MyDrive/age-progression-data/`,
+  and results go to `phase2_cache/` next to it.
+- **Colab Enterprise (tried, dropped):** that folder lives in a Cloud Storage bucket
   in your Google Cloud project, e.g. `gs://<your-bucket>/age-progression-data/`.
   The bucket must stay **private** (public access prevention on). TSKinFace
   and UTKFace can't be redistributed, so a public bucket would break their
   terms. Results go to `.../age-progression-data/phase2_cache/` in the bucket.
-- **Regular Colab:** the folder is `MyDrive/age-progression-data/`, and
-  results go to `phase2_cache/` next to it.
 
 Either way, the notebook unzips to `/content/data/` on the runtime's local
 disk, which is much faster.
@@ -122,7 +126,8 @@ That's FG-NET's job.
 **Second limitation (found in Phase 2):** most of the "children" are grown
 up. In run 1, 254 of 300 sampled children (85%) were read as 17 or older.
 For anything kid-specific (like the Phase 3 demo), use only the families
-listed in `phase2_demo_families.csv`, whose child reads as under 17.
+listed in `mvp/results/phase 2/run2_phase2_demo_families.csv` (44 of 300),
+whose child reads as under 17.
 
 **What it measured for us (run 1):** a child's best ArcFace similarity to
 their own parent averages **0.169** vs **0.051** for a stranger's parent
@@ -168,8 +173,14 @@ lost.
 label field (e.g. `61_3_20170109150557335.jpg.chip.jpg`, no gender).
 
 **Detection is hard on it:** the crops are tight, so in run 1, 52% of
-images found no face with the 2-step detector. Run 2 uses a 5-step retry
-ladder and reports failures by age, gender and ethnicity.
+images found no face with the 2-step detector. With the 5-step retry ladder
+in run 2, only 41 of 23,705 failed (0.17%), evenly across age, gender and
+ethnicity. Most faces needed 60% padding.
+
+**What it measured for us (run 2):** ethnicity is 84% guessable from the
+face (without "other"), but insightface's gender guess is close to a coin
+flip for young kids (41% wrong for ages 0–5). So the warning guard is quiet
+for children.
 
 **Why we use it:** it's the only one of the three with ethnicity labels,
 which the "stated ethnicity disagrees with the photo" warning needs.
@@ -221,6 +232,41 @@ which the "stated ethnicity disagrees with the photo" warning needs.
 
 ---
 
+## Models (not data, but same kind of rules)
+
+| Model | Used for | Licence |
+|---|---|---|
+| insightface `buffalo_l` (ArcFace, detector, age/gender) | face fingerprints, detection, scoring | non-commercial research only |
+| Stable Diffusion 1.5 | image generation | CreativeML OpenRAIL-M (use restrictions apply) |
+| IP-Adapter-FaceID (`h94/IP-Adapter-FaceID`) | feeding the face into SD | non-commercial research only (built on insightface) |
+
+Fine for a university MVP. A commercial version would need different face
+models.
+
+---
+
+## Planned: real missing-children cases (demo only)
+
+**What:** 2–3 cases from a missing-children dataset, for the uni demo. All
+use stays between academics and researchers, for academic purposes.
+
+**Status:** waiting on which dataset it is. Before any photo is used:
+- **Its terms:** who may use it, whether derived images may be shown, and
+  whether it can be redistributed.
+- **Ethics cover:** these are real, identifiable children whose families
+  haven't agreed to this. Confirm the uni's ethics committee or the
+  dataset's access agreement covers it; examiners are likely to ask.
+
+**How they'll be handled:**
+- Photos and generated faces stay on Drive. They're never committed, pushed,
+  or shown in a notebook that might get shared.
+- Cases go by ID, never by name.
+- Every output carries the "AI estimate, not a photograph" label. A made-up
+  face of a real missing child must never pass as a real lead.
+- Shown only in the closed academic demo, never posted online.
+
+---
+
 ## House rules for all of this data
 
 1. **Never commit images to the repo.** `.gitignore` already blocks `data/`,
@@ -235,4 +281,10 @@ which the "stated ethnicity disagrees with the photo" warning needs.
 5. **Non-commercial only.** Every dataset here, *and* the ArcFace weights,
    are research-only. A commercial version of this needs different data and
    a different face model.
-6. **Never use photos of real missing or at-risk children** for testing.
+6. **Testing and tuning use research datasets only**, never real missing or
+   at-risk children.
+7. **Real missing-children cases are for the closed academic demo only**
+   (2–3 cases, see below), and only once the source's terms and ethics
+   cover are confirmed.
+8. **Generated faces are never committed or posted.** They're saved on
+   Drive, labelled as AI estimates inside the file.

@@ -1,0 +1,12 @@
+group,value,n,failed_before_%,failed_after_%
+age,0-6,2363,83.2,0.4
+age,12-18,950,45.5,0.0
+age,18-200,19472,47.8,0.2
+age,6-12,920,60.3,0.0
+ethnicity,black,4526,46.3,0.2
+ethnicity,east asian,3434,53.4,0.2
+ethnicity,other,1692,56.3,0.2
+ethnicity,south asian,3975,55.5,0.2
+ethnicity,white,10078,51.3,0.1
+gender,female,11314,53.6,0.1
+gender,male,12391,49.9,0.2
