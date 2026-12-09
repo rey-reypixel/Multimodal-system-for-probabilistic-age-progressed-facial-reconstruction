@@ -123,7 +123,8 @@ That's FG-NET's job.
 **Second limitation (found in Phase 2):** most of the "children" are grown
 up. In run 1, 254 of 300 sampled children (85%) were read as 17 or older.
 For anything kid-specific (like the Phase 3 demo), use only the families
-listed in `phase2_demo_families.csv`, whose child reads as under 17.
+listed in `mvp/results/phase 2/run2_phase2_demo_families.csv` (44 of 300),
+whose child reads as under 17.
 
 **What it measured for us (run 1):** a child's best ArcFace similarity to
 their own parent averages **0.169** vs **0.051** for a stranger's parent
@@ -169,8 +170,14 @@ lost.
 label field (e.g. `61_3_20170109150557335.jpg.chip.jpg`, no gender).
 
 **Detection is hard on it:** the crops are tight, so in run 1, 52% of
-images found no face with the 2-step detector. Run 2 uses a 5-step retry
-ladder and reports failures by age, gender and ethnicity.
+images found no face with the 2-step detector. With the 5-step retry ladder
+in run 2, only 41 of 23,705 failed (0.17%), evenly across age, gender and
+ethnicity. Most faces needed 60% padding.
+
+**What it measured for us (run 2):** ethnicity is 84% guessable from the
+face (without "other"), but insightface's gender guess is close to a coin
+flip for young kids (41% wrong for ages 0–5). So the warning guard is quiet
+for children.
 
 **Why we use it:** it's the only one of the three with ethnicity labels,
 which the "stated ethnicity disagrees with the photo" warning needs.
