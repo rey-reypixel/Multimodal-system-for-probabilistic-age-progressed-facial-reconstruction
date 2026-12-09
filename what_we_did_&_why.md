@@ -280,20 +280,27 @@ that could send a search looking for the wrong-looking kid.
 
 ### How to run it (and what to push after)
 
-1. Upload `FGNET.zip`, `TSKinFace_Data.zip` and `UTKFace.zip` to
-   `MyDrive/age-progression-data/`, **plus the repo's whole `mvp/` folder**
-   (so you get `MyDrive/age-progression-data/mvp/core.py` and so on). The repo
-   is private, so Colab can't clone it without a login. Loading the code from
-   Drive sidesteps that.
-2. Open **only** `mvp/phase2_embeddings.ipynb` in Colab and set
-   Runtime → T4 GPU, then Run all. You never run `faces.py` directly; the
-   notebook imports it. The first run takes about 10–15 minutes; later runs
-   are faster thanks to the cache.
-3. Download the notebook with its outputs (File → Download → .ipynb).
-4. **Clear the output of the "Look at one family" cell** before pushing. It
-   shows real TSKinFace photos, and their terms forbid posting them anywhere.
-5. Commit the notebook plus `phase2_summary.json` and the conditioning CSV
-   from `phase2_cache/`. Numbers only: no `.pkl`, no `.joblib`, no images.
+Run 1 was on free Colab with Google Drive. From run 2 we use **Colab
+Enterprise** (Google Cloud, billed to the project): steadier GPUs (T4 or L4)
+and no surprise disconnects. The notebook does both; one setting picks which.
+
+**Colab Enterprise (`STORAGE = "gcs"`):**
+1. Put the three zips in a **private** Cloud Storage bucket, under
+   `age-progression-data/`, and set `GCS_DIR` in the notebook's first cell.
+2. Import `mvp/phase2_embeddings.ipynb`, connect to a GPU runtime, Run all.
+3. When asked, paste the read-only GitHub token into the hidden prompt. It
+   clones the code and isn't saved in the notebook. (Drive mounting and the
+   Colab Secrets panel are free-Colab features, so the notebook doesn't rely
+   on them here.)
+4. The cache is copied to the bucket after every big step, so a dead runtime
+   loses almost nothing. Stop the runtime when done; it costs money while on.
+
+**Regular Colab (`STORAGE = "drive"`):** zips in `MyDrive/age-progression-data/`,
+token in the Secrets panel as `GITHUB_TOKEN`, Runtime → T4 GPU, Run all.
+
+After either: download the notebook with outputs plus the four CSV/JSON
+files from `phase2_cache/`. Numbers only: no `.pkl`, no `.joblib`, no images.
+From run 2 the notebook shows no dataset photos, so it's safe to push as-is.
 
 ### Run 1 on Colab: the receipts
 
