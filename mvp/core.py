@@ -191,7 +191,8 @@ def check_demographic_consistency(stated: Context, predicted: Optional[dict]) ->
     for key in ("ethnicity", "gender"):
         s = (getattr(stated, key) or "unknown").strip().lower()
         p = (predicted.get(key) or "unknown").strip().lower()
-        if s != "unknown" and p != "unknown" and s != p:
+        # "other" is a catch-all, never a basis for a contradiction
+        if s not in ("unknown", "other") and p not in ("unknown", "other") and s != p:
             warnings.append(f"stated {key} '{s}' disagrees with photo-based prediction '{p}'")
     return warnings
 
@@ -256,6 +257,57 @@ IP_SCALE_MIN, IP_SCALE_MAX = 0.35, 0.8
 
 
 @dataclass
+class Calibration:
+    """Numbers MEASURED in the Phase 2 Colab run (2026-12-09), replacing the
+    guessed constants the first version of the attention used.
+
+    stranger_mean / kin_mean: TSKinFace, best ArcFace similarity between a
+      child and a random family's parent vs their own parent.
+    same_person_curve: FG-NET, mean same-person similarity by years apart
+      (bucket midpoints for 0-4, 5-9 and 10+ years).
+    Re-measured by the notebook; load with Calibration.from_summary().
+    Tuned on these datasets: fine for the MVP, not universal truth.
+    """
+    stranger_mean: float = 0.051
+    kin_mean: float = 0.169
+    same_person_curve: tuple = ((2.0, 0.603), (7.0, 0.502), (12.0, 0.377))
+    curve_floor: float = 0.15
+
+    def resemblance(self, cos: float) -> float:
+        """0 = looks like a stranger, 1 = typical family resemblance, capped at 2."""
+        span = max(self.kin_mean - self.stranger_mean, 1e-6)
+        return float(np.clip((cos - self.stranger_mean) / span, 0.0, 2.0))
+
+    def expected_self_similarity(self, gap: float) -> float:
+        """How much a person still looks like themselves after `gap` years:
+        interpolated on the FG-NET curve, extrapolated linearly past its end."""
+        xs = [x for x, _ in self.same_person_curve]
+        ys = [y for _, y in self.same_person_curve]
+        if gap <= xs[-1]:
+            return float(np.interp(gap, xs, ys))
+        slope = (ys[-1] - ys[-2]) / (xs[-1] - xs[-2])
+        return float(max(self.curve_floor, ys[-1] + slope * (gap - xs[-1])))
+
+    def child_trust(self, gap: float) -> float:
+        """1 for short gaps, falling as the child stops looking like the photo."""
+        return self.expected_self_similarity(gap) / self.same_person_curve[0][1]
+
+    @classmethod
+    def from_summary(cls, summary: dict) -> "Calibration":
+        """Build from the notebook's phase2_summary.json (needs the kinship means)."""
+        t, f = summary["tskinface"], summary["fgnet"]["same_person_by_gap"]
+        mids = {"0-4 yrs": 2.0, "5-9 yrs": 7.0, "10+ yrs": 12.0}
+        curve = tuple(sorted((mids[k], float(v)) for k, v in f.items() if k in mids))
+        return cls(float(t["stranger_mean"]), float(t["kin_mean"]), curve)
+
+
+DEFAULT_CALIBRATION = Calibration()
+
+# Attention logit weights (how much each kind of evidence can pull).
+W_CHILD, W_PARENTS, W_CONTEXT = 2.0, 1.0, 1.0 / 8.0
+
+
+@dataclass
 class Conditioning:
     face_embedding: np.ndarray      # 512-d, goes to the IP-Adapter face channel
     context_vector: np.ndarray      # CONTEXT_DIM, goes to the prompt builder
@@ -279,15 +331,19 @@ def _softmax(scores: dict, temperature: float) -> dict:
 def build_conditioning(faces: dict, ctx: Context, weights: Optional[dict] = None,
                        predicted_demographics: Optional[dict] = None,
                        temperature: float = 1.0,
-                       modifier: Optional[float] = None) -> Conditioning:
+                       modifier: Optional[float] = None,
+                       calibration: Optional[Calibration] = None) -> Conditioning:
     """Attention over four modality groups:
 
-      child              identity anchor, score decays as the gap grows
+      child              identity anchor; trust follows the MEASURED FG-NET
+                         curve of how fast people stop looking like themselves
       parents            adult parent mix, scored by resemblance to the child
-      parents_childhood  childhood parent mix, scored by resemblance + a bonus
-                         when the target age is young (closer to those photos)
-      context            age/medical/demographics, score grows with the
-                         biologically adjusted gap
+                         rescaled against MEASURED kin vs stranger similarity
+                         (0 = stranger-like, 1 = typical family, 2 = strong)
+      parents_childhood  same, plus a bonus when the target age is young
+                         (closer to the age in those photos)
+      context            age/medical/demographics, grows with the biologically
+                         adjusted gap
 
     Face groups are blended (renormalised among themselves) into one 512-d
     embedding. The context group's share sets the IP-Adapter scale: the more
@@ -307,18 +363,28 @@ def build_conditioning(faces: dict, ctx: Context, weights: Optional[dict] = None
     if not child.present and pmix is None and cmix is None:
         raise ValueError("need at least one usable face: child or a parent photo")
 
+    cal = calibration or DEFAULT_CALIBRATION
+
+    def group_resemblance(*slots):
+        # Same quantity the calibration measured: best similarity to any parent.
+        sims = [_cos(child.emb, faces[s].emb) for s in slots if faces[s].present]
+        return cal.resemblance(max(sims)) if sims else 0.0
+
     scores, vecs = {}, {}
     if child.present:
-        scores["child"] = 1.0 + 0.5 * float(np.exp(-bio / 15.0))
+        scores["child"] = W_CHILD * cal.child_trust(bio)
         vecs["child"] = child.emb
     if pmix is not None:
-        scores["parents"] = _cos(child.emb, pmix) if child.present else 1.0
+        # Without a child photo there's nothing to compare to: assume typical resemblance.
+        r = group_resemblance("mother", "father") if child.present else 1.0
+        scores["parents"] = W_PARENTS * r
         vecs["parents"] = pmix
     if cmix is not None:
         young_bonus = 0.3 if tgt < 18 else 0.0
-        scores["parents_childhood"] = (_cos(child.emb, cmix) if child.present else 1.0) + young_bonus
+        r = group_resemblance("mother_childhood", "father_childhood") if child.present else 1.0
+        scores["parents_childhood"] = W_PARENTS * r + young_bonus
         vecs["parents_childhood"] = cmix
-    scores["context"] = 0.2 + bio / 10.0 + (0.2 if ctx_present["medical"] else 0.0)
+    scores["context"] = 0.3 + W_CONTEXT * bio + (0.3 if ctx_present["medical"] else 0.0)
 
     att = _softmax(scores, temperature)
     face_share = sum(v for k, v in att.items() if k != "context")
@@ -387,9 +453,11 @@ def sample_scenarios(n: int, base_weights: dict, current_age: float, chrono_year
 
 
 def scenario_conditionings(faces: dict, ctx: Context, scenarios: Sequence[Scenario],
-                           predicted_demographics: Optional[dict] = None) -> list:
+                           predicted_demographics: Optional[dict] = None,
+                           calibration: Optional[Calibration] = None) -> list:
     """One Conditioning per scenario, re-running fusion with that scenario's
     parental weights and modifier so each output really differs."""
     return [build_conditioning(faces, ctx, {"mother": sc.mother_w, "father": sc.father_w},
-                               predicted_demographics, modifier=sc.modifier)
+                               predicted_demographics, modifier=sc.modifier,
+                               calibration=calibration)
             for sc in scenarios]

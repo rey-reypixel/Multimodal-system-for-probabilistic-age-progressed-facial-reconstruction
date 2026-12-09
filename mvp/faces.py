@@ -142,23 +142,78 @@ def _l2(v: np.ndarray) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 
+# Detection retry ladder. Each step: (name, pad_frac or None for as-is, detector window).
+# Tight crops (TSKinFace 64x64, UTKFace 200x200) need resolution AND context
+# around the face; one padding amount wasn't enough for UTKFace (52% failed in
+# the first Phase 2 run), so we escalate. Bump LADDER_VERSION whenever the
+# ladder changes: cached failures from an older ladder get retried.
+LADDER = (
+    ("direct", None, 640),
+    ("pad30", 0.3, 640),
+    ("pad60", 0.6, 640),
+    ("pad100", 1.0, 640),
+    ("small320", 0.3, 320),
+)
+LADDER_VERSION = 2
+# Old caches (ladder v1) called the pad-30% step "upscaled".
+PATH_ALIASES = {"upscaled": "pad30"}
+FIRST_LADDER_STEPS = ("direct", "pad30")  # what ladder v1 could find
+
+
 @dataclass
 class FaceResult:
     emb: Optional[np.ndarray]          # L2-normalised 512-d ArcFace, or None
-    path_used: str                     # "direct" | "upscaled" | "precropped" | "none"
+    path_used: str                     # a LADDER step name | "precropped" | "none"
     gender: Optional[str] = None       # from insightface genderage
     age: Optional[float] = None
     det_score: Optional[float] = None
     warnings: list = field(default_factory=list)
+    ladder_version: int = LADDER_VERSION
+
+
+def path_of(r: FaceResult) -> str:
+    return PATH_ALIASES.get(r.path_used, r.path_used)
+
+
+def _best(faces):
+    def score(f):
+        x1, y1, x2, y2 = f.bbox
+        return (x2 - x1) * (y2 - y1) * float(f.det_score)
+    return max(faces, key=score) if faces else None
+
+
+def run_ladder(img: np.ndarray, detect, rec_feat, allow_precropped_fallback: bool = True,
+               ladder=LADDER) -> FaceResult:
+    """Walk the retry ladder. `detect(img, window)` returns insightface-like
+    faces (bbox, det_score, normed_embedding, gender, age); `rec_feat(img112)`
+    embeds a raw 112x112 crop. Split out from FaceEncoder so it's testable
+    without a GPU."""
+    import cv2
+
+    for name, pad, window in ladder:
+        candidate = img if pad is None else upscale_and_pad(img, pad_frac=pad)
+        faces = detect(candidate, window)
+        best = _best(faces)
+        if best is not None:
+            warnings = [f"{len(faces)} faces found; using the largest"] if len(faces) > 1 else []
+            gender = None
+            if getattr(best, "gender", None) is not None:
+                gender = "male" if int(best.gender) == 1 else "female"
+            age = float(best.age) if getattr(best, "age", None) is not None else None
+            return FaceResult(_l2(best.normed_embedding), name, gender, age,
+                              float(best.det_score), warnings)
+
+    if allow_precropped_fallback:
+        crop = cv2.resize(img, (112, 112), interpolation=cv2.INTER_AREA)
+        return FaceResult(_l2(rec_feat(crop)), "precropped",
+                          warnings=["no face detected; embedded whole image as a pre-aligned crop (degraded)"])
+    return FaceResult(None, "none", warnings=["no face detected"])
 
 
 class FaceEncoder:
-    """ArcFace (buffalo_l) with a three-step fallback:
-      1. detect on the image as-is                  -> "direct"
-      2. upscale + pad, detect again                -> "upscaled"
-      3. treat the whole image as an aligned crop   -> "precropped" (degraded,
-         no landmark alignment, no age/gender; can be switched off)
-    """
+    """ArcFace (buffalo_l) behind the retry ladder above, with a last-resort
+    "precropped" path (degraded: no landmark alignment, no age/gender; can be
+    switched off, e.g. for app uploads)."""
 
     def __init__(self, providers=("CUDAExecutionProvider", "CPUExecutionProvider"),
                  det_size=(640, 640), model_name="buffalo_l"):
@@ -169,45 +224,25 @@ class FaceEncoder:
         self.app.prepare(ctx_id=0, det_size=det_size)
         self.rec = self.app.models["recognition"]
 
-    @staticmethod
-    def _best(faces):
-        def area(f):
-            x1, y1, x2, y2 = f.bbox
-            return (x2 - x1) * (y2 - y1) * float(f.det_score)
-        return max(faces, key=area) if faces else None
+    def _detect(self, img, window: int):
+        """Same as FaceAnalysis.get, but with a per-call detector window."""
+        from insightface.app.common import Face
 
-    def _from_face(self, face, path_used, warnings) -> FaceResult:
-        gender = None
-        if getattr(face, "gender", None) is not None:
-            gender = "male" if int(face.gender) == 1 else "female"
-        age = float(face.age) if getattr(face, "age", None) is not None else None
-        return FaceResult(_l2(face.normed_embedding), path_used, gender, age,
-                          float(face.det_score), warnings)
+        bboxes, kpss = self.app.det_model.detect(img, input_size=(window, window),
+                                                 max_num=0, metric="default")
+        out = []
+        for i in range(bboxes.shape[0]):
+            face = Face(bbox=bboxes[i, 0:4], kps=None if kpss is None else kpss[i],
+                        det_score=bboxes[i, 4])
+            for task, model in self.app.models.items():
+                if task != "detection":
+                    model.get(img, face)
+            out.append(face)
+        return out
 
     def embed(self, path_or_img, allow_precropped_fallback: bool = True) -> FaceResult:
-        import cv2
-
-        img = load_bgr(path_or_img)
-        warnings = []
-        faces = self.app.get(img)
-        if len(faces) > 1:
-            warnings.append(f"{len(faces)} faces found; using the largest")
-        best = self._best(faces)
-        if best is not None:
-            return self._from_face(best, "direct", warnings)
-
-        faces = self.app.get(upscale_and_pad(img))
-        best = self._best(faces)
-        if best is not None:
-            return self._from_face(best, "upscaled", warnings)
-
-        if allow_precropped_fallback:
-            crop = cv2.resize(img, (112, 112), interpolation=cv2.INTER_AREA)
-            feat = self.rec.get_feat(crop)
-            warnings.append("no face detected; embedded whole image as a pre-aligned crop (degraded)")
-            return FaceResult(_l2(feat), "precropped", warnings=warnings)
-
-        return FaceResult(None, "none", warnings=["no face detected"])
+        return run_ladder(load_bgr(path_or_img), self._detect, self.rec.get_feat,
+                          allow_precropped_fallback)
 
     def embed_set(self, photos: dict, allow_precropped_fallback: bool = True) -> dict:
         """Encode a set of photos {slot: path_or_img_or_None} -> {slot: FaceResult}.
@@ -247,7 +282,15 @@ def embed_many(encoder, paths, cache_path: Optional[str] = None, root: Optional[
                 pickle.dump(cache, fh)
             os.replace(tmp, cache_path)
 
-    todo = [p for p in paths if key(p) not in cache]
+    def stale(r):
+        # failures from an older ladder deserve another go with the new steps
+        # Read the instance dict, not getattr: results pickled before the field
+        # existed would otherwise silently pick up the class default (= current
+        # version) and never be retried.
+        return (r.path_used in ("none", "precropped")
+                and r.__dict__.get("ladder_version", 1) < LADDER_VERSION)
+
+    todo = [p for p in paths if key(p) not in cache or stale(cache[key(p)])]
     it = todo
     if progress and todo:
         try:
@@ -271,7 +314,8 @@ def path_stats(results) -> dict:
     """How many faces went through each detection path."""
     out: dict = {}
     for r in (results.values() if isinstance(results, dict) else results):
-        out[r.path_used] = out.get(r.path_used, 0) + 1
+        k = path_of(r)
+        out[k] = out.get(k, 0) + 1
     return out
 
 
@@ -285,38 +329,189 @@ def to_core_faces(results: dict) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def train_ethnicity_classifier(embs: np.ndarray, labels: list, seed: int = 0):
-    """Logistic regression on ArcFace embeddings, trained on UTKFace labels.
-    Returns (classifier, held-out accuracy, per-class report string).
+# A warning must rarely be wrong when it fires. These set the bar.
+MAX_WARNING_ERROR = 0.05          # confident guesses may be wrong at most 5% of the time
+MIN_CONFIDENT_N = 20              # fewer confident guesses than this = not enough evidence
+AGE_BANDS = ((0, 6), (6, 12), (12, 18), (18, 200))
+# UTKFace "Others" is a grab-bag (Hispanic, Middle Eastern, ...): not predictable,
+# so it is never trained on, never predicted, and never triggers a warning.
+UNPREDICTABLE = ("other",)
 
-    Used ONLY to raise a warning when it disagrees with what a user typed. It
-    never sets the prompt and never overrides the photos."""
+
+def age_band(age: Optional[float]) -> Optional[tuple]:
+    if age is None:
+        return None
+    for lo, hi in AGE_BANDS:
+        if lo <= age < hi:
+            return (lo, hi)
+    return None
+
+
+def confidence_table(probs: np.ndarray, classes, y_true, thresholds=None) -> list:
+    """For each cut-off: what share of faces get a guess (coverage) and how
+    often those guesses are wrong (error). That error is what a warning's
+    trustworthiness depends on, not overall accuracy."""
+    thresholds = thresholds if thresholds is not None else [round(t, 2) for t in np.arange(0.3, 0.96, 0.05)]
+    y_true = np.asarray(y_true)
+    conf = probs.max(axis=1)
+    pred = np.asarray(classes)[probs.argmax(axis=1)]
+    rows = []
+    for t in thresholds:
+        m = conf >= t
+        n = int(m.sum())
+        err = float((pred[m] != y_true[m]).mean()) if n else None
+        rows.append({"threshold": float(t), "coverage": float(m.mean()) if len(m) else 0.0,
+                     "n": n, "error": err})
+    return rows
+
+
+def choose_threshold(table: list, max_error: float = MAX_WARNING_ERROR,
+                     min_n: int = MIN_CONFIDENT_N) -> Optional[float]:
+    """Lowest cut-off (= most coverage) whose confident guesses meet the error
+    bar with enough evidence. None = no cut-off is trustworthy -> warning off."""
+    ok = [r for r in table if r["n"] >= min_n and r["error"] is not None and r["error"] <= max_error]
+    return min(r["threshold"] for r in ok) if ok else None
+
+
+def choose_min_age(band_rows: dict, max_error: float = MAX_WARNING_ERROR,
+                   min_n: int = MIN_CONFIDENT_N) -> Optional[float]:
+    """Youngest age from which EVERY older band is trustworthy. A band with no
+    confident guesses is fine (the warning just stays quiet there); a band with
+    a few guesses but not enough to judge counts as not trustworthy.
+    band_rows: {(lo, hi): {"n": int, "error": float|None}}. None = never warn."""
+    bands = sorted(band_rows)
+    for i, (lo, _) in enumerate(bands):
+        good = True
+        for b in bands[i:]:
+            r = band_rows[b]
+            if r["n"] == 0:
+                continue
+            if r["n"] < min_n or r["error"] is None or r["error"] > max_error:
+                good = False
+                break
+        if good:
+            return float(lo)
+    return None
+
+
+def band_errors(pred, y_true, ages, mask=None) -> dict:
+    """{band: {"n", "error"}} over the (optionally masked) predictions."""
+    pred, y_true, ages = np.asarray(pred), np.asarray(y_true), np.asarray(ages, dtype=float)
+    mask = np.ones(len(pred), bool) if mask is None else np.asarray(mask)
+    out = {}
+    for lo, hi in AGE_BANDS:
+        m = mask & (ages >= lo) & (ages < hi)
+        n = int(m.sum())
+        out[(lo, hi)] = {"n": n, "error": float((pred[m] != y_true[m]).mean()) if n else None}
+    return out
+
+
+@dataclass
+class DemographicGuard:
+    """Everything the 'stated vs photo' warning needs, decided from data."""
+    eth_clf: object = None
+    eth_threshold: Optional[float] = None     # None -> never warn on ethnicity
+    eth_min_age: Optional[float] = None       # None -> never warn on ethnicity
+    gender_min_age: Optional[float] = None    # None -> never warn on gender
+    report: dict = field(default_factory=dict)
+
+
+def fit_demographic_guard(X: np.ndarray, eth: list, ages: list, pred_gender: list,
+                          true_gender: list, seed: int = 0,
+                          max_error: float = MAX_WARNING_ERROR) -> DemographicGuard:
+    """Train the ethnicity guesser on UTKFace (balanced, no 'other'), pick the
+    confidence cut-off and minimum ages from held-out error, and decide from
+    which age the insightface gender guess is trustworthy. Used ONLY to trigger
+    a warning; never sets the prompt, never overrides the photos."""
     from sklearn.linear_model import LogisticRegression
-    from sklearn.metrics import accuracy_score, classification_report
+    from sklearn.metrics import classification_report
     from sklearn.model_selection import train_test_split
 
-    X_tr, X_te, y_tr, y_te = train_test_split(embs, labels, test_size=0.2,
-                                              random_state=seed, stratify=labels)
+    eth, ages = np.asarray(eth), np.asarray(ages, dtype=float)
+    keep = ~np.isin(eth, UNPREDICTABLE)
+    Xk, ek, ak = X[keep], eth[keep], ages[keep]
+    X_tr, X_te, y_tr, y_te, a_tr, a_te = train_test_split(
+        Xk, ek, ak, test_size=0.2, random_state=seed, stratify=ek)
     clf = LogisticRegression(max_iter=3000, class_weight="balanced")
     clf.fit(X_tr, y_tr)
-    pred = clf.predict(X_te)
-    return clf, float(accuracy_score(y_te, pred)), classification_report(y_te, pred, zero_division=0)
+    probs = clf.predict_proba(X_te)
+    pred = clf.classes_[probs.argmax(axis=1)]
+
+    table = confidence_table(probs, clf.classes_, y_te)
+    thr = choose_threshold(table, max_error)
+    if thr is not None:
+        eb = band_errors(pred, y_te, a_te, mask=probs.max(axis=1) >= thr)
+        eth_min_age = choose_min_age(eb, max_error)
+    else:
+        eb, eth_min_age = {}, None
+
+    pg, tg, ag = np.asarray(pred_gender, dtype=object), np.asarray(true_gender), np.asarray(ages, dtype=float)
+    has = np.array([g is not None for g in pg])
+    gb = band_errors(pg, tg, ag, mask=has)
+    gender_min_age = choose_min_age(gb, max_error)
+
+    report = {
+        "n_train": int(len(y_tr)), "n_test": int(len(y_te)),
+        "classes": [str(c) for c in clf.classes_],
+        "overall_accuracy": float((pred == y_te).mean()),
+        "per_class": classification_report(y_te, pred, zero_division=0, output_dict=True),
+        "confidence_table": table, "eth_threshold": thr,
+        "eth_band_errors": {f"{lo}-{hi}": v for (lo, hi), v in eb.items()},
+        "eth_min_age": eth_min_age,
+        "gender_band_errors": {f"{lo}-{hi}": v for (lo, hi), v in gb.items()},
+        "gender_min_age": gender_min_age, "max_error": max_error,
+    }
+    return DemographicGuard(clf, thr, eth_min_age, gender_min_age, report)
 
 
-def predict_demographics(result: FaceResult, eth_clf=None, min_confidence: float = 0.6) -> dict:
-    """{"ethnicity": ..., "gender": ...}, with "unknown" whenever the model is
-    unsure or the face came from the degraded fallback path."""
+def predict_demographics(result: FaceResult, guard: Optional[DemographicGuard] = None,
+                         age: Optional[float] = None) -> dict:
+    """{"ethnicity": ..., "gender": ...}, "unknown" unless the guard trusts
+    itself for this face. `age` should be the user-stated age; the model's own
+    age guess is only a fallback (it's unreliable on small crops)."""
     out = {"ethnicity": "unknown", "gender": "unknown"}
-    if result.emb is None or result.path_used == "precropped":
+    if guard is None or result.emb is None or result.path_used == "precropped":
         return out
-    if result.gender:
+    a = age if age is not None else result.age
+    if a is None:
+        return out
+    if result.gender and guard.gender_min_age is not None and a >= guard.gender_min_age:
         out["gender"] = result.gender
-    if eth_clf is not None:
-        p = eth_clf.predict_proba(result.emb.reshape(1, -1))[0]
+    if (guard.eth_clf is not None and guard.eth_threshold is not None
+            and guard.eth_min_age is not None and a >= guard.eth_min_age):
+        p = guard.eth_clf.predict_proba(result.emb.reshape(1, -1))[0]
         i = int(np.argmax(p))
-        if p[i] >= min_confidence:
-            out["ethnicity"] = str(eth_clf.classes_[i])
+        label = str(guard.eth_clf.classes_[i])
+        if p[i] >= guard.eth_threshold and label not in UNPREDICTABLE:
+            out["ethnicity"] = label
     return out
+
+
+def detection_by_group(results: dict, index: list) -> list:
+    """Per UTKFace group (age band, gender, ethnicity): how many faces the old
+    ladder found, how many the new steps rescued, and how many still fail.
+    index: utkface_index() rows (path, age, gender, ethnicity)."""
+    groups: dict = {}
+    for path, age, gender, eth in index:
+        r = results.get(path)
+        if r is None:
+            continue
+        p = path_of(r)
+        for gkey in (("age", "%d-%d" % age_band(age)), ("gender", gender), ("ethnicity", eth)):
+            g = groups.setdefault(gkey, {"n": 0, "old_ladder": 0, "rescued": 0, "failed": 0})
+            g["n"] += 1
+            if p in FIRST_LADDER_STEPS:
+                g["old_ladder"] += 1
+            elif p in ("none", "precropped"):
+                g["failed"] += 1
+            else:
+                g["rescued"] += 1
+    rows = []
+    for (kind, val), g in sorted(groups.items()):
+        rows.append({"group": kind, "value": val, "n": g["n"],
+                     "failed_before_%": round(100 * (g["n"] - g["old_ladder"]) / g["n"], 1),
+                     "failed_after_%": round(100 * g["failed"] / g["n"], 1)})
+    return rows
 
 
 # ---------------------------------------------------------------------------

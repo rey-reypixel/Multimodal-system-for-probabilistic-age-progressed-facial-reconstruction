@@ -65,6 +65,10 @@ much faster than reading from Drive) and saves its results to
   don't use these.
 - `__MACOSX/` is junk from whoever zipped it on a Mac. Our parser skips it.
 
+**What it measured for us (run 1):** same-person similarity falls from
+**0.60** (0–4 years apart) to **0.50** (5–9) to **0.38** (10+). That curve
+now sets how much the child's own photo is trusted at a given gap.
+
 **Why we use it:** it's the only dataset here where we know what a kid
 *actually* looked like years later. That makes it the answer key for "did
 the aging look right?". Keep it held out: never train on it.
@@ -107,6 +111,16 @@ blending and the missing-parent path on real faces.
 no "what did this kid look like later?", so it can't measure aging accuracy.
 That's FG-NET's job.
 
+**Second limitation (found in Phase 2):** most of the "children" are grown
+up. In run 1, 254 of 300 sampled children (85%) were read as 17 or older.
+For anything kid-specific (like the Phase 3 demo), use only the families
+listed in `phase2_demo_families.csv`, whose child reads as under 17.
+
+**What it measured for us (run 1):** a child's best ArcFace similarity to
+their own parent averages **0.169** vs **0.051** for a stranger's parent
+(kinship AUC 0.878). These two numbers now calibrate the attention in
+`core.py`.
+
 **Parsed by:** `faces.tskinface_families()`. Verified on the real zip: 1,015
 sets, which matches the paper exactly.
 
@@ -144,6 +158,10 @@ lost.
 
 **3 files are skipped by our parser** because their names are missing a
 label field (e.g. `61_3_20170109150557335.jpg.chip.jpg`, no gender).
+
+**Detection is hard on it:** the crops are tight, so in run 1, 52% of
+images found no face with the 2-step detector. Run 2 uses a 5-step retry
+ladder and reports failures by age, gender and ethnicity.
 
 **Why we use it:** it's the only one of the three with ethnicity labels,
 which the "stated ethnicity disagrees with the photo" warning needs.

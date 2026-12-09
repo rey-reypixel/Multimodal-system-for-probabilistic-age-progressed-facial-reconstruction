@@ -174,3 +174,55 @@ def test_scenario_conditionings_differ():
     assert len({round(c.target_age, 4) for c in conds}) > 1
     assert not np.allclose(conds[0].face_embedding, conds[1].face_embedding)
     assert all(c.presence["medical"]["present"] for c in conds)
+
+
+
+# --- calibration (from the Phase 2 Colab run) ---------------------------------
+
+def unit_with_cos(c, cos, seed):
+    o = np.random.default_rng(seed).normal(size=D)
+    o = o - (o @ c) * c
+    o /= np.linalg.norm(o)
+    return (cos * c + np.sqrt(1 - cos ** 2) * o).astype(np.float32)
+
+
+def test_calibration_resemblance_and_trust():
+    cal = core.DEFAULT_CALIBRATION
+    assert cal.resemblance(cal.stranger_mean) == pytest.approx(0.0)
+    assert cal.resemblance(cal.kin_mean) == pytest.approx(1.0)
+    assert cal.resemblance(0.9) == 2.0 and cal.resemblance(-0.3) == 0.0
+    assert cal.child_trust(1) == pytest.approx(1.0)
+    trust = [cal.child_trust(g) for g in (1, 5, 10, 15, 20, 40)]
+    assert all(a >= b for a, b in zip(trust, trust[1:]))       # never increases
+    assert cal.expected_self_similarity(100) == cal.curve_floor
+
+
+def test_calibration_from_summary():
+    summ = {"tskinface": {"stranger_mean": 0.04, "kin_mean": 0.2},
+            "fgnet": {"same_person_by_gap": {"10+ yrs": 0.3, "0-4 yrs": 0.6, "5-9 yrs": 0.5}}}
+    cal = core.Calibration.from_summary(summ)
+    assert cal.kin_mean == 0.2 and cal.same_person_curve == ((2.0, 0.6), (7.0, 0.5), (12.0, 0.3))
+
+
+def test_parent_attention_follows_resemblance():
+    """The fix for 'attention barely moves': parents who look like the kid get
+    real weight, stranger-like parents fade."""
+    c = emb()
+    att = {}
+    for label, cs in (("stranger", 0.05), ("kin", 0.17), ("strong", 0.30)):
+        f = faces(child=c, mother=unit_with_cos(c, cs, 1), father=unit_with_cos(c, cs, 2))
+        att[label] = core.build_conditioning(f, Context(6, 10)).attention["parents"]
+    assert att["stranger"] < att["kin"] < att["strong"]
+    assert att["strong"] - att["stranger"] > 0.2
+
+
+def test_ip_scale_spans_its_range_over_gaps():
+    f = faces(child=emb(), mother=emb())
+    scales = [core.build_conditioning(f, Context(6, g)).ip_adapter_scale for g in (1, 5, 10, 20)]
+    assert all(a > b for a, b in zip(scales, scales[1:]))
+    assert scales[0] - scales[-1] > 0.2
+
+
+def test_other_never_contradicts():
+    assert core.check_demographic_consistency(Context(8, 10, ethnicity="other"), {"ethnicity": "white"}) == []
+    assert core.check_demographic_consistency(Context(8, 10, ethnicity="white"), {"ethnicity": "other"}) == []
