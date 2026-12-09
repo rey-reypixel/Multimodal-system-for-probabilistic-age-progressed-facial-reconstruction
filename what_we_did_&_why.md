@@ -602,9 +602,11 @@ age". The age guess and human eyes check that part.
 
 ## Git & repo state
 
-- Branch **`mvp-phase1`** holds all the MVP work. `main` is still the
-  prior-trials version.
-- Rule going forward: **commit locally freely, push only when asked.**
+- All MVP work is on **`main`**. The `mvp-phase1` branch was merged in
+  (PR #3, through Phase 3's notebook) and deleted.
+- From here on we **push straight to `main`**, and both notebooks clone
+  `main` by default (`BRANCH = "main"` in their first cell).
+- Rule: **commit locally freely, push only when asked.**
 - The README still links to files that now live in `prior trials/`, so those
   links are broken. We left the README alone on purpose; it needs a rewrite
   once the MVP is further along anyway.
