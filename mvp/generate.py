@@ -216,7 +216,11 @@ class Generator:
         self.device = device
         dtype = torch.float16 if device == "cuda" else torch.float32
         self.dtype = dtype
-        pipe = StableDiffusionPipeline.from_pretrained(model_id, torch_dtype=dtype)
+        try:   # half-size fp16 weights: ~2 GB download instead of ~4
+            pipe = StableDiffusionPipeline.from_pretrained(
+                model_id, torch_dtype=dtype, variant="fp16" if dtype == torch.float16 else None)
+        except (OSError, ValueError):
+            pipe = StableDiffusionPipeline.from_pretrained(model_id, torch_dtype=dtype)
         pipe.scheduler = DDIMScheduler.from_config(pipe.scheduler.config)
         # FaceID conditions on ArcFace vectors directly: no CLIP image encoder.
         pipe.load_ip_adapter(FACEID_REPO, subfolder=None, weight_name=FACEID_WEIGHT,
@@ -230,6 +234,14 @@ class Generator:
                        "lora": f"{FACEID_REPO}/{FACEID_LORA}@{lora_scale}" if use_lora else None,
                        "scheduler": "DDIM"}
         check_token_budget(self.pipe.tokenizer, NEGATIVE_PROMPT)
+
+    def close(self):
+        """Free the GPU (e.g. before loading the LoRA version)."""
+        import gc
+        self.pipe = None
+        gc.collect()
+        if self.torch.cuda.is_available():
+            self.torch.cuda.empty_cache()
 
     def generate(self, cond: core.Conditioning, ctx: core.Context, seed: int = 0,
                  steps: int = 30, guidance_scale: float = 7.0,
