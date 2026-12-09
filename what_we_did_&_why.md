@@ -280,11 +280,23 @@ that could send a search looking for the wrong-looking kid.
 
 ### How to run it (and what to push after)
 
-Run 1 was on free Colab with Google Drive. From run 2 we use **Colab
-Enterprise** (Google Cloud, billed to the project): steadier GPUs (T4 or L4)
-and no surprise disconnects. The notebook does both; one setting picks which.
+We run on **free Colab with Google Drive** (`STORAGE = "drive"`, the
+default):
+1. Put `FGNET.zip`, `TSKinFace_Data.zip` and `UTKFace.zip` in
+   `MyDrive/age-progression-data/`.
+2. Add the read-only GitHub token to Colab's Secrets panel (key icon) as
+   `GITHUB_TOKEN`, and switch on **Notebook access** for it. If the notebook
+   can't read it, it stops with a message saying exactly that.
+3. Runtime → T4 GPU, then Run all. Allow Drive access when asked.
+4. Download the notebook **from the Colab tab you ran it in**
+   (File → Download → .ipynb). A fresh copy from GitHub has no outputs.
 
-**Colab Enterprise (`STORAGE = "gcs"`):**
+We tried **Colab Enterprise** (Google Cloud) for run 2, for steadier GPUs.
+Importing the notebook kept failing, probably a project setup issue (APIs or
+billing), so we went back to free Colab. The notebook still has a Cloud
+Storage mode if we ever retry it:
+
+**Colab Enterprise (`STORAGE = "gcs"`, not in use):**
 1. Put the three zips in a **private** Cloud Storage bucket, under
    `age-progression-data/`, and set `GCS_DIR` in the notebook's first cell.
 2. Import `mvp/phase2_embeddings.ipynb`, connect to a GPU runtime, Run all.
@@ -294,9 +306,6 @@ and no surprise disconnects. The notebook does both; one setting picks which.
    on them here.)
 4. The cache is copied to the bucket after every big step, so a dead runtime
    loses almost nothing. Stop the runtime when done; it costs money while on.
-
-**Regular Colab (`STORAGE = "drive"`):** zips in `MyDrive/age-progression-data/`,
-token in the Secrets panel as `GITHUB_TOKEN`, Runtime → T4 GPU, Run all.
 
 After either: download the notebook with outputs plus the four CSV/JSON
 files from `phase2_cache/`. Numbers only: no `.pkl`, no `.joblib`, no images.
