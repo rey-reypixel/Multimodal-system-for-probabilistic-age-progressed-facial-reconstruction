@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 `mvp/generate.py` built + tested on laptop; notebook next |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 `generate.py` + notebook built and dry-run; **Colab run pending** |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -542,14 +542,58 @@ Then a verdict:
 ArcFace is age-blind, so `ok` means "plausibly the same kid", not "right
 age". The age guess and human eyes check that part.
 
+### The notebook (`mvp/phase3_generation.ipynb`)
+
+**What it runs:**
+- **10 TSKinFace families**, picked from Phase 2's under-17 list. It reuses
+  Phase 2's saved fingerprints and calibration, so nothing is re-encoded.
+- **Each family at 4 gaps** (2, 8, 14 and 20 years), **three ways**, all with
+  the same random seed so the comparison is fair:
+  - **attention (ours):** the patent's attention sets the face lock
+  - **fixed 0.6:** the prior-trials way. If ours doesn't beat it, the
+    attention isn't earning its place.
+  - **no parents:** the child's photo alone. If the parents don't show up
+    in the face, heritability isn't working.
+- **Optionally, "ours" again with FaceID's LoRA**, to see if it holds
+  identity better. That's 160 faces in total, about 10–15 minutes on a T4.
+
+**What comes out:**
+- Every face is scored and gets a verdict.
+- Five checks print PASS or FAIL:
+  - a proper face in at least 95% of outputs
+  - the face looks less like the child as the gap grows
+  - identity is kept at gaps up to 8 years
+  - our face lock changes long-gap faces more than fixed 0.6
+  - parents show up in the face
+
+  Unlike Phase 2, a FAIL doesn't stop the notebook: Phase 3 is where we
+  learn what to tune.
+- It also answers the open question from Phase 2: whether 20-year gaps
+  need a minimum trust in the child's photo.
+
+**Privacy:**
+- **No faces are displayed in the notebook.** Faces generated from TSKinFace
+  kids are derived from restricted data. They go to
+  `MyDrive/age-progression-data/phase3_outputs/<run>/` only, with one
+  **contact sheet** per family (input child + every variant × gap) for
+  eyeballing.
+- So the notebook can be pushed with its outputs; only the numbers
+  (`phase3_summary.json`, `phase3_scores*.csv`) come back to the repo.
+
+**How to run it:** same as Phase 2.
+1. Free Colab, T4 GPU, same Drive folder and `GITHUB_TOKEN` secret.
+2. Open the notebook from GitHub and click Run all. Phase 2's
+   `phase2_cache/` must be in Drive.
+
 ### Where it stands
 
 - 21 new laptop tests (58 total) cover the prompt, the embedding layout,
   saving with labels, and scoring.
-- The GPU part (actually generating) can't run on a laptop. It gets tested in
-  the Phase 3 notebook, which is next. That notebook will generate about 10
-  TSKinFace families × 3 gaps, compare our attention-driven face lock vs a
-  fixed 0.6, and compare with vs without parents.
+- The whole notebook was dry-run on the real TSKinFace zip with fake
+  stand-ins for ArcFace and Stable Diffusion. All 24 cells run, 160 labelled
+  images and 10 contact sheets get saved, and a safety-filtered image is
+  counted as a failure. The fake numbers prove nothing about quality; that's
+  what the Colab run is for.
 - **Real missing-children cases for the uni demo:** planned for 2–3 cases,
   for academic use. Waiting on which dataset it is and its terms; see
   `dataset.md`.
