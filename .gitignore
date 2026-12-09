@@ -22,7 +22,7 @@ data/
 # as a visual record of each run. See outputs/README.md for provenance.
 !docs/**/*.png
 !docs/**/*.jpg
-!outputs/**
+!prior trials/outputs/**
 
 # OS junk
 .DS_Store
