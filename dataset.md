@@ -4,8 +4,9 @@ Everything about the data: what we use, what we skipped, where it comes
 from, what's inside, and the rules attached to it.
 
 **TL;DR:** the MVP uses three datasets: **FG-NET**, **TSKinFace** and
-**UTKFace**. None of them get committed to this repo, ever. They live in your
-Google Drive and get unzipped inside Colab.
+**UTKFace**. None of them get committed to this repo, ever. They live in a
+**private** Cloud Storage bucket (Colab Enterprise, what we use from run 2)
+or in your Google Drive (regular Colab), and get unzipped inside the runtime.
 
 ---
 
@@ -28,20 +29,27 @@ anything, so it only needs data to *test* on: an answer key for aging
 
 ---
 
-## Drive setup for Colab
+## Where the zips go
 
 Put the three zips in one folder:
 
 ```
-MyDrive/age-progression-data/
+age-progression-data/
 ├── FGNET.zip            (46 MB)
 ├── TSKinFace_Data.zip   (151 MB)
 └── UTKFace.zip          (121 MB, after our cleanup)
 ```
 
-`mvp/phase2_embeddings.ipynb` unzips them to `/content/data/` (local disk is
-much faster than reading from Drive) and saves its results to
-`MyDrive/age-progression-data/phase2_cache/`.
+- **Colab Enterprise (default):** that folder lives in a Cloud Storage bucket
+  in your Google Cloud project, e.g. `gs://<your-bucket>/age-progression-data/`.
+  The bucket must stay **private** (public access prevention on). TSKinFace
+  and UTKFace can't be redistributed, so a public bucket would break their
+  terms. Results go to `.../age-progression-data/phase2_cache/` in the bucket.
+- **Regular Colab:** the folder is `MyDrive/age-progression-data/`, and
+  results go to `phase2_cache/` next to it.
+
+Either way, the notebook unzips to `/content/data/` on the runtime's local
+disk, which is much faster.
 
 ---
 
