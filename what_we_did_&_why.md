@@ -3,6 +3,20 @@
 A running log of the MVP build, written so future-us (or a patent examiner, or
 a teammate who just joined) can follow along without decoding a notebook.
 
+**Companion docs:**
+- [`dataset.md`](dataset.md): every dataset, its links, what's inside, the rules
+- [`bug_debug.md`](bug_debug.md): everything that broke and how we dealt with it
+
+### Where we're at
+
+| Phase | What | Status |
+|---|---|---|
+| 0 | Read the patent, pick the stack, pick the data | ✅ Done |
+| 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done, 14 tests |
+| 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | 🟡 Built and tested on laptop; **Colab run pending** |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ⏳ Not started |
+| 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
+
 ---
 
 ## The vibe check: what this thing is supposed to do
@@ -16,6 +30,25 @@ knows, and pretending otherwise would be lying.
 That's literally what our patent (Form 2, published) describes, so the MVP's
 job is simple to say and annoying to do: **make every part of the patent
 actually exist as working code.**
+
+---
+
+## Step zero: actually reading the patent
+
+Before writing a line of code we read the whole filing: Form 1
+(application), Form 2 (the full spec, 12 claims, abstract), Form 5
+(inventors), Form 26 (agent authorisation, notarised), and the four
+figures. Why bother? The MVP's whole point is to prove the patent's claims
+work, and you can't prove claims you haven't read.
+
+What we got out of it:
+- **The checklist.** Every module number in the claims (300, 310a, 410,
+  420, 430, 440, 450…) became something the code has to do. That's why
+  the code comments cite module numbers.
+- **A few paperwork inconsistencies,** like drawing sheet counts that don't
+  match and a reference number (340) that's never defined. Nothing that
+  blocks the MVP; they're listed in `bug_debug.md` in case there's ever an
+  amendment.
 
 ---
 
@@ -50,9 +83,11 @@ downloader still works.
   scratch for an MVP.
 - **What "done" means:** every input works, four genuinely different outputs
   come back, and nothing crashes if a parent photo is missing.
-- **Test data:** research datasets (FG-NET, TSKinFace, FIW, AgeDB, CACD,
-  UTKFace), plus consenting team members' own childhood/now photos. Never
-  real missing-children photos.
+- **Test data:** we first listed six research datasets, then cut it to the
+  three an untrained MVP actually needs (more on that below, and everything
+  in [`dataset.md`](dataset.md)). Plus consenting team members' own
+  childhood + now photos if we can get them. Never real missing-children
+  photos.
 
 ---
 
@@ -168,6 +203,8 @@ gap → looser identity", so prior-trials' biggest bug can't sneak back in.
 
 ## Datasets: what we actually need (spoiler: three)
 
+Full details, every link and the usage rules are in [`dataset.md`](dataset.md).
+
 We first listed about six datasets. Then we asked the real question: what does
 an MVP that *doesn't train a model* need? Turns out, not much.
 
@@ -241,6 +278,23 @@ that could send a search looking for the wrong-looking kid.
 4. **The guard:** it recreates the prior-trials bug (wrong ethnicity typed)
    and shows the warning firing.
 
+### How to run it (and what to push after)
+
+1. Upload `FGNET.zip`, `TSKinFace_Data.zip` and `UTKFace.zip` to
+   `MyDrive/age-progression-data/`, **plus the repo's whole `mvp/` folder**
+   (so you get `MyDrive/age-progression-data/mvp/core.py` and so on). The repo
+   is private, so Colab can't clone it without a login. Loading the code from
+   Drive sidesteps that.
+2. Open **only** `mvp/phase2_embeddings.ipynb` in Colab and set
+   Runtime → T4 GPU, then Run all. You never run `faces.py` directly; the
+   notebook imports it. The first run takes about 10–15 minutes; later runs
+   are faster thanks to the cache.
+3. Download the notebook with its outputs (File → Download → .ipynb).
+4. **Clear the output of the "Look at one family" cell** before pushing. It
+   shows real TSKinFace photos, and their terms forbid posting them anywhere.
+5. Commit the notebook plus `phase2_summary.json` and the conditioning CSV
+   from `phase2_cache/`. Numbers only: no `.pkl`, no `.joblib`, no images.
+
 ### Where it stands, honestly
 
 - 24 laptop tests pass. They cover the dataset parsers, the image fixes, the
@@ -249,6 +303,20 @@ that could send a search looking for the wrong-looking kid.
   proved every cell runs and the parsers count right.
 - **It has not run on a GPU yet**, so there are no real accuracy numbers.
   Don't quote any until the Colab run saves `phase2_summary.json`.
+- The code is on the `mvp-phase1` branch on GitHub. It was pushed before the
+  Colab run, which it shouldn't have been (see `bug_debug.md` #1); we left
+  it there. `main` hasn't been touched.
+
+---
+
+## Git & repo state
+
+- Branch **`mvp-phase1`** holds all the MVP work. `main` is still the
+  prior-trials version.
+- Rule going forward: **commit locally freely, push only when asked.**
+- The README still links to files that now live in `prior trials/`, so those
+  links are broken. We left the README alone on purpose; it needs a rewrite
+  once the MVP is further along anyway.
 
 ---
 
