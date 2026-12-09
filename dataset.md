@@ -1,0 +1,238 @@
+# Datasets
+
+Everything about the data: what we use, what we skipped, where it comes
+from, what's inside, and the rules attached to it.
+
+**TL;DR:** the MVP uses three datasets: **FG-NET**, **TSKinFace** and
+**UTKFace**. None of them get committed to this repo, ever. They live in a
+**private** Cloud Storage bucket (Colab Enterprise, what we use from run 2)
+or in your Google Drive (regular Colab), and get unzipped inside the runtime.
+
+---
+
+## Quick map
+
+| Dataset | Used in MVP? | What it gives us | Where it's used |
+|---|---|---|---|
+| [FG-NET](#1-fg-net) | ✅ | Same people at different ages | Phase 2 identity check, later the aging eval |
+| [TSKinFace](#2-tskinface) | ✅ | Real father + mother + child sets | Phase 2 kinship check, parent blending, missing-parent test |
+| [UTKFace](#3-utkface) | ✅ | Faces labelled with age, gender, ethnicity | Phase 2 ethnicity guesser for the "dropdown vs photo" warning |
+| [CACD](#4-cacd) | ❌ | Celebrities across ~10 years | Only if we train the fusion step later |
+| [AgeDB](#5-agedb) | ❌ | Manually checked ages, same people over time | Only for training / published eval |
+| [FIW](#6-fiw-families-in-the-wild) | ❌ | ~1,000 families, big | Overlaps TSKinFace for our needs |
+| [KinFaceW](#7-kinfacew-iii) | ❌ | Parent–child pairs (no full trios) | Used in `prior trials/`, not needed now |
+| [ITWCC](#8-itwcc) | ❌ | Child celebrities over time (cited in our patent) | No public access found |
+
+**Why only three?** The MVP runs pretrained models and doesn't train
+anything, so it only needs data to *test* on: an answer key for aging
+(FG-NET), real families (TSKinFace), and labels for the warning (UTKFace).
+
+---
+
+## Where the zips go
+
+Put the three zips in one folder:
+
+```
+age-progression-data/
+├── FGNET.zip            (46 MB)
+├── TSKinFace_Data.zip   (151 MB)
+└── UTKFace.zip          (121 MB, after our cleanup)
+```
+
+- **Colab Enterprise (default):** that folder lives in a Cloud Storage bucket
+  in your Google Cloud project, e.g. `gs://<your-bucket>/age-progression-data/`.
+  The bucket must stay **private** (public access prevention on). TSKinFace
+  and UTKFace can't be redistributed, so a public bucket would break their
+  terms. Results go to `.../age-progression-data/phase2_cache/` in the bucket.
+- **Regular Colab:** the folder is `MyDrive/age-progression-data/`, and
+  results go to `phase2_cache/` next to it.
+
+Either way, the notebook unzips to `/content/data/` on the runtime's local
+disk, which is much faster.
+
+---
+
+## 1. FG-NET
+
+| | |
+|---|---|
+| **Download** | http://yanweifu.github.io/FG_NET_data/FGNET.zip |
+| **Docs page** | http://www.eecs.qmul.ac.uk/~yf300/FG_NET_data/ |
+| **Mirrors** (if the above dies) | [HyperAI](https://hyper.ai/en/datasets/18097), catalogue entry at [TIB](https://service.tib.eu/ldmservice/dataset/fg-net-dataset) |
+| **Size** | 1,002 photos of 82 people, ages 0–69 |
+| **Access** | Direct download, no sign-up |
+| **Terms** | Research use. The original FG-NET site is gone, so check terms before anything public |
+
+**What's in the zip**
+- `FGNET/images/` holds the photos. The name *is* the label: `078A11.JPG` =
+  person **078**, **A**ge **11**. A trailing letter (`078A11a.JPG`) means
+  another photo at the same age.
+- `FGNET/points/` holds 68 hand-placed face landmarks per photo (`.pts`).
+- `FGNET/Data_files/` holds feature files from the original research (`.dat`). We
+  don't use these.
+- `__MACOSX/` is junk from whoever zipped it on a Mac. Our parser skips it.
+
+**What it measured for us (run 1):** same-person similarity falls from
+**0.60** (0–4 years apart) to **0.50** (5–9) to **0.38** (10+). That curve
+now sets how much the child's own photo is trusted at a given gap.
+
+**Why we use it:** it's the only dataset here where we know what a kid
+*actually* looked like years later. That makes it the answer key for "did
+the aging look right?". Keep it held out: never train on it.
+
+**Parsed by:** `faces.fgnet_index()`. Verified on the real zip: 82 people,
+1,002 photos.
+
+---
+
+## 2. TSKinFace
+
+| | |
+|---|---|
+| **Official page** | https://parnec.nuaa.edu.cn/_upload/tpl/02/db/731/template731/pages/xtan/TSKinFace.html |
+| **Data (Google Drive, linked from the official page)** | https://drive.google.com/file/d/183JKdn_Ofl3l7L8MJ-xsVIMM2MGzvWfO/view |
+| **Direct download of the same file** | https://drive.usercontent.google.com/download?id=183JKdn_Ofl3l7L8MJ-xsVIMM2MGzvWfO&export=download&authuser=0 |
+| **Paper** | Qin, Tan & Chen, *Tri-Subject Kinship Verification: Understanding the Core of A Family*, IEEE Trans. Multimedia, 2015. [arXiv 1501.02555](https://arxiv.org/pdf/1501.02555) |
+| **Size** | 787 family photos → 1,015 father/mother/child sets, 2,589 people |
+| **Access** | Direct download |
+| **Terms** | ⚠️ **Non-commercial research only. Do not redistribute: no copies to others, no posting any image online.** Cite the paper if used |
+
+**What's in the zip (`TSKinFace_Data/`)**
+- `TSKinFace_cropped/{FMD,FMS,FMSD}/` holds per-person face crops, **64×64**.
+  Named `{group}-{family}-{role}.jpg`, e.g. `FMD-1-F.jpg` (father),
+  `FMD-1-M.jpg` (mother), `FMD-1-D.jpg` (daughter).
+  - FMD = father-mother-daughter (274 families)
+  - FMS = father-mother-son (285)
+  - FMSD = father-mother-son-daughter (228), which gives two sets each
+- `TSKinFace_source/` holds the original whole-family photos (with background).
+- `ReadMe.txt` holds the terms of use and description.
+
+Diversity per the authors: 674 Asian sets and 341 non-Asian sets. So **don't**
+assume every family is Asian. `prior trials/` made exactly that mistake (see
+`bug_debug.md`).
+
+**Why we use it:** real parent + kid sets. It's the only way to test parent
+blending and the missing-parent path on real faces.
+
+**Big limitation:** each family is photographed once, at one moment. There's
+no "what did this kid look like later?", so it can't measure aging accuracy.
+That's FG-NET's job.
+
+**Second limitation (found in Phase 2):** most of the "children" are grown
+up. In run 1, 254 of 300 sampled children (85%) were read as 17 or older.
+For anything kid-specific (like the Phase 3 demo), use only the families
+listed in `phase2_demo_families.csv`, whose child reads as under 17.
+
+**What it measured for us (run 1):** a child's best ArcFace similarity to
+their own parent averages **0.169** vs **0.051** for a stranger's parent
+(kinship AUC 0.878). These two numbers now calibrate the attention in
+`core.py`.
+
+**Parsed by:** `faces.tskinface_families()`. Verified on the real zip: 1,015
+sets, which matches the paper exactly.
+
+**Separate download we don't need:** `TSKinFace_SIFT.zip` (112 MB) holds
+precomputed SIFT features (an old, pre-deep-learning face descriptor) as
+MATLAB files. We use ArcFace instead, so you can delete it.
+
+---
+
+## 3. UTKFace
+
+| | |
+|---|---|
+| **Where we got it** | Kaggle: https://www.kaggle.com/datasets/jangedoo/utkface-new/data |
+| **Official page** | https://susanqq.github.io/UTKFace (its original download link is dead) |
+| **Other mirror** | Hugging Face `py97/UTKFace-Cropped` (used in `prior trials/`) |
+| **Size** | 23,708 photos, ages 0–116 (23,705 usable, see below) |
+| **Access** | Kaggle account needed |
+| **Terms** | Non-commercial research only |
+
+**What's in the zip:** `UTKFace/` holds aligned, cropped faces, 200×200. The name
+is the label: `[age]_[gender]_[race]_[timestamp].jpg.chip.jpg`
+- gender: `0` = male, `1` = female
+- race: `0` White, `1` Black, `2` Asian, `3` Indian, `4` Others
+
+**How we map race to our vocabulary** (`faces.UTK_RACE`): White → white,
+Black → black, Asian → east asian, Indian → south asian, Others → other.
+These labels are coarse, and they come from the dataset authors, not from us.
+
+**We cleaned the zip.** The Kaggle download had every image **four times**:
+two identical `UTKFace/` folders and two `crop_part1/` folders, which are a
+byte-for-byte subset of `UTKFace/`. We checked checksums before deleting,
+kept a single `UTKFace/`, and went from 347 MB to 121 MB with zero images
+lost.
+
+**3 files are skipped by our parser** because their names are missing a
+label field (e.g. `61_3_20170109150557335.jpg.chip.jpg`, no gender).
+
+**Detection is hard on it:** the crops are tight, so in run 1, 52% of
+images found no face with the 2-step detector. Run 2 uses a 5-step retry
+ladder and reports failures by age, gender and ethnicity.
+
+**Why we use it:** it's the only one of the three with ethnicity labels,
+which the "stated ethnicity disagrees with the photo" warning needs.
+**Nothing else.** The guesser never writes the prompt.
+
+**Parsed by:** `faces.utkface_index()`.
+
+---
+
+## Not used in the MVP (kept for reference)
+
+### 4. CACD
+- **Page:** https://bcsiriuschen.github.io/CARC
+- 163,446 photos of 2,000 celebrities, 2004–2013.
+- Age labels are rough (from photo year minus birth year), and there are
+  some duplicates and mislabels.
+- `prior trials/` only got 8,000 images via Hugging Face `34data/CACD`,
+  because the Google Drive original hit a download quota.
+- **Would be for:** training the fusion step on same-person, different-age
+  pairs.
+
+### 5. AgeDB
+- **Page:** https://ibug.doc.ic.ac.uk/resources/agedb/
+- **Paper:** [Moschoglou et al., CVPR Workshops 2017](https://openaccess.thecvf.com/content_cvpr_2017_workshops/w33/html/Moschoglou_AgeDB_The_First_CVPR_2017_paper.html)
+- 16,488 photos of 568 people per the paper (some third-party summaries list a smaller subset), ages manually checked.
+- **Access:** the zip is password-protected; you email the author for the
+  password. Non-commercial, no redistribution.
+- **Would be for:** a cleaner cross-age eval than CACD.
+
+### 6. FIW (Families in the Wild)
+- **Page:** https://fulab.sites.northeastern.edu/fiw-download
+- Also loadable via the [FiftyOne dataset zoo](https://docs.voxel51.com/dataset_zoo/datasets/fiw.html)
+- **Paper:** [arXiv 1604.02182](https://arxiv.org/abs/1604.02182)
+- ~26,000 photos, ~5,000 people, ~1,000 families.
+- **Access:** registration form. Non-commercial research only.
+- **Would be for:** more families, if TSKinFace isn't enough.
+
+### 7. KinFaceW-I/II
+- **Original site:** http://www.kinfacew.com (down)
+- `prior trials/` recovered the files from the Wayback Machine:
+  `https://web.archive.org/web/2017/http://www.kinfacew.com/dataset/KinFaceW-I.rar`
+  (and `-II.rar`).
+- Parent–child **pairs** only, no full trios, so TSKinFace covers it better.
+
+### 8. ITWCC
+- Child celebrities photographed over time, from MSU's biometrics group.
+- Cited in our patent's background section.
+- We found **no public download**. You'd have to email the authors.
+
+---
+
+## House rules for all of this data
+
+1. **Never commit images to the repo.** `.gitignore` already blocks `data/`,
+   `*.png`, `*.jpg` and `*.jpeg`.
+2. **Never push notebook outputs that show dataset faces.** In
+   `phase2_embeddings.ipynb`, the "Look at one family" cell shows real
+   TSKinFace photos. Clear its output before pushing.
+3. **Never commit the caches** (`.pkl` embeddings, `.joblib` classifier).
+   They're derived from restricted data and they're big.
+4. **Numbers are fine to commit:** `phase2_summary.json` and the
+   conditioning CSV hold only stats and family IDs.
+5. **Non-commercial only.** Every dataset here, *and* the ArcFace weights,
+   are research-only. A commercial version of this needs different data and
+   a different face model.
+6. **Never use photos of real missing or at-risk children** for testing.

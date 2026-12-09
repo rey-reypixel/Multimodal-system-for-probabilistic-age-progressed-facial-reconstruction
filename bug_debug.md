@@ -1,0 +1,262 @@
+# Bugs & debugging log
+
+Every problem we've hit so far: what broke, how we figured it out, what we
+did, and what we learned. Newest work first, then the stuff inherited from
+`prior trials/`.
+
+Status key: ✅ fixed · ⚠️ worked around / partly fixed · 🔓 still open
+
+---
+
+## MVP build (current work)
+
+### Phase 2, run 1 findings (first real Colab run)
+
+#### A. Half of UTKFace found no face 🟡 fix ready, run 2 pending
+- **What:** 3,114 of 6,000 UTKFace images (52%) failed detection, even
+  after upscaling and padding by 30%.
+- **Why:** UTKFace crops are tight (200×200, face fills the frame). The
+  detector needs some context around a face, and 30% padding wasn't
+  enough for half of them.
+- **Fix:** a 5-step retry ladder (30% → 60% → 100% padding, then a smaller
+  320 detector window). Run-1 failures in the cache get retried
+  automatically.
+- **Also checking:** whether failures hit some ages or ethnicities more than
+  others. The notebook now prints that breakdown, before vs after.
+
+#### B. The ethnicity guesser wasn't trustworthy 🟡 fix ready, run 2 pending
+- **What:** 66% overall accuracy; "other" had 25% precision.
+- **Why it matters:** this powers a *warning*. A warning that's often wrong
+  is worse than none.
+- **Fix:**
+  - drop "other" entirely
+  - measure error *among confident guesses*
+  - auto-pick the cut-off where that error is ≤ 5%
+  - check error per age band and only warn from a trustworthy age
+  - same treatment for gender
+  - if nothing qualifies, the warning turns itself off
+
+#### C. The attention barely moved 🟡 fix ready, run 2 pending
+- **What:** across 300 families, parent attention was ~0.15 (std 0.012)
+  and the face lock ~0.61 (std 0.003). Basically constant.
+- **Why:**
+  1. every family got the same 10-year gap, so the age effect couldn't
+     show (a test-design flaw)
+  2. parents were scored by raw similarity (~0.17 for real family) against
+     a child score of ~1.3, so parents could never compete
+- **Fix:** rescale parent similarity against the measured stranger (0.051)
+  and family (0.169) levels; base the child's trust on the measured FG-NET
+  aging curve; give each family a random 2–20 year gap; and add four
+  pass/fail checks that stop the notebook if the attention doesn't move.
+
+#### D. Most TSKinFace "children" are adults ✅ handled
+- **What:** 254 of 300 children (85%) read as 17+.
+- **Why:** TSKinFace includes grown-up children of public figures, and age
+  guesses on 64×64 crops are shaky anyway.
+- **Handling:** the notebook saves the families whose child reads as under
+  17 for the Phase 3 demo. The model's age guess is never used as a real
+  age; in the app, the user types it.
+
+#### E. The cache would never have retried old failures ✅ (caught by a test)
+- **What:** to retry run-1 failures, each cached result carries a
+  `ladder_version`. Run-1 results were saved before that field existed.
+  Python's `getattr(r, "ladder_version", 1)` then quietly returned the
+  *class default* (the new version, 2), so every old failure looked
+  up-to-date and would have been skipped.
+- **How we found it:** a new test built a fake "old" cache, and it failed.
+  On Colab it would have silently re-used all 3,114 UTKFace failures.
+- **Fix:** read the field from the object's own saved data
+  (`r.__dict__.get(...)`), which is missing for old results, so they count
+  as version 1.
+- **Lesson:** default values on a class can masquerade as saved data. Test
+  migrations with *actually old* data.
+
+---
+
+### 0. Colab couldn't clone the repo (exit status 128) ✅
+- **What:** the notebook's `git clone` failed on Colab.
+- **Debugging:** first we checked the branch really was on GitHub (it was).
+  Then we tried cloning with no saved login, and GitHub's API returned
+  **404**: the repo is **private**. The Mac only cloned fine because it has
+  a GitHub login saved; Colab is a fresh machine with none.
+- **Fix:** the notebook now loads the code from your Drive by default
+  (`MyDrive/age-progression-data/mvp/`). Optional fallback: clone using a
+  read-only `GITHUB_TOKEN` saved in Colab Secrets. The token is never printed
+  and is masked out of error messages.
+- **Not the fix:** making the repo public. `prior trials/outputs/` contains
+  real TSKinFace photos, which can't be posted online.
+- **Lesson:** "works on my machine" includes "my machine is logged in". Test
+  as a stranger would.
+
+### 1. Pushed Phase 2 before it had run on Colab ⚠️
+- **What happened:** we were asked to commit the earlier changes. The Phase 2
+  code and notebook got pushed to GitHub too, before anyone had run them on a
+  GPU.
+- **Why it happened:** the Colab notebook downloads its code from GitHub, so
+  pushing looked like a setup step. It wasn't our call to make.
+- **Damage:** small. It went to the `mvp-phase1` branch only, and `main` is
+  untouched. We decided to leave it there.
+- **Lesson:** commit ≠ push. Untested code doesn't go to the remote without
+  an explicit yes. Possible fix later: let the notebook load code from Drive,
+  so testing never depends on pushing.
+
+### 2. Notebook output could leak dataset photos ✅
+- **What:** the "Look at one family" cell in `phase2_embeddings.ipynb`
+  displayed real TSKinFace photos, including a child. TSKinFace's terms
+  forbid posting any image online, and that includes GitHub.
+- **Fix:** the image was stripped from run 1's saved notebook. From run 2
+  the cell shows numbers only, so the notebook is safe to push with
+  outputs.
+
+### 3. UTKFace zip was 4× bloated ✅
+- **What:** the Kaggle zip was 347 MB with 66,976 files for a 23,708-image
+  dataset.
+- **Debugging:** we listed the folders, then compared the checksum and size
+  of every file, not just the names:
+  - `UTKFace/` and `utkface_aligned_cropped/UTKFace/` were 100% identical
+  - `crop_part1/` (both copies) was a byte-for-byte subset of `UTKFace/`,
+    except for one file
+- **Fix:** deleted the extra folders inside the zip, which took it to 121 MB
+  with the same 23,708 images. The integrity test passes.
+- **Lesson:** never dedupe by filename alone. Check the bytes.
+
+### 4. Three UTKFace files have broken names ✅
+- **What:** files like `61_3_20170109150557335.jpg.chip.jpg` are missing a
+  label field (here, gender). A naive parser would read the race as the
+  gender.
+- **Fix:** the parser regex requires all three fields, so these 3 files are
+  skipped and 23,705 are used. There's a test for it.
+
+### 5. Spurious "overflow / divide by zero in matmul" warnings ✅ (not our bug)
+- **What:** the tests printed scary numpy and scikit-learn warnings.
+- **Debugging:** we didn't assume the data was bad. We multiplied two plain
+  random matrices with nothing to do with our code, and it still warned.
+- **Cause:** a known quirk of numpy on macOS (Apple's Accelerate library).
+  The numbers come out correct; the warning is a false alarm. Colab runs
+  Linux, which doesn't do this.
+- **Fix:** none needed. Local test runs can pass `-W ignore::RuntimeWarning`.
+
+### 6. Can't test GPU code on a laptop ⚠️
+- **What:** ArcFace and insightface need a GPU setup we don't have locally.
+- **Workaround:**
+  - all the logic that doesn't need a GPU (parsers, image fixes, caching,
+    classifier plumbing) is unit-tested, with 24 tests in total
+  - the whole notebook was dry-run against the **real zips** with a fake
+    encoder standing in for ArcFace. That caught nothing broken: every cell
+    ran and the counts matched (82 / 1,002 for FG-NET, 1,015 for TSKinFace,
+    23,705 for UTKFace)
+- **Still open:** the real GPU run. Nothing is proven about ArcFace itself
+  until it happens.
+
+### 7. TSKinFace photos are too small for the face detector ⚠️ (inherited fix)
+- **What:** the crops are 64×64 with no background, and detectors need both
+  resolution and context.
+- **Fix:** carried over from `prior trials/`: try as-is, then upscale and
+  pad, then fall back to embedding the whole image with a "degraded"
+  warning. Every face records which path it took.
+- **Still open:** we don't know how many faces will need the degraded path
+  until the Colab run.
+
+### 8. Conversation got rewound mid-task ✅
+- **What:** the chat was rewound, but files on disk aren't rewound with it.
+- **Fix:** before doing anything else, we checked `git status` and the
+  branch log to see what actually existed. Both Phase 1 commits were intact.
+- **Lesson:** after any rewind, trust the disk and git, not memory.
+
+### 9. A hacky global variable in the scenario code ✅
+- **What:** the first version of `scenario_conditionings` temporarily
+  swapped a module-wide dictionary to inject each scenario's medical
+  modifier. It worked, but it was fragile and not thread-safe.
+- **Fix:** refactored so `build_conditioning()` and `encode_context()` take
+  an explicit `modifier=` argument.
+
+### 10. Phase 1 didn't actually cover the whole patent ✅
+- **What:** we went through the claims one by one and found gaps.
+  Demographics, medical and time weren't in the conditioning; null detection
+  only handled photos; attention only weighed kid vs parents; there was no
+  slot for parents' childhood photos; and the planned CLIP encoder is a
+  transformer, not the CNN claim 6 describes.
+- **Fix:** added a context vector, null detection for non-photo inputs, 4-way
+  attention, childhood-photo slots, and ArcFace (a CNN) in Phase 2. Full
+  story in `what_we_did_&_why.md`.
+
+### 11. The placeholder embedding size was wrong ✅
+- **What:** the first draft assumed 768-number embeddings (CLIP-sized).
+  ArcFace, and the IP-Adapter-FaceID face channel, use **512**.
+- **Fix:** `EMB_DIM = 512`, and `null_detect` now rejects the wrong size
+  instead of silently accepting it.
+
+### 12. Moving files broke things around them ⚠️
+- **What:** moving everything into `prior trials/` would have:
+  - broken the `.gitignore` rule that tracks old run outputs
+  - broken the README's links to `progress.txt` and other moved files
+- **Fix:** updated the `.gitignore` path, and kept `LICENSE` and
+  `.gitignore` at the root, because a license only covers the repo from the
+  top level and a nested `.gitignore` stops applying repo-wide.
+- **Still open:** the README links. We were told to leave the README alone.
+
+### 13. Dataset links rotting everywhere ⚠️
+- **FG-NET:** the original site is gone. We found the yanweifu.github.io zip
+  plus mirrors (HyperAI, TIB).
+- **UTKFace:** the official download link is dead, so we used Kaggle (Hugging
+  Face also works).
+- **AgeDB:** password-protected; you have to email the author.
+- **ITWCC:** no public access found at all.
+- **KinFaceW:** the site is down; only the Wayback Machine has the files.
+- **Lesson:** record every working link in `dataset.md` the moment we find
+  it.
+
+### 14. Local machine was missing tools ✅
+- **What:** no `pdftotext` or `pdftoppm` (for the PDFs), no `python-pptx`
+  (for the figures), no numpy, pytest, opencv or scikit-learn.
+- **Fix:** read the `.doc`/`.docx` files with macOS's built-in `textutil`,
+  the PDFs with the built-in reader, and the `.pptx` by unzipping it (a pptx
+  is a zip of XML and images). Python packages went into a throwaway virtual
+  environment, so nothing was installed system-wide.
+
+### 15. Patent paperwork inconsistencies (spotted, not ours to fix) 🔓
+Found while reading the filing, before any code. These are worth raising with
+the patent agent if there's ever an amendment:
+- The drawings say "Total Sheets: 3", but Form 1 declares 4 drawing pages.
+  The sheet numbers are out of order (Fig 1 = 1, Fig 2 = 1, Fig 3 = 3,
+  Fig 4 = 2).
+- Fig. 1 labels the probabilistic output module "340, 450", but the
+  specification only ever uses "310c, 450". 340 is never defined.
+- Fig. 4 shows "parental childhood images" and a heritability feedback arrow
+  the text doesn't describe. It also omits null detection and attention
+  fusion, which the claims rely on.
+- Form 1's scan prints "Mohammad Wazid" without "Dr.", while Form 5 has it.
+- Form 1 lists Forms 3, 9 and 28 as attachments, but they weren't in the
+  folder we got.
+- Claim 1 states robustness to incomplete input only as a result. The actual
+  mechanism, null detection, only appears in dependent claim 4.
+
+### 16. Licensing mismatch 🔓
+- **What:** the repo is under BUSL 1.1, which allows paid commercial use. But
+  every dataset we use, *and* the ArcFace/insightface weights, are
+  non-commercial.
+- **Impact:** fine for the MVP and patent demo. A commercial product would
+  need different data and a different face model.
+
+---
+
+## Inherited from `prior trials/`
+
+Full detail is in `prior trials/progress.txt` and `research.txt`. These are
+the headlines, kept here because the MVP is designed around several of them.
+
+| # | Problem | Status | How the MVP handles it |
+|---|---|---|---|
+| P1 | `runwayml/stable-diffusion-v1-5` removed from Hugging Face | ✅ | Use `stable-diffusion-v1-5/stable-diffusion-v1-5` in Phase 3 |
+| P2 | onnxruntime wouldn't use the GPU on the DGX (Blackwell) | ⚠️ | Colab's T4 is supported, so this shouldn't recur. The notebook prints the provider in use and warns if it's CPU |
+| P3 | Faces came out distorted: wrong scheduler, no IP-Adapter scale, **3D vs 4D embedding shape** (accepted silently) | ✅ | Phase 3 must use DDIM, set the scale, and shape embeddings as `(2, 1, 1, 512)` |
+| P4 | Output wasn't auditable (which inputs made which face?) | ✅ | `Conditioning` carries presence + reasons + warnings for every output |
+| P5 | "No photo given" vs "photo given but no face found" looked identical | ✅ | Separate reasons: `not provided` / `invalid`, and detection paths `none` / `precropped` |
+| P6 | Every run overwrote the last one | ✅ | Phase 2 caches to Drive; Phase 3 will use timestamped outputs |
+| P7 | Prompt produced glamour/fashion portraits | ✅ | Phase 3 prompt is plain, frontal and neutral |
+| P8 | 64×64 TSKinFace crops defeated detection | ✅ | Upscale + pad fallback, in `faces.py` |
+| P9 | "Passport-style" in the prompt rendered actual passports; prompt went past CLIP's 77-token limit | ✅ | No document nouns in prompts, plus a token-budget check (Phase 3) |
+| P10 | **One wrong ethnicity word beat three real photos** | ⚠️ | Ethnicity defaults to "unknown", and a contradiction warning was added (Phase 1 + 2) |
+| P11 | **The age gap did nothing:** fusion layer zero-initialised, so the system didn't actually age anyone | ⚠️ | The context's attention weight now sets identity strength, so a bigger gap gives a looser face lock. Tested in logic; not yet shown on real images |
+| P12 | Dataset downloads: dead links, Drive quota, broken RAR codec, `gdown --id` removed, `datasets` library import bug | ⚠️ | Pinned working links in `dataset.md`; the MVP only needs 3 datasets |
+| P13 | Benchmark numbers in the patent draft were *projected*, not measured | 🔓 | Don't quote any accuracy until the FG-NET eval runs |

@@ -1,0 +1,75 @@
+{
+  "run_at": "2026-12-09T06:22:09",
+  "recognition_providers": [
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider"
+  ],
+  "fgnet": {
+    "people": 82,
+    "photos": 1002,
+    "paths": {
+      "direct": 650,
+      "upscaled": 352
+    },
+    "all_ages": {
+      "same_mean": 0.47131224533356725,
+      "diff_mean": 0.04784972223825753,
+      "auc": 0.9840935
+    },
+    "ages_0_17": {
+      "same_mean": 0.44676289885910225,
+      "diff_mean": 0.06388393323402852,
+      "auc": 0.97490125
+    },
+    "same_person_by_gap": {
+      "0-4 yrs": 0.6031303107625948,
+      "5-9 yrs": 0.5015223401522486,
+      "10+ yrs": 0.37660358847822767
+    }
+  },
+  "tskinface": {
+    "families": 300,
+    "usable": 300,
+    "paths": {
+      "upscaled": 850,
+      "precropped": 3,
+      "direct": 3
+    },
+    "kinship_auc": 0.8779777777777777,
+    "means": {
+      "w_mother": {
+        "both parents": 0.548,
+        "father missing": 1.0
+      },
+      "w_father": {
+        "both parents": 0.452,
+        "father missing": 0.0
+      },
+      "att_child": {
+        "both parents": 0.437,
+        "father missing": 0.44
+      },
+      "att_parents": {
+        "both parents": 0.15,
+        "father missing": 0.144
+      },
+      "att_context": {
+        "both parents": 0.413,
+        "father missing": 0.416
+      },
+      "ip_scale": {
+        "both parents": 0.614,
+        "father missing": 0.613
+      }
+    }
+  },
+  "utkface": {
+    "used": 2886,
+    "ethnicity_acc": 0.6643598615916955,
+    "paths": {
+      "none": 3114,
+      "upscaled": 2877,
+      "direct": 9
+    }
+  }
+}
