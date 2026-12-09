@@ -166,10 +166,97 @@ gap → looser identity", so prior-trials' biggest bug can't sneak back in.
 
 ---
 
+## Datasets: what we actually need (spoiler: three)
+
+We first listed about six datasets. Then we asked the real question: what does
+an MVP that *doesn't train a model* need? Turns out, not much.
+
+| Dataset | Job | Status |
+|---|---|---|
+| **FG-NET** | Same people photographed at different ages. Our only "answer key" for aging | ✅ 82 people, 1,002 photos |
+| **TSKinFace** | Real dad + mom + kid sets. The only way to test parent blending on real faces | ✅ 1,015 sets, matching what the authors publish |
+| **UTKFace** | Has ethnicity labels, so it trains the photo side of the "dropdown vs photo" warning | ✅ 23,705 usable photos |
+
+CACD, AgeDB, FIW and KinFaceW only matter if we later want to *train* things
+or publish accuracy numbers. Not for the MVP.
+
+**The UTKFace zip was quietly 4× bloated.** The Kaggle download had every
+image twice, plus a second folder that turned out to be a byte-for-byte
+subset of the first. We checked file checksums before deleting anything (not
+just names), kept one copy, and went from 347 MB to 121 MB with zero images
+lost. The one file we dropped had a broken name with a missing label, so it
+was useless anyway.
+
+---
+
+## Phase 2: real faces in, numbers out
+
+Phase 1 was the brain. Phase 2 gives it eyes: turning actual photos into
+the 512-number "face fingerprints" the brain works with. Code is in
+`mvp/faces.py`; the thing you run is `mvp/phase2_embeddings.ipynb` on Colab.
+
+### What we built and why
+
+**ArcFace as the feature extractor.** It's a CNN (ResNet-50), which is
+literally what claim 6 says, and it's what the image generator in Phase 3
+already speaks. Two birds, one stone.
+
+**A three-step "find the face" fallback.** TSKinFace faces are 64×64 crops
+with zero background, and face detectors hate that. `prior trials/` already
+figured out the fix, so we kept it:
+1. try detecting as-is
+2. if that fails, upscale and pad the edges, then try again
+3. if *that* fails, treat the whole image as a face, and slap a "degraded"
+   warning on it
+
+Every result says which step it came from. If a lot of faces land on step 3,
+we know the fingerprints are shaky.
+
+**Caching.** Colab disconnects whenever it feels like it. Embeddings get
+saved to Drive as they're made, so a disconnect means "resume", not "start
+over".
+
+**The photo-based ethnicity guess.** This is the other half of the
+"dropdown vs photo" warning from Phase 1. A simple classifier trained on
+UTKFace. Three ground rules, on purpose:
+- it **only triggers a warning**. It never writes the prompt and never
+  overrides the photos
+- below 60% confidence it says "unknown" and stays quiet
+- it refuses to guess from a degraded (step 3) face
+
+Real talk: guessing ethnicity from a face is a sensitive thing to build.
+That's why it's boxed in this tightly. Its only job is to catch a human typo
+that could send a search looking for the wrong-looking kid.
+
+### What the notebook proves (once you run it)
+
+1. **FG-NET:** does ArcFace recognise the same person years later? We also
+   split it by age gap, because a kid at 3 vs 13 is the hard case, and that's
+   literally the problem this project exists for.
+2. **TSKinFace:** are kids closer to their *own* parents than to random
+   parents? If not, the heritability weighting has nothing to work with.
+3. **Phase 1 on real faces:** every family goes through
+   `core.build_conditioning` twice, once with both parents and once with the
+   dad removed. The notebook hard-fails if a missing parent ever gets weight.
+4. **The guard:** it recreates the prior-trials bug (wrong ethnicity typed)
+   and shows the warning firing.
+
+### Where it stands, honestly
+
+- 24 laptop tests pass. They cover the dataset parsers, the image fixes, the
+  cache and the classifier plumbing.
+- We dry-ran the whole notebook on the real zips with a fake encoder. That
+  proved every cell runs and the parsers count right.
+- **It has not run on a GPU yet**, so there are no real accuracy numbers.
+  Don't quote any until the Colab run saves `phase2_summary.json`.
+
+---
+
 ## What's next
 
-- **Phase 2:** real face embeddings (ArcFace, i.e. the CNN that claim 6 wants)
-  on Colab, plus the photo-based demographic guess for the guard.
+- **Run Phase 2 on Colab** and read the numbers, especially how many
+  TSKinFace faces needed the degraded fallback, and whether the kinship
+  signal is actually there.
 - **Phase 3:** plug the conditioning into Stable Diffusion + IP-Adapter and
   get actual faces out.
 - **Phase 4–7:** the four-output loop, a Gradio app, a sanity eval on FG-NET,
