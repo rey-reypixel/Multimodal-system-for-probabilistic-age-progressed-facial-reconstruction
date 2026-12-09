@@ -13,7 +13,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 |---|---|---|
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
-| 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | 🟡 Run 1 on Colab ✅; three weak spots fixed; **run 2 pending** |
+| 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
 | 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ⏳ Not started |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
@@ -314,8 +314,8 @@ From run 2 the notebook shows no dataset photos, so it's safe to push as-is.
 ### Run 1 on Colab: the receipts
 
 First real GPU run (T4, 9 Dec 2026). Full results are in
-`mvp/results/phase 2/`: the summary JSON, the per-family CSV and the notebook
-with outputs.
+`mvp/results/phase 2/`, the files starting `run1_`: the summary JSON, the
+per-family CSV and the notebook with outputs.
 
 **What held up:**
 
@@ -406,17 +406,71 @@ guess is never treated as a real age.
 **5. No dataset photos in the notebook anymore.** The "look at one family"
 cell shows numbers only, so the notebook is safe to push with its outputs.
 
+### Run 2 on Colab: did the fixes work?
+
+Free Colab, T4, 9 Dec 2026. Files starting `run2_` in `mvp/results/phase 2/`.
+37/37 tests passed on the GPU box too.
+
+**1. Finding faces: fixed.**
+
+| | Run 1 | Run 2 |
+|---|---|---|
+| UTKFace images used | 6,000 | all 23,705 |
+| No face found | 52% | **0.17%** (41 images) |
+| Worst group | n/a | ages 0–5: 0.4% |
+
+Before the fix, the youngest kids were the worst off (83% failed for ages
+0–5). Now every age, gender and ethnicity group is under 0.5%. Most faces
+needed the 60% padding step, which is why one padding amount wasn't enough.
+
+**2. The warning guard: much better, and honest about kids.**
+- Ethnicity accuracy went from 66% to **84%** (without "other", on all of
+  UTKFace).
+- It picked a confidence cut-off of **0.8**. Above that, it's wrong 4.5% of
+  the time and speaks up on about half of faces. Below it, it says "unknown".
+- **Ethnicity warnings only fire from age 18.** Ages 0–5 (4.1% wrong) and
+  6–11 (1.1%) met the bar, but 12–17 didn't (7.6% wrong). The rule needs
+  every band from the starting age up to pass, so it starts at 18. That
+  band had only 66 confident guesses (5 wrong), so it's thin evidence. See
+  `bug_debug.md`, finding I.
+- **Gender warnings are off.** The gender model is wrong 41% of the time for
+  ages 0–5, 37% for 6–11, 27% for 12–17, and even 6.4% for adults. Close to
+  a coin flip for little kids, so it's right to stay quiet.
+- The Problem 10 demo still fires: typing "east asian" for a face the
+  guard reads as Black gives the warning.
+
+**3. Attention: it moves now.** All four checks passed:
+
+| Check | Run 1 | Run 2 |
+|---|---|---|
+| Missing father gets 0 weight | ✅ | ✅ |
+| Face lock range across families | 0.014 | **0.33** |
+| Longer gap → looser face lock | not tested (same gap for all) | **corr −0.96** |
+| Parent attention varies (std) | 0.012 | **0.107** |
+
+One family, gap swept from 1 to 20 years: child attention goes 0.71 → 0.09,
+context 0.15 → 0.84, face lock 0.73 → 0.42. The handover from "trust the
+photo" to "trust the age model" is now real, and it follows the measured
+FG-NET curve.
+
+**4. Kids who are actually kids:** 44 of 300 TSKinFace families have a
+child who reads as under 17. That list (`run2_phase2_demo_families.csv`)
+is what Phase 3 demos with.
+
+**For Phase 3 to watch:** at a 20-year gap the child's own photo only gets
+~9% attention, so the face blend leans heavily on the parents. That's the
+patent's idea, but it may lose too much identity in the actual images.
+Phase 3 will show whether the curve needs a floor.
+
 ### Where it stands, honestly
 
-- 37 laptop tests pass: the retry ladder, cache retries, the guard's
-  cut-off and age logic, and the calibration.
-- One of the new tests caught a real bug before Colab did: old cached
-  failures would never have been retried (see `bug_debug.md`, finding E).
-- The whole new notebook was dry-run on the real zips with a fake encoder.
-  Every cell runs and all four checks pass.
-- **Run 2 hasn't happened on Colab yet.** Run 1's numbers are real; the
-  round-2 numbers above are from synthetic faces.
-- The code is on the `mvp-phase1` branch. Round 2 is **not pushed** yet.
+- Phase 2 is done. Every weak spot from run 1 is fixed and measured on a GPU.
+- Each round-2 change was checked twice: by laptop tests first (one caught
+  the cache bug, `bug_debug.md` E), then by run 2.
+- Two judgement calls are open, both conservative: ethnicity warnings start
+  at 18, and gender warnings are off.
+- The calibration numbers in `core.py` match run 2 exactly (same data, same
+  seed), so nothing needs re-tuning.
 
 ---
 
@@ -433,9 +487,6 @@ cell shows numbers only, so the notebook is safe to push with its outputs.
 
 ## What's next
 
-- **Run Phase 2 (run 2) on Colab.** Check that detection failures drop and
-  are even across groups, what cut-off the guard picks (or whether it turns
-  itself off), and that the four attention checks pass on real faces.
 - **Phase 3:** plug the conditioning into Stable Diffusion + IP-Adapter and
   get actual faces out.
 - **Phase 4–7:** the four-output loop, a Gradio app, a sanity eval on FG-NET,

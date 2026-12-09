@@ -12,7 +12,7 @@ Status key: ✅ fixed · ⚠️ worked around / partly fixed · 🔓 still open
 
 ### Phase 2, run 1 findings (first real Colab run)
 
-#### A. Half of UTKFace found no face 🟡 fix ready, run 2 pending
+#### A. Half of UTKFace found no face ✅ fixed (run 2: 0.17% fail)
 - **What:** 3,114 of 6,000 UTKFace images (52%) failed detection, even
   after upscaling and padding by 30%.
 - **Why:** UTKFace crops are tight (200×200, face fills the frame). The
@@ -23,8 +23,10 @@ Status key: ✅ fixed · ⚠️ worked around / partly fixed · 🔓 still open
   automatically.
 - **Also checking:** whether failures hit some ages or ethnicities more than
   others. The notebook now prints that breakdown, before vs after.
+- **Result (run 2):** 41 of 23,705 failed (0.17%). Every age, gender and
+  ethnicity group is under 0.5%. Before, ages 0–5 were hit hardest (83%).
 
-#### B. The ethnicity guesser wasn't trustworthy 🟡 fix ready, run 2 pending
+#### B. The ethnicity guesser wasn't trustworthy ✅ fixed (run 2: 84%, cut-off 0.8)
 - **What:** 66% overall accuracy; "other" had 25% precision.
 - **Why it matters:** this powers a *warning*. A warning that's often wrong
   is worse than none.
@@ -35,8 +37,11 @@ Status key: ✅ fixed · ⚠️ worked around / partly fixed · 🔓 still open
   - check error per age band and only warn from a trustworthy age
   - same treatment for gender
   - if nothing qualifies, the warning turns itself off
+- **Result (run 2):** 84% accuracy. It picked a cut-off of 0.8, where
+  confident guesses are 4.5% wrong. Ethnicity warnings fire from age 18
+  (see I); gender warnings switched themselves off.
 
-#### C. The attention barely moved 🟡 fix ready, run 2 pending
+#### C. The attention barely moved ✅ fixed (run 2: all four checks pass)
 - **What:** across 300 families, parent attention was ~0.15 (std 0.012)
   and the face lock ~0.61 (std 0.003). Basically constant.
 - **Why:**
@@ -48,6 +53,9 @@ Status key: ✅ fixed · ⚠️ worked around / partly fixed · 🔓 still open
   and family (0.169) levels; base the child's trust on the measured FG-NET
   aging curve; give each family a random 2–20 year gap; and add four
   pass/fail checks that stop the notebook if the attention doesn't move.
+- **Result (run 2):** the face lock spans 0.33 (was 0.014), its correlation
+  with the gap is −0.96, and parent attention varies with std 0.107 (was
+  0.012).
 
 #### D. Most TSKinFace "children" are adults ✅ handled
 - **What:** 254 of 300 children (85%) read as 17+.
@@ -102,6 +110,25 @@ Status key: ✅ fixed · ⚠️ worked around / partly fixed · 🔓 still open
 - **Fix:** on Drive mode, no fallback: the notebook stops with a clear
   message to check the secret's name, value and Notebook access toggle.
   The Cloud Storage path still uses the prompt and now handles a dict.
+
+### Phase 2, run 2 findings
+
+#### I. No ethnicity or gender warnings for kids 🟡 open judgement call
+- **What:** in run 2, the guard only warns on ethnicity from age 18, and
+  never on gender.
+- **Why (ethnicity):** confident guesses were wrong 4.1% of the time for
+  ages 0–5 and 1.1% for 6–11, but 7.6% for 12–17. The rule picks the
+  youngest age from which *every* older band passes, so 12–17 pushes the
+  start to 18. That band had just 66 confident guesses (5 wrong): thin
+  evidence.
+- **Why (gender):** insightface's gender guess is 41% wrong for ages 0–5,
+  37% for 6–11, 27% for 12–17 and 6.4% for adults. None meet the 5% bar.
+- **Effect:** for a child photo, the "you typed X but the photo says Y"
+  warning (the Problem 10 fix) stays silent. Typed demographics still
+  never override the photos; that part of the fix doesn't depend on the
+  guard.
+- **Options:** keep it (safest), let each age band switch on by itself (so
+  0–11 and 18+ would warn), or get more teenage data.
 
 ---
 
