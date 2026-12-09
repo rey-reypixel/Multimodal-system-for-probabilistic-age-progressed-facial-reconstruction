@@ -9,6 +9,9 @@ your Google Drive (free Colab, what we use) and get unzipped inside the
 runtime. The notebook can also read them from a private Cloud Storage bucket
 (Colab Enterprise), but we're not using that.
 
+
+What the numbers mean: [`understanding_the_results.md`](understanding_the_results.md).
+
 ---
 
 ## Quick map
