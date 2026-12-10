@@ -627,14 +627,15 @@ and what they mean are in `understanding_the_results.md` (Phase 3); files in
 **What the contact sheets showed:**
 - **The 20-year failures were framing.** The faces are drawn so close up
   that the chin and forehead fall outside the image.
-- **Teens come out too old,** but little kids don't.
+- **The age problem is mostly the face model's age guess** (it even misread
+  a toddler's input photo as 13). The images mostly show the right age.
 - **Ethnicity drift:** with no ethnicity stated, the faces drift to white.
   That's the most important fix, since the patent's context modality exists
   to prevent exactly this.
 
 **Run 2 fixes:**
 - head-and-shoulders framing
-- age negatives for targets under 18
+- current ages set by eye, plus age negatives for targets under 18
 - ethnicity from the parents when not stated
 - an identity-only verdict
 - no LoRA comparison

@@ -176,19 +176,34 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 - **Fix planned:** the verdict judges identity only (`kept` / `lost`), and
   age gets its own column from the age guess, once we trust it (see M).
 
-#### M. Young faces may come out too old ✅ mostly the age guess
+#### M. "Too old" ages: mostly the age guess, once real ⚠️ corrected
 - **What:** for young targets, the face model guessed 5–7 years older than
   asked (8.5 asked → 14.8 guessed).
-- **From the contact sheets:**
-  - **Little kids look the right age.** A toddler aged 2 years looks like a
-    3–4-year-old, and the face model agrees (guessed 2–7). So no prompt
-    change is needed for young children.
-  - **Teens come out too old.** Children who are 12–13 now, aged 2 years
-    (target 14–15), come out looking about 20. The face model guessed 22–25
-    for these, and that's where the average overshoot comes from. So this
-    one is real: Stable Diffusion 1.5 draws "15-year-old" as a young adult.
-- **Fix planned:** for targets under 18, add "adult, mature, stubble, beard,
-  wrinkles" to the negative prompt.
+- **Contact sheets, matched to families by their scores:**
+
+  | Family | Child's age used (model's guess) | Target at +2 | What the +2 face looks like | Model's guess |
+  |---|---|---|---|---|
+  | FMSD-146-S | 3 | 5 | a 3–4-year-old ✅ | 4 |
+  | FMD-106-D | **13** (the photo shows a toddler) | 15 | a 5–6-year-old | 22 |
+  | FMSD-101-D | 7 | 9 | an 8–9-year-old girl ✅ | 23 |
+  | FMS-216-S | 14 | 16 | a man of about 20 ❌ | 23 |
+
+- **What that means:**
+  - **The generator mostly draws kids the right age.** Only FMS-216-S (a
+    teen target) really came out too old.
+  - **The face model's age guess is the bigger problem, both ways.** It
+    over-guessed the *outputs* (23 for a 9-year-old girl). It also
+    over-guessed the *input* children: FMD-106-D's toddler was read as 13,
+    so we asked for a 15-year-old in the first place.
+  - TSKinFace has no real ages, so run 1 used that guess as the child's
+    current age. In the app the user types the age, so this only affects
+    our tests, but it makes `age_error` meaningless for kids.
+- **Fix planned:**
+  - Run 2 uses current ages we set by eye for the 10 children, instead of
+    the model's guess. They're labelled as estimates.
+  - For targets under 18, add "adult, mature, stubble, beard" to the
+    negative prompt, for cases like FMS-216-S.
+  - Stop reporting `age_error` for targets under 18.
 
 #### N. Faces drift to looking white at long gaps 🔴 new, biggest issue
 - **What:** two East Asian children turned into white adult men in the

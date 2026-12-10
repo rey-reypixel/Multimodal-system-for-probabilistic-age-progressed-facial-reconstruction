@@ -522,9 +522,11 @@ Drive):
 - **The 20-year "no face" was framing, not a broken face.** The outputs are
   extreme close-ups with the chin and forehead cut off, so the detector
   can't find a whole face (`bug_debug.md` K).
-- **Little kids look the right age; teens come out too old.** A toddler
-  looks like a toddler, but a "15-year-old" looks about 20 (`bug_debug.md`
-  M).
+- **The generator mostly draws kids the right age; the face model's age
+  guess doesn't.** It guessed 23 for an output that clearly shows a
+  9-year-old. It also read a toddler's input photo as 13, so we asked for
+  the wrong age to begin with. Only one teen target (FMS-216-S) really came
+  out too old (`bug_debug.md` M).
 - **The biggest issue: ethnicity drift.** With no ethnicity stated, two East
   Asian boys became white men: one at 20 years, one already at 2 years.
   Fix: fall back to the parents' confidently predicted ethnicity
