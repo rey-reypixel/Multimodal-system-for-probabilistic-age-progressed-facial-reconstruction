@@ -56,10 +56,12 @@ REAL_BACKEND_CALLS = (
     "encoder.embed(bgr_ndarray, allow_precropped_fallback=False) -> FaceResult",
     "FaceResult.emb / .warnings / .age / .gender / .path_used",
     "faces.predict_demographics(result, guard, age=current_age)  (only if a guard is given)",
-    "generate.Generator(**generator_kwargs)           -> generator (loaded once)",
-    "generator.generate(cond, ctx, seed=, steps=, guidance_scale=) -> Generated",
+    "encoder.aligned_face(bgr_ndarray) -> PIL or None (child only, when generator.needs_face_image)",
+    "generate.make_generator(model, **generator_kwargs) -> generator (loaded once; 'sdxl' or 'sd15')",
+    "generator.needs_face_image (bool, optional attribute; False if missing)",
+    "generator.generate(cond, ctx, seed=, steps=, guidance_scale=[, face_image=]) -> Generated",
     "Generated.image (PIL) / .nsfw_flagged / .metadata() -> dict",
-    "generate.score_generated(encoder, g, child_emb, parent_embs, calibration) -> dict",
+    "generate.score_generated(encoder, g, child_emb, parent_embs, calibration, guard=) -> dict",
     "  score keys used: face_found, sim_child, expected_sim, sim_<slot>, est_age, verdict",
     "generate.AI_LABEL",
 )
@@ -331,31 +333,35 @@ class FakeBackend:
 # ---------------------------------------------------------------------------
 
 class RealBackend:
-    """faces.FaceEncoder + generate.Generator. Models load on first use, so
-    the app can start (and show its 'How it works' panel) straight away.
+    """faces.FaceEncoder + a generate.py generator. Models load on first use,
+    so the app can start (and show its 'How it works' panel) straight away.
 
+    model:       "sdxl" (SDXL + FaceID-PlusV2, the default) or "sd15".
     calibration: core.Calibration.from_summary(phase2_summary.json) ideally.
     guard:       faces.DemographicGuard (joblib from Phase 2), optional. Without
                  it, the "stated vs photo" warning just stays quiet.
-    generator_kwargs: passed to generate.Generator, e.g. {"use_lora": True}.
-    generator_factory: pass a callable to use a different generator class
-                 (e.g. the SDXL one) without touching this file.
+    guidance_scale: None = the generator's own default.
+    generator_kwargs: passed to the generator, e.g. {"offload": True} on a T4.
+    generator_factory: a callable to use some other generator class without
+                 touching this file.
     """
 
     name = "RealBackend (ArcFace + diffusion)"
     is_placeholder = False
 
-    def __init__(self, calibration: Optional[core.Calibration] = None, guard=None,
-                 steps: int = 30, guidance_scale: float = 7.0,
+    def __init__(self, model: str = "sdxl", calibration: Optional[core.Calibration] = None,
+                 guard=None, steps: int = 30, guidance_scale: Optional[float] = None,
                  generator_kwargs: Optional[dict] = None, generator_factory=None,
                  encoder=None, generator=None):
+        self.model = model
         self.cal = calibration or core.DEFAULT_CALIBRATION
         self.guard = guard
         self.steps, self.guidance = steps, guidance_scale
         self._gen_kwargs = generator_kwargs or {}
         self._gen_factory = generator_factory
         self._encoder, self._generator = encoder, generator
-        self._last = {}   # id(Output) -> generate's own Generated, for score_generated
+        self._child_crop = None   # aligned child face for SDXL PlusV2, from the last encode()
+        self._last = {}           # id(Output) -> generate's own Generated, for score_generated
 
     @property
     def encoder(self):
@@ -367,9 +373,15 @@ class RealBackend:
     @property
     def generator(self):
         if self._generator is None:
-            factory = self._gen_factory or _generate.Generator
-            self._generator = factory(**self._gen_kwargs)
+            if self._gen_factory is not None:
+                self._generator = self._gen_factory(**self._gen_kwargs)
+            else:
+                self._generator = _generate.make_generator(self.model, **self._gen_kwargs)
         return self._generator
+
+    @property
+    def _needs_face_image(self) -> bool:
+        return bool(getattr(self.generator, "needs_face_image", False))
 
     def warm_up(self):
         """Load both models now (call from the notebook before launching)."""
@@ -381,6 +393,7 @@ class RealBackend:
 
         out = {s: FaceInfo(None, provided=False, warnings=["not provided"]) for s in PHOTO_SLOTS}
         predicted = None
+        self._child_crop = None
         for slot in PHOTO_SLOTS:
             img = photos.get(slot)
             if img is None:
@@ -391,13 +404,21 @@ class RealBackend:
             r = self.encoder.embed(bgr, allow_precropped_fallback=False)
             out[slot] = FaceInfo(r.emb, provided=True, warnings=list(r.warnings),
                                  est_age=r.age, est_gender=r.gender)
-            if slot == "child" and self.guard is not None:
-                predicted = faces.predict_demographics(r, self.guard, age=current_age)
+            if slot == "child":
+                if self.guard is not None:
+                    predicted = faces.predict_demographics(r, self.guard, age=current_age)
+                if r.emb is not None and self._needs_face_image:
+                    self._child_crop = self.encoder.aligned_face(bgr)
         return Encoded(out, predicted)
 
     def generate(self, cond: core.Conditioning, ctx: core.Context, seed: int) -> Output:
-        g = self.generator.generate(cond, ctx, seed=int(seed), steps=self.steps,
-                                    guidance_scale=self.guidance)
+        kw = {"seed": int(seed), "steps": self.steps, "guidance_scale": self.guidance}
+        if self._needs_face_image:
+            if self._child_crop is None:
+                raise ValueError("This generator needs a clear, front-facing photo of the child "
+                                 "(it couldn't line up the child's face).")
+            kw["face_image"] = self._child_crop
+        g = self.generator.generate(cond, ctx, **kw)
         meta = dict(g.metadata()) if hasattr(g, "metadata") else {}
         meta["backend"] = "real"
         out = Output(g.image, meta, bool(getattr(g, "nsfw_flagged", False)))
@@ -408,4 +429,8 @@ class RealBackend:
         g = self._last.pop(id(out), None)
         if g is None:
             raise ValueError("score() needs an Output from this backend's generate()")
-        return _generate.score_generated(self.encoder, g, child_emb, parent_embs, self.cal)
+        import inspect
+        kw = {}
+        if "guard" in inspect.signature(_generate.score_generated).parameters:
+            kw["guard"] = self.guard
+        return _generate.score_generated(self.encoder, g, child_emb, parent_embs, self.cal, **kw)

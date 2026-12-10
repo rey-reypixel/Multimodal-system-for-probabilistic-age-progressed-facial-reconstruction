@@ -256,18 +256,51 @@ def test_real_backend_wires_through_injected_models(tmp_path):
             calls.append(("generate", seed, steps))
             return G(cond, ctx, seed)
 
-    rb = be.RealBackend(encoder=Enc(), generator=Gen(), steps=5)
+    class SDXLGen(Gen):
+        needs_face_image = True
+
+        def generate(self, cond, ctx, seed=0, steps=30, guidance_scale=None, face_image=None):
+            calls.append(("face_image", face_image is not None))
+            return super().generate(cond, ctx, seed, steps, guidance_scale)
+
+    class EncWithCrop(Enc):
+        def aligned_face(self, img, size=224):
+            calls.append(("aligned_face",))
+            return Image.new("RGB", (size, size))
+
+    def fake_score(enc, g, c, p, cal, guard=None):
+        calls.append(("score", guard))
+        return {"sim_child": 0.5, "verdict": "kept", "expected_sim": 0.4}
+
     orig = be._generate.score_generated
-    be._generate.score_generated = lambda enc, g, c, p, cal: {"sim_child": 0.5, "verdict": "ok",
-                                                              "expected_sim": 0.4}
+    be._generate.score_generated = fake_score
     try:
-        res = app.run_case(rb, family(), str(tmp_path))
+        res = app.run_case(be.RealBackend(encoder=Enc(), generator=Gen(), steps=5),
+                           family(), str(tmp_path / "sd15"))
+        assert ("embed", False) in calls                   # no precropped fallback for uploads
+        assert sum(c[0] == "generate" for c in calls) == 4
+        assert all(c[2] == 5 for c in calls if c[0] == "generate")
+        assert res.scenarios[0].scores["verdict"] == "kept"
+        assert ("aligned_face",) not in calls              # SD1.5 doesn't need the crop
+
+        calls.clear()
+        app.run_case(be.RealBackend(encoder=EncWithCrop(), generator=SDXLGen()),
+                     family(), str(tmp_path / "sdxl"))
+        assert calls.count(("aligned_face",)) == 1         # child only, once
+        assert calls.count(("face_image", True)) == 4
     finally:
         be._generate.score_generated = orig
-    assert ("embed", False) in calls                       # no precropped fallback for uploads
-    assert sum(c[0] == "generate" for c in calls) == 4
-    assert all(c[2] == 5 for c in calls if c[0] == "generate")
-    assert res.scenarios[0].scores["verdict"] == "ok"
+
+
+def test_real_backend_defaults_to_sdxl_via_make_generator():
+    seen = {}
+    orig = be._generate.make_generator
+    be._generate.make_generator = lambda model, **kw: seen.update(model=model, **kw) or object()
+    try:
+        be.RealBackend(generator_kwargs={"offload": True}).generator
+    finally:
+        be._generate.make_generator = orig
+    assert seen == {"model": "sdxl", "offload": True}
 
 
 # --- the Gradio app -----------------------------------------------------------

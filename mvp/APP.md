@@ -112,17 +112,25 @@ If `faces.py` or `generate.py` changes, these are the calls to check (also in
 - `faces.FaceEncoder()` and `encoder.embed(bgr_ndarray, allow_precropped_fallback=False)`
   returning a `FaceResult` with `.emb`, `.warnings`, `.age`, `.gender`
 - `faces.predict_demographics(result, guard, age=current_age)`, only when a guard is given
-- `generate.Generator(**generator_kwargs)`. To swap in another generator (e.g.
-  the SDXL one) without editing anything, pass
+- `encoder.aligned_face(bgr_ndarray)`, for the child photo only, and only when the
+  generator says `needs_face_image = True` (SDXL FaceID-PlusV2 does)
+- `generate.make_generator(model, **generator_kwargs)` with `model="sdxl"` (default)
+  or `"sd15"`. To use some other generator class without editing anything, pass
   `RealBackend(generator_factory=TheNewClass)`
-- `generator.generate(cond, ctx, seed=, steps=, guidance_scale=)` returning an
-  object with `.image` (PIL), `.nsfw_flagged` and `.metadata()`
-- `generate.score_generated(encoder, g, child_emb, parent_embs, calibration)`
+- `generator.generate(cond, ctx, seed=, steps=, guidance_scale=)`, plus
+  `face_image=` when the generator needs it, returning an object with `.image`
+  (PIL), `.nsfw_flagged` and `.metadata()`
+- `generate.score_generated(encoder, g, child_emb, parent_embs, calibration, guard=)`
+  (`guard=` only if the function takes it)
 - `generate.AI_LABEL`. `generate.identity_verdict(sim, gap, calibration)` is
   also used by FakeBackend, so its fake verdicts follow whatever the real rule is.
 
 Models load lazily, so the app starts instantly; `RealBackend(...).warm_up()`
-loads them up front (the notebook does this).
+loads them up front (the notebook does this). SDXL wants ~16 GB of GPU (L4/A100);
+on a T4 use `generator_kwargs={"offload": True}` or `model="sd15"`.
+
+One case runs at a time (Gradio queues clicks), which `RealBackend` relies on:
+it keeps the child's aligned face crop between `encode()` and `generate()`.
 
 ---
 
