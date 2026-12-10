@@ -145,15 +145,26 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 - **Lesson:** a comparison that comes out identical is a finding about the
   setup, not about the method.
 
-#### K. No face at 20-year gaps 🔓 open
+#### K. No face at 20-year gaps ✅ cause found
 - **What:** at the 20-year gap, 4 of 10 outputs with our face lock had no
   detectable face. So did 4 of 10 with fixed 0.6, and 1 of 10 without
   parents. Every other gap: 100%.
 - **Ruled out:** the safety filter (0 images flagged), and our face lock
   (fixed 0.6 failed just as often).
-- **Next:** look at those images in the contact sheets
-  (FMD-106-D, FMS-216-S, FMSD-101-D, FMSD-146-S, 20-year column). Are they
-  side views, blank, two faces, something else?
+- **Cause (from the contact sheets):** the faces are fine. They're *framed*
+  wrong.
+  - Every output is an extreme close-up, and the older the target, the
+    tighter it gets.
+  - At 20 years the face fills the whole image, with the forehead and chin
+  cut off.
+  - The detector needs a whole face (it uses the eyes, nose and mouth
+    corners plus the outline). Even the padding retries from Phase 2 can't
+    bring back a chin that was never drawn.
+- **Why:** the prompt says "headshot ... centered ... sharp focus", and
+  Stable Diffusion 1.5 reads "headshot" as "fill the frame".
+- **Fix planned:** ask for a head-and-shoulders portrait with the whole head
+  in frame, and add "close-up, cropped, cut-off chin/forehead" to the
+  negative prompt.
 
 #### L. The "not aged" verdict misfired ⚠️ fix planned
 - **What:** many outputs were called "not aged". The rule calls it that
@@ -165,15 +176,51 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 - **Fix planned:** the verdict judges identity only (`kept` / `lost`), and
   age gets its own column from the age guess, once we trust it (see M).
 
-#### M. Young faces may come out too old 🔓 open
+#### M. Young faces may come out too old ✅ mostly the age guess
 - **What:** for young targets, the face model guessed 5–7 years older than
   asked (8.5 asked → 14.8 guessed).
-- **Two possible causes:** Stable Diffusion 1.5 draws children too old (a
-  known weakness), or the face model over-guesses kids' ages (in Phase 2 it
-  read 85% of TSKinFace children as adults).
-- **Next:** the contact sheets decide. If the young faces look like teens,
-  we strengthen the prompt for kids. If they look the right age, the age
-  guess just isn't usable for kids.
+- **From the contact sheets:**
+  - **Little kids look the right age.** A toddler aged 2 years looks like a
+    3–4-year-old, and the face model agrees (guessed 2–7). So no prompt
+    change is needed for young children.
+  - **Teens come out too old.** Children who are 12–13 now, aged 2 years
+    (target 14–15), come out looking about 20. The face model guessed 22–25
+    for these, and that's where the average overshoot comes from. So this
+    one is real: Stable Diffusion 1.5 draws "15-year-old" as a young adult.
+- **Fix planned:** for targets under 18, add "adult, mature, stubble, beard,
+  wrinkles" to the negative prompt.
+
+#### N. Faces drift to looking white at long gaps 🔴 new, biggest issue
+- **What:** two East Asian children turned into white adult men in the
+  contact sheets.
+  - One drifted at the 20-year gap.
+  - The other drifted already at the 2-year gap. At 14 years that was
+    marked "identity lost".
+- **Why:** the run didn't state any ethnicity (`ethnicity="unknown"`), so
+  the prompt said only "a 26-year-old man". With nothing said, Stable
+  Diffusion 1.5 defaults to a white face, and FaceID's lock isn't strong
+  enough to hold ethnicity on its own, especially once the patent's
+  attention loosens it at long gaps.
+- **Why it matters:** this is the patent's context modality (ethnicity) and
+  a fairness problem. An age-progressed photo of a missing child that
+  changes their ethnicity is worse than useless.
+- **Fix planned:**
+  - If ethnicity is stated, use it (the demo form will ask for it).
+  - If not, use the **parents'** predicted ethnicity, but only when both
+    parents pass the Phase 2 guard (adults, confidence ≥ 0.8) and agree.
+  - Mark it in the metadata as "inferred from parents", not stated.
+  - Never use a prediction from the child: Phase 2 showed it's unreliable
+    under 18.
+
+#### Also seen (no fix needed)
+- **The variants look almost the same at a given gap:** same seed, same
+  prompt. The face-lock difference shows up in the scores more than to the
+  eye. Phase 4's four outputs vary the scenario and seed, so they will look
+  different.
+- **The 14- and 20-year faces look much alike:** once the face is adult,
+  6 more years changes little. That's expected.
+- **Some outputs have glowing red ears** (studio backlight). That's
+  cosmetic; "rim light" can go in the negative prompt if it bothers us.
 
 ---
 

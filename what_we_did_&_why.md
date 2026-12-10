@@ -624,8 +624,20 @@ and what they mean are in `understanding_the_results.md` (Phase 3); files in
 - **The LoRA comparison** was the same model twice, because diffusers
   already loads FaceID's LoRA.
 
-**Next:** look at the contact sheets to explain the 20-year failures and
-the age question, then fix the verdict, drop the LoRA comparison, and tune.
+**What the contact sheets showed:**
+- **The 20-year failures were framing.** The faces are drawn so close up
+  that the chin and forehead fall outside the image.
+- **Teens come out too old,** but little kids don't.
+- **Ethnicity drift:** with no ethnicity stated, the faces drift to white.
+  That's the most important fix, since the patent's context modality exists
+  to prevent exactly this.
+
+**Run 2 fixes:**
+- head-and-shoulders framing
+- age negatives for targets under 18
+- ethnicity from the parents when not stated
+- an identity-only verdict
+- no LoRA comparison
 
 ---
 

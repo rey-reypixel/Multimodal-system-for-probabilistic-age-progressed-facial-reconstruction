@@ -517,6 +517,19 @@ plus 40 more with the LoRA.
   LoRA" was the same model twice.
 - Dropped from future runs (`bug_debug.md` J).
 
+**What the contact sheets showed** (looked at by eye; the images stay on
+Drive):
+- **The 20-year "no face" was framing, not a broken face.** The outputs are
+  extreme close-ups with the chin and forehead cut off, so the detector
+  can't find a whole face (`bug_debug.md` K).
+- **Little kids look the right age; teens come out too old.** A toddler
+  looks like a toddler, but a "15-year-old" looks about 20 (`bug_debug.md`
+  M).
+- **The biggest issue: ethnicity drift.** With no ethnicity stated, two East
+  Asian boys became white men: one at 20 years, one already at 2 years.
+  Fix: fall back to the parents' confidently predicted ethnicity
+  (`bug_debug.md` N).
+
 **Open question answered:** at 20 years, identity was lost in only 1 of 10.
 So no minimum trust for the child's photo is needed yet. The no-face
 problem comes first.
