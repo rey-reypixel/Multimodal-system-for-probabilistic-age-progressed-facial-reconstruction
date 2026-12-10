@@ -52,7 +52,7 @@ def test_prompt_uses_stated_demographics_and_appearance_age():
     cond, ctx = conditioning(age=8, gap=6, gender="female", ethnicity="east asian")
     pos, neg = gen.build_prompt(cond, ctx)
     assert f"{round(cond.target_age)}-year-old East Asian" in pos
-    assert neg == gen.NEGATIVE_PROMPT
+    assert neg == gen.MINOR_NEGATIVE + gen.NEGATIVE_PROMPT     # target 14: keep adult features out
     for banned in ("document", "id card", "passport", "identification"):
         assert banned not in pos.lower()
     # the photo-based guard's guess never reaches the prompt
@@ -60,6 +60,76 @@ def test_prompt_uses_stated_demographics_and_appearance_age():
                                     predicted_demographics={"ethnicity": "white", "gender": "male"})
     pos2, _ = gen.build_prompt(cond2, core.Context(8, 6))
     assert "white" not in pos2 and " boy" not in pos2 and "14-year-old teenager," in pos2
+
+
+def test_prompt_frames_head_and_shoulders():
+    # run 1: "headshot" gave extreme close-ups with the chin cut off (bug K)
+    cond, ctx = conditioning()
+    pos, neg = gen.build_prompt(cond, ctx)
+    assert "headshot" not in pos and "head and shoulders" in pos and "whole head" in pos
+    for w in ("close-up", "cut off chin", "cut off forehead"):
+        assert w in neg
+
+
+@pytest.mark.parametrize("age,minor", [(5, True), (17.9, True), (18, False), (40, False)])
+def test_adult_features_negative_only_for_minors(age, minor):
+    neg = gen.negative_prompt_for(age)
+    assert neg.endswith(gen.NEGATIVE_PROMPT)
+    assert ("stubble" in neg) == minor
+
+
+def test_prompt_uses_ethnicity_inferred_from_parents():
+    eth, src = core.resolve_ethnicity("unknown", ["east asian", "east asian"])
+    cond, ctx = conditioning(age=6, gap=20, gender="male", ethnicity=eth, ethnicity_source=src)
+    assert "26-year-old East Asian young man" in gen.build_prompt(cond, ctx)[0]
+    assert gen.context_record(ctx)["ethnicity_source"] == "inferred from parents"
+
+
+@pytest.mark.parametrize("stated,parents,expected", [
+    ("south asian", ["east asian", "east asian"], ("south asian", "stated")),   # user wins
+    ("unknown", ["east asian", "east asian"], ("east asian", "inferred from parents")),
+    ("unknown", ["east asian", "white"], ("unknown", "unknown")),             # mixed: don't guess
+    ("unknown", ["east asian"], ("unknown", "unknown")),                       # one parent isn't enough
+    ("unknown", ["east asian", "unknown"], ("unknown", "unknown")),            # one unsure
+    ("unknown", ["other", "other"], ("unknown", "unknown")),                   # "other" can't be prompted
+    ("", [], ("unknown", "unknown")),
+])
+def test_resolve_ethnicity(stated, parents, expected):
+    assert core.resolve_ethnicity(stated, parents) == expected
+
+
+def test_structure_scale_follows_face_lock():
+    assert gen.structure_scale_for(0.8) == 1.0
+    assert gen.structure_scale_for(0.4) == 0.5
+    assert gen.structure_scale_for(0.35) < gen.structure_scale_for(0.7)
+    assert gen.structure_scale_for(2.0) == 1.0
+
+
+def test_make_generator_rejects_unknown_model():
+    with pytest.raises(ValueError, match="sdxl"):
+        gen.make_generator("sd3")
+
+
+def test_sdxl_refuses_to_run_without_child_crop():
+    g = gen.SDXLGenerator.__new__(gen.SDXLGenerator)     # no GPU: the check comes before any model call
+    cond, ctx = conditioning()
+    with pytest.raises(ValueError, match="face_image"):
+        g.generate(cond, ctx)
+
+
+def test_real_clip_token_budget_all_subjects():
+    """Every age x gender x ethnicity prompt (+ the longest negative) fits CLIP's 77."""
+    transformers = pytest.importorskip("transformers")
+    try:
+        tok = transformers.CLIPTokenizer.from_pretrained("openai/clip-vit-large-patch14")
+    except Exception:
+        pytest.skip("CLIP tokenizer not downloadable here")
+    texts = [gen.MINOR_NEGATIVE + gen.NEGATIVE_PROMPT]
+    for age in (1, 8, 15, 25, 60):
+        for g in core.GENDERS:
+            for e in core.ETHNICITIES:
+                texts.append(gen.PROMPT_TEMPLATE.format(subject=gen.subject_phrase(age, g, e)))
+    assert max(gen.check_token_budget(tok, *texts)) <= gen.CLIP_MAX_TOKENS
 
 
 def test_prompt_follows_medical_adjusted_age():
@@ -114,13 +184,14 @@ def test_conditioning_feeds_faceid():
 
 # --- saving --------------------------------------------------------------------
 
-def generated(image=None, gap=6.0, age=14.0, nsfw=False):
+def generated(image=None, gap=6.0, age=14.0, nsfw=False, ethnicity="unknown"):
     from PIL import Image
     return gen.Generated(image=image or Image.new("RGB", (64, 64), (120, 110, 100)),
                          prompt="p", negative_prompt="n", seed=7, ip_adapter_scale=0.6,
                          appearance_age=age, current_age=8.0, elapsed_years=gap,
                          steps=30, guidance_scale=7.0, nsfw_flagged=nsfw,
-                         models={"base": "x"}, created_at="now")
+                         models={"base": "x"}, created_at="now",
+                         context={"ethnicity": ethnicity, "ethnicity_source": "stated"})
 
 
 def test_save_labels_and_never_overwrites(tmp_path):
@@ -161,9 +232,9 @@ def with_cos(c, cos, seed):
 
 def test_identity_verdict():
     cal = core.DEFAULT_CALIBRATION
-    assert gen.identity_verdict(0.10, 5, cal) == "identity lost"       # below family level
-    assert gen.identity_verdict(0.45, 5, cal) == "ok"
-    assert gen.identity_verdict(0.90, 15, cal) == "not aged"           # barely changed
+    assert gen.identity_verdict(0.10, 5, cal) == "lost"        # below family level
+    assert gen.identity_verdict(0.45, 5, cal) == "kept"
+    assert gen.identity_verdict(0.90, 15, cal) == "kept"       # run 1 called this "not aged" (bug L)
     assert gen.identity_verdict(None, 5, cal) == "no child photo"
 
 
@@ -171,7 +242,10 @@ def test_score_generated():
     child, mum = unit(10), unit(11)
     out_emb = with_cos(child, 0.45, 12)
     s = gen.score_generated(FakeEncoder(out_emb), generated(gap=6), child, {"mother": mum, "father": None})
-    assert s["face_found"] and s["verdict"] == "ok"
+    assert s["face_found"] and s["verdict"] == "kept"
+    assert s["age_error"] is None                           # target 14: the age guess isn't trusted on kids
+    adult = gen.score_generated(FakeEncoder(out_emb, age=30.0), generated(age=26.0), child)
+    assert adult["age_error"] == 4.0
     assert s["sim_child"] == pytest.approx(0.45, abs=1e-3)
     assert "sim_mother" in s and "sim_father" not in s
     assert s["expected_sim"] == round(core.DEFAULT_CALIBRATION.expected_self_similarity(6), 3)
@@ -181,3 +255,31 @@ def test_score_generated():
     assert not none["face_found"] and none["verdict"] == "no face"
     flagged = gen.score_generated(FakeEncoder(out_emb), generated(nsfw=True), child)
     assert flagged["verdict"] == "no face"                 # a blacked-out image never counts
+
+
+class FakeClf:
+    classes_ = np.array(["east asian", "white"])
+
+    def __init__(self, p_white):
+        self.p = p_white
+
+    def predict_proba(self, X):
+        return np.array([[1 - self.p, self.p]])
+
+
+def test_score_checks_ethnicity_kept():
+    child = unit(10)
+    out_emb = with_cos(child, 0.45, 12)
+    guard = faces.DemographicGuard(eth_clf=FakeClf(0.95), eth_threshold=0.8, eth_min_age=18)
+    drift = gen.score_generated(FakeEncoder(out_emb), generated(age=26.0, ethnicity="east asian"),
+                                child, guard=guard)
+    assert drift["est_ethnicity"] == "white" and drift["ethnicity_kept"] is False   # bug N, caught
+    kept = gen.score_generated(FakeEncoder(out_emb), generated(age=26.0, ethnicity="white"),
+                               child, guard=guard)
+    assert kept["ethnicity_kept"] is True
+    kid = gen.score_generated(FakeEncoder(out_emb), generated(age=10.0, ethnicity="east asian"),
+                              child, guard=guard)
+    assert kid["est_ethnicity"] == "unknown" and kid["ethnicity_kept"] is None     # not judged under 18
+    unsure = gen.score_generated(FakeEncoder(out_emb), generated(age=26.0, ethnicity="east asian"),
+                                 child, guard=faces.DemographicGuard(FakeClf(0.6), 0.8, 18))
+    assert unsure["ethnicity_kept"] is None

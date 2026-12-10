@@ -244,6 +244,23 @@ class FaceEncoder:
         return run_ladder(load_bgr(path_or_img), self._detect, self.rec.get_feat,
                           allow_precropped_fallback)
 
+    def aligned_face(self, path_or_img, size: int = 224):
+        """The largest face, aligned with insightface's 5-point landmarks and
+        cropped to size x size, as an RGB PIL image (None if no face). This is
+        the crop SDXL FaceID-PlusV2 looks at for face structure. Walks the
+        same padding ladder as embed()."""
+        from insightface.utils import face_align
+        from PIL import Image
+
+        img = load_bgr(path_or_img)
+        for _, pad, window in LADDER:
+            candidate = img if pad is None else upscale_and_pad(img, pad_frac=pad)
+            best = _best(self._detect(candidate, window))
+            if best is not None and getattr(best, "kps", None) is not None:
+                crop = face_align.norm_crop(candidate, landmark=best.kps, image_size=size)
+                return Image.fromarray(crop[:, :, ::-1].copy())
+        return None
+
     def embed_set(self, photos: dict, allow_precropped_fallback: bool = True) -> dict:
         """Encode a set of photos {slot: path_or_img_or_None} -> {slot: FaceResult}.
         Missing slots come back as FaceResult(None, "none") so core.null_detect
@@ -421,8 +438,10 @@ def fit_demographic_guard(X: np.ndarray, eth: list, ages: list, pred_gender: lis
                           max_error: float = MAX_WARNING_ERROR) -> DemographicGuard:
     """Train the ethnicity guesser on UTKFace (balanced, no 'other'), pick the
     confidence cut-off and minimum ages from held-out error, and decide from
-    which age the insightface gender guess is trustworthy. Used ONLY to trigger
-    a warning; never sets the prompt, never overrides the photos."""
+    which age the insightface gender guess is trustworthy. Used to trigger a
+    warning, and (from Phase 3 run 2) to infer ethnicity from BOTH parents when
+    the user states none (core.resolve_ethnicity). Never from the child's
+    photo, never overriding what the user stated."""
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import classification_report
     from sklearn.model_selection import train_test_split

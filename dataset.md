@@ -239,6 +239,11 @@ which the "stated ethnicity disagrees with the photo" warning needs.
 | insightface `buffalo_l` (ArcFace, detector, age/gender) | face fingerprints, detection, scoring | non-commercial research only |
 | Stable Diffusion 1.5 | image generation | CreativeML OpenRAIL-M (use restrictions apply) |
 | IP-Adapter-FaceID (`h94/IP-Adapter-FaceID`) | feeding the face into SD | non-commercial research only (built on insightface) |
+| SDXL base 1.0 (`stabilityai/stable-diffusion-xl-base-1.0`) | image generation (from run 2) | CreativeML OpenRAIL++-M (use restrictions apply) |
+| SDXL fp16 VAE fix (`madebyollin/sdxl-vae-fp16-fix`) | decoding SDXL images without black-image glitches in fp16 | MIT |
+| IP-Adapter-FaceID-PlusV2 SDXL (same `h94` repo) | feeding the face into SDXL | non-commercial research only (built on insightface) |
+| CLIP ViT-H-14 (`laion/CLIP-ViT-H-14-laion2B-s32B-b79K`) | PlusV2's look at the child's face crop | MIT |
+| SD1.5 safety checker | checking every SDXL output too (SDXL has none) | as SD1.5 |
 
 Fine for a university MVP. A commercial version would need different face
 models.

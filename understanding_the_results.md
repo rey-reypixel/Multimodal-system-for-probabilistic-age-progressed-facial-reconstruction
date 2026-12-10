@@ -536,6 +536,37 @@ Drive):
 So no minimum trust for the child's photo is needed yet. The no-face
 problem comes first.
 
+#### Phase 3 pilot: SD1.5 vs SDXL (how to read it)
+
+*Built, not run yet. Notebook: `mvp/phase3_pilot_sdxl.ipynb`.*
+
+**The setup:**
+- The same 4 families on both models, with the same fixes and the same seed.
+- So any difference comes from the model.
+
+**What's new in the scores:**
+- **`verdict`:** `kept` / `lost` / `no face`. Identity only; age is judged
+  separately.
+- **`ethnicity_kept`:** our Phase 2 ethnicity guesser, run on the *output*
+  face and compared with the ethnicity we asked for.
+  - It's only judged on adult-looking targets (18+), where the guesser is
+    trusted.
+  - Blank means "couldn't tell", not "fine".
+  - This is the number that catches run 1's whitewashing.
+- **`age_error`:** only for adult targets, because the age guess is
+  useless on kids.
+- **`structure_scale`:** SDXL only. How much of the child's face structure
+  was kept, tied to the attention's face lock.
+
+**Each model passes if:**
+- a face is found in ≥ 95% of outputs
+- it looks less like the child as the gap grows
+- identity is kept in ≥ 80% at gaps ≤ 8 years
+- ethnicity is kept in ≥ 90% of the judged outputs
+
+**SDXL wins if** it does at least as well on all four, and the contact
+sheets look clearly better: right age, same kid, same ethnicity.
+
 ### Phase 4: the four probabilistic outputs
 *Not run yet.* How different the four scenarios are from each other, and
 what that spread means.
@@ -575,6 +606,8 @@ And in `mvp/results/phase 3/`:
 | `run1_phase3_summary.json` | Settings, checks, and the variant × gap table |
 | `run1_phase3_scores.csv` | Every generated face: family, variant, gap, face lock, scores, verdict, file name on Drive |
 | `run1_phase3_scores_lora.csv` | Same, for the LoRA repeat |
+
+(The pilot's files will go in the same folder as `pilot_*` once it's run.)
 
 The generated images themselves stay on Drive; they're derived from
 TSKinFace children.

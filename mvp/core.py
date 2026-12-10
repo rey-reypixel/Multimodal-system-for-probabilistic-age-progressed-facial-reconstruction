@@ -130,6 +130,25 @@ class Context:
     conditions: tuple = ()
     ethnicity: str = "unknown"
     gender: str = "unknown"
+    ethnicity_source: str = "stated"     # or "inferred from parents" (resolve_ethnicity)
+
+
+def resolve_ethnicity(stated: str, parent_guesses: Sequence[str] = ()) -> tuple:
+    """(ethnicity, source) for the prompt.
+
+    Phase 3 run 1: with nothing stated, SD drew East Asian kids as white
+    adults (bug N). So when the user states nothing, fall back to the
+    PARENTS' photo-based guesses, but only if there are at least two, every
+    one is a confident guess (not "unknown"/"other") and they all agree.
+    Never the child's photo: the guard isn't trusted under 18. Mixed or
+    unsure parents -> stay "unknown" rather than guess."""
+    st = (stated or "unknown").strip().lower()
+    if st in ETHNICITIES[1:]:
+        return st, "stated"
+    g = [(x or "unknown").strip().lower() for x in parent_guesses]
+    if len(g) >= 2 and len(set(g)) == 1 and g[0] in ETHNICITIES[1:-1]:
+        return g[0], "inferred from parents"
+    return "unknown", "unknown"
 
 
 def _one_hot(value: str, vocab: Sequence[str]) -> np.ndarray:

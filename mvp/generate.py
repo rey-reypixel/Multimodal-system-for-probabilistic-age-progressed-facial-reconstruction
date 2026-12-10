@@ -1,9 +1,12 @@
 """Phase 3: turning a Conditioning into an aged face (patent module 440, claim 9).
 
-Stable Diffusion 1.5 + IP-Adapter-FaceID. FaceID takes a 512-d ArcFace
-embedding directly, so core.build_conditioning's fused face embedding plugs
-straight in, and its ip_adapter_scale sets how tightly the output sticks to
-that face.
+Two interchangeable generators, picked with make_generator("sd15" | "sdxl"):
+  * Generator      Stable Diffusion 1.5 + IP-Adapter-FaceID (run 1 baseline)
+  * SDXLGenerator  SDXL + IP-Adapter-FaceID-PlusV2 (run 2 onwards)
+Both take the same 512-d ArcFace embedding from core.build_conditioning, and
+its ip_adapter_scale (set by the patent's attention) decides how tightly the
+output sticks to that face. PlusV2 also looks at an aligned crop of the
+child's face (CLIP) for face structure; the same attention scales that too.
 
 Lessons from `prior trials/` baked in here:
   * 4D FaceID embeddings: (cfg=2, n_ref=1, batch=1, 512), negative = zeros first.
@@ -16,6 +19,15 @@ Lessons from `prior trials/` baked in here:
   * CLIP silently cuts prompts after 77 tokens: checked, not assumed.
   * ArcFace similarity is age-blind, so output age is measured separately.
   * Timestamped outputs, so nothing gets overwritten.
+
+Lessons from Phase 3 run 1 (bug_debug.md J-N):
+  * "headshot" drew extreme close-ups with the chin cut off -> no face found
+    at 20-year gaps. Ask for head and shoulders, negative-prompt the crop.
+  * No ethnicity in the prompt -> SD drifted East Asian kids to white adults.
+    Use the stated ethnicity, else the parents' (core.resolve_ethnicity).
+  * Teen targets came out looking adult -> adult features go in the negative
+    prompt for targets under 18.
+  * The verdict judges identity only; age is checked separately.
 
 Everything except Generator itself runs without a GPU (torch and diffusers
 are imported lazily), so it's unit-tested on a laptop.
@@ -38,6 +50,12 @@ SD15_MODEL_ID = "stable-diffusion-v1-5/stable-diffusion-v1-5"
 FACEID_REPO = "h94/IP-Adapter-FaceID"
 FACEID_WEIGHT = "ip-adapter-faceid_sd15.bin"
 FACEID_LORA = "ip-adapter-faceid_sd15_lora.safetensors"
+
+SDXL_MODEL_ID = "stabilityai/stable-diffusion-xl-base-1.0"
+SDXL_VAE_ID = "madebyollin/sdxl-vae-fp16-fix"          # stock SDXL VAE can NaN (black image) in fp16
+FACEID_PLUSV2_SDXL = "ip-adapter-faceid-plusv2_sdxl.bin"
+CLIP_H_ENCODER_ID = "laion/CLIP-ViT-H-14-laion2B-s32B-b79K"   # the image encoder PlusV2 was trained with
+FACE_CROP_SIZE = 224
 CLIP_MAX_TOKENS = 77
 AI_LABEL = "AI-generated age-progression estimate. Not a photograph of a real person at this age."
 
@@ -54,19 +72,26 @@ ETHNICITY_WORDS = {
     "other": None, "unknown": None,
 }
 
+# "headshot" made SD draw the face filling the frame (run 1, bug K): ask for
+# head and shoulders with the whole head in frame instead.
 PROMPT_TEMPLATE = (
-    "plain frontal headshot photo of {subject}, one person, centered, facing camera, "
-    "neutral expression, even lighting, plain grey backdrop, natural skin, sharp focus"
+    "head and shoulders portrait photo of {subject}, whole head and shoulders in frame, "
+    "one person, centered, facing camera, neutral expression, soft even lighting, "
+    "plain grey backdrop, natural skin texture"
 )
 
 # Most-observed failure modes first, in case anything ever gets cut.
 NEGATIVE_PROMPT = (
-    "picture frame, framed photo, poster, document, ID card, text, watermark, "
-    "collage, two people, multiple faces, "
-    "glamour, fashion model, airbrushed, heavy makeup, jewelry, hat, sunglasses, "
-    "profile view, looking away, dramatic lighting, busy background, "
+    "picture frame, document, text, watermark, collage, two people, "
+    "close-up, cropped head, cut off chin, cut off forehead, "
+    "glamour, heavy makeup, jewelry, hat, sunglasses, "
+    "profile view, looking away, rim light, busy background, "
     "blurry, deformed, low quality"
 )
+
+# Prepended for targets under 18: SD draws "15-year-old" as a young adult (bug M).
+MINOR_NEGATIVE = "adult, mature, stubble, beard, wrinkles, "
+ADULT_AGE = 18
 
 
 def _article(age: int) -> str:
@@ -103,13 +128,18 @@ def subject_phrase(age: float, gender: str = "unknown", ethnicity: str = "unknow
     return f"{head} {words}"
 
 
+def negative_prompt_for(age: float) -> str:
+    return (MINOR_NEGATIVE + NEGATIVE_PROMPT) if age < ADULT_AGE else NEGATIVE_PROMPT
+
+
 def build_prompt(cond: core.Conditioning, ctx: core.Context) -> tuple:
-    """(prompt, negative_prompt). Demographics come ONLY from what the user
-    stated in ctx (never from the photo-based guard), and "unknown" stays out
-    of the prompt entirely. Medical conditions aren't named: they already
-    changed cond.target_age, which is what the face should look like."""
+    """(prompt, negative_prompt). Demographics come from ctx: what the user
+    stated, or (ethnicity only) what core.resolve_ethnicity inferred from BOTH
+    parents; never from the child's photo. "unknown" stays out of the prompt.
+    Medical conditions aren't named: they already changed cond.target_age,
+    which is what the face should look like."""
     subject = subject_phrase(cond.target_age, ctx.gender, ctx.ethnicity)
-    return PROMPT_TEMPLATE.format(subject=subject), NEGATIVE_PROMPT
+    return PROMPT_TEMPLATE.format(subject=subject), negative_prompt_for(cond.target_age)
 
 
 def check_token_budget(tokenizer, *texts) -> list:
@@ -159,6 +189,8 @@ class Generated:
     nsfw_flagged: bool = False          # SD's safety checker blacked the image out
     models: dict = field(default_factory=dict)
     created_at: str = ""
+    structure_scale: Optional[float] = None   # PlusV2 only: how much child face structure (CLIP crop)
+    context: dict = field(default_factory=dict)   # gender, ethnicity (+ where it came from), conditions
 
     def metadata(self) -> dict:
         d = {k: v for k, v in asdict(self).items() if k != "image"}
@@ -200,22 +232,98 @@ def save_generated(g: Generated, out_dir: str, tag: str = "") -> str:
 # The generator (GPU)
 # ---------------------------------------------------------------------------
 
-class Generator:
-    """SD 1.5 + IP-Adapter-FaceID. One instance per runtime (loading is slow).
+def context_record(ctx: core.Context) -> dict:
+    return {"gender": ctx.gender, "ethnicity": ctx.ethnicity,
+            "ethnicity_source": getattr(ctx, "ethnicity_source", "stated"),
+            "conditions": list(ctx.conditions or ())}
 
-    The safety checker stays ON: this system makes faces of children. If it
-    flags an image, the image comes back black and nsfw_flagged=True, and it
-    counts as a failed generation rather than being bypassed."""
 
-    def __init__(self, model_id: str = SD15_MODEL_ID, device: str = "cuda",
-                 use_lora: bool = False, lora_scale: float = 1.0):
+def structure_scale_for(ip_scale: float) -> float:
+    """How much of the child's face STRUCTURE (PlusV2's CLIP crop) to keep.
+    Tied to the attention's face lock: when the child's photo is trusted less
+    (long gaps), its structure is held less too, so the face can age. Run 1's
+    lock range 0.35-0.8 maps to 0.44-1.0."""
+    return round(float(min(1.0, max(0.0, ip_scale / 0.8))), 3)
+
+
+class _FaceIDGenerator:
+    """Shared generate() for both models. Subclasses set up self.pipe and
+    implement _sample(). One instance per runtime (loading is slow).
+
+    Safety filter stays ON: this system makes faces of children. If it flags
+    an image, the image comes back black and nsfw_flagged=True, and it counts
+    as a failed generation rather than being bypassed."""
+
+    name = ""
+    default_guidance = 7.0
+    needs_face_image = False
+
+    def _setup_torch(self, device):
         import torch
-        from diffusers import DDIMScheduler, StableDiffusionPipeline
-
         self.torch = torch
         self.device = device
-        dtype = torch.float16 if device == "cuda" else torch.float32
-        self.dtype = dtype
+        self.dtype = torch.float16 if device == "cuda" else torch.float32
+
+    def tokenizers(self) -> list:
+        return [t for t in (getattr(self.pipe, "tokenizer", None),
+                            getattr(self.pipe, "tokenizer_2", None)) if t is not None]
+
+    def check_tokens(self, *texts) -> list:
+        return [check_token_budget(t, *texts) for t in self.tokenizers()]
+
+    def close(self):
+        """Free the GPU (e.g. before loading the other model)."""
+        import gc
+        self.pipe = None
+        gc.collect()
+        if self.torch.cuda.is_available():
+            self.torch.cuda.empty_cache()
+
+    def generate(self, cond: core.Conditioning, ctx: core.Context, seed: int = 0,
+                 steps: int = 30, guidance_scale: Optional[float] = None,
+                 ip_scale: Optional[float] = None, prompt: Optional[str] = None,
+                 face_image=None, structure_scale: Optional[float] = None) -> Generated:
+        """One face. `ip_scale` overrides the attention-derived face lock
+        (only for comparisons, e.g. the prior-trials fixed 0.6). `face_image`
+        (PIL, aligned crop of the CHILD from faces.FaceEncoder.aligned_face) is
+        required by SDXL PlusV2 and ignored by SD1.5."""
+        if self.needs_face_image and face_image is None:
+            raise ValueError(f"{self.name} needs face_image: an aligned crop of the child's face")
+        torch = self.torch
+        guidance_scale = self.default_guidance if guidance_scale is None else guidance_scale
+        pos, neg = build_prompt(cond, ctx)
+        pos = prompt or pos
+        self.check_tokens(pos, neg)
+        scale = float(cond.ip_adapter_scale if ip_scale is None else ip_scale)
+        s_scale = None
+        if self.needs_face_image:
+            s_scale = structure_scale_for(scale) if structure_scale is None else float(structure_scale)
+        self.pipe.set_ip_adapter_scale(scale)
+        embeds = torch.from_numpy(faceid_embeds(cond.face_embedding)).to(self.device, dtype=self.dtype)
+        gen = torch.Generator(device="cpu" if self.offload else self.device).manual_seed(int(seed))
+        image, flagged = self._sample(pos, neg, embeds, gen, steps, guidance_scale, face_image, s_scale)
+        return Generated(
+            image=image, prompt=pos, negative_prompt=neg, seed=int(seed),
+            ip_adapter_scale=scale, appearance_age=float(cond.target_age),
+            current_age=float(ctx.current_age), elapsed_years=float(ctx.elapsed_years),
+            steps=steps, guidance_scale=guidance_scale, nsfw_flagged=flagged,
+            models=dict(self.models), structure_scale=s_scale, context=context_record(ctx),
+            created_at=datetime.datetime.now().isoformat(timespec="seconds"))
+
+
+class Generator(_FaceIDGenerator):
+    """SD 1.5 + IP-Adapter-FaceID (run 1 baseline; fits a free T4)."""
+
+    name = "sd15"
+    default_guidance = 7.0
+
+    def __init__(self, model_id: str = SD15_MODEL_ID, device: str = "cuda",
+                 use_lora: bool = False, lora_scale: float = 1.0, offload: bool = False):
+        from diffusers import DDIMScheduler, StableDiffusionPipeline
+
+        self._setup_torch(device)
+        torch, dtype = self.torch, self.dtype
+        self.offload = offload
         try:   # half-size fp16 weights: ~2 GB download instead of ~4
             pipe = StableDiffusionPipeline.from_pretrained(
                 model_id, torch_dtype=dtype, variant="fp16" if dtype == torch.float16 else None)
@@ -226,46 +334,115 @@ class Generator:
         pipe.load_ip_adapter(FACEID_REPO, subfolder=None, weight_name=FACEID_WEIGHT,
                              image_encoder_folder=None)
         if use_lora:
-            # FaceID's companion LoRA usually tightens identity; Phase 3 tests with and without.
+            # Run 1: no measurable effect (diffusers seems to load it with the .bin already).
             pipe.load_lora_weights(FACEID_REPO, weight_name=FACEID_LORA)
             pipe.fuse_lora(lora_scale=lora_scale)
-        self.pipe = pipe.to(device)
-        self.models = {"base": model_id, "ip_adapter": f"{FACEID_REPO}/{FACEID_WEIGHT}",
+        if offload:
+            pipe.enable_model_cpu_offload()
+            self.pipe = pipe
+        else:
+            self.pipe = pipe.to(device)
+        self.models = {"generator": self.name, "base": model_id,
+                       "ip_adapter": f"{FACEID_REPO}/{FACEID_WEIGHT}",
                        "lora": f"{FACEID_REPO}/{FACEID_LORA}@{lora_scale}" if use_lora else None,
                        "scheduler": "DDIM"}
-        check_token_budget(self.pipe.tokenizer, NEGATIVE_PROMPT)
+        self.check_tokens(MINOR_NEGATIVE + NEGATIVE_PROMPT)
 
-    def close(self):
-        """Free the GPU (e.g. before loading the LoRA version)."""
-        import gc
-        self.pipe = None
-        gc.collect()
-        if self.torch.cuda.is_available():
-            self.torch.cuda.empty_cache()
-
-    def generate(self, cond: core.Conditioning, ctx: core.Context, seed: int = 0,
-                 steps: int = 30, guidance_scale: float = 7.0,
-                 ip_scale: Optional[float] = None, prompt: Optional[str] = None) -> Generated:
-        """One face. `ip_scale` overrides the attention-derived face lock
-        (only for comparisons, e.g. the prior-trials fixed 0.6)."""
-        torch = self.torch
-        pos, neg = build_prompt(cond, ctx)
-        pos = prompt or pos
-        check_token_budget(self.pipe.tokenizer, pos, neg)
-        scale = float(cond.ip_adapter_scale if ip_scale is None else ip_scale)
-        self.pipe.set_ip_adapter_scale(scale)
-        embeds = torch.from_numpy(faceid_embeds(cond.face_embedding)).to(self.device, dtype=self.dtype)
-        gen = torch.Generator(device=self.device).manual_seed(int(seed))
+    def _sample(self, pos, neg, embeds, gen, steps, guidance_scale, face_image, s_scale):
         out = self.pipe(prompt=pos, negative_prompt=neg, ip_adapter_image_embeds=[embeds],
                         num_inference_steps=steps, guidance_scale=guidance_scale, generator=gen)
         flagged = bool(out.nsfw_content_detected[0]) if getattr(out, "nsfw_content_detected", None) else False
-        return Generated(
-            image=out.images[0], prompt=pos, negative_prompt=neg, seed=int(seed),
-            ip_adapter_scale=scale, appearance_age=float(cond.target_age),
-            current_age=float(ctx.current_age), elapsed_years=float(ctx.elapsed_years),
-            steps=steps, guidance_scale=guidance_scale, nsfw_flagged=flagged,
-            models=dict(self.models),
-            created_at=datetime.datetime.now().isoformat(timespec="seconds"))
+        return out.images[0], flagged
+
+
+class SDXLGenerator(_FaceIDGenerator):
+    """SDXL + IP-Adapter-FaceID-PlusV2. Same ArcFace embedding and the same
+    attention-set face lock as SD1.5, plus a CLIP look at an aligned crop of
+    the child's face for structure. 1024x1024. Wants ~16 GB GPU (L4/A100);
+    on a T4 pass offload=True (slower).
+
+    SDXL ships without a safety checker, so SD1.5's checker is run on every
+    output: same rule as before, a flagged image comes back black."""
+
+    name = "sdxl"
+    default_guidance = 6.0
+    needs_face_image = True
+
+    def __init__(self, model_id: str = SDXL_MODEL_ID, device: str = "cuda",
+                 offload: bool = False, size: int = 1024):
+        from diffusers import AutoencoderKL, DDIMScheduler, StableDiffusionXLPipeline
+        from diffusers.pipelines.stable_diffusion.safety_checker import StableDiffusionSafetyChecker
+        from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
+
+        self._setup_torch(device)
+        torch, dtype = self.torch, self.dtype
+        self.offload, self.size = offload, size
+        fp16 = dtype == torch.float16
+        image_encoder = CLIPVisionModelWithProjection.from_pretrained(CLIP_H_ENCODER_ID, torch_dtype=dtype)
+        vae = AutoencoderKL.from_pretrained(SDXL_VAE_ID, torch_dtype=dtype)
+        pipe = StableDiffusionXLPipeline.from_pretrained(
+            model_id, vae=vae, image_encoder=image_encoder,
+            feature_extractor=CLIPImageProcessor(size=FACE_CROP_SIZE, crop_size=FACE_CROP_SIZE),
+            torch_dtype=dtype, variant="fp16" if fp16 else None, use_safetensors=True)
+        pipe.scheduler = DDIMScheduler.from_config(pipe.scheduler.config)
+        pipe.load_ip_adapter(FACEID_REPO, subfolder=None, weight_name=FACEID_PLUSV2_SDXL,
+                             image_encoder_folder=None)
+        if offload:
+            pipe.enable_model_cpu_offload()
+            self.pipe = pipe
+        else:
+            self.pipe = pipe.to(device)
+        # SD1.5's safety checker, run separately (SDXL has none of its own).
+        self.safety = StableDiffusionSafetyChecker.from_pretrained(
+            SD15_MODEL_ID, subfolder="safety_checker", torch_dtype=dtype).to(device)
+        self.safety_fe = CLIPImageProcessor.from_pretrained(SD15_MODEL_ID, subfolder="feature_extractor")
+        self.models = {"generator": self.name, "base": model_id, "vae": SDXL_VAE_ID,
+                       "ip_adapter": f"{FACEID_REPO}/{FACEID_PLUSV2_SDXL}",
+                       "image_encoder": CLIP_H_ENCODER_ID,
+                       "safety_checker": f"{SD15_MODEL_ID}/safety_checker",
+                       "scheduler": "DDIM", "size": size}
+        self.check_tokens(MINOR_NEGATIVE + NEGATIVE_PROMPT)
+
+    def _projection(self):
+        return self.pipe.unet.encoder_hid_proj.image_projection_layers[0]
+
+    def _sample(self, pos, neg, embeds, gen, steps, guidance_scale, face_image, s_scale):
+        torch = self.torch
+        clip_embeds = self.pipe.prepare_ip_adapter_image_embeds(
+            [[face_image.convert("RGB")]], None, torch.device(self.device), 1, True)[0]
+        proj = self._projection()
+        proj.clip_embeds = clip_embeds.to(dtype=self.dtype)
+        proj.shortcut = True              # PlusV2
+        proj.shortcut_scale = s_scale
+        out = self.pipe(prompt=pos, negative_prompt=neg, ip_adapter_image_embeds=[embeds],
+                        num_inference_steps=steps, guidance_scale=guidance_scale, generator=gen,
+                        height=self.size, width=self.size)
+        image = out.images[0]
+        flagged = self._unsafe(image)
+        if flagged:
+            from PIL import Image
+            image = Image.new("RGB", image.size)
+        return image, flagged
+
+    def _unsafe(self, image) -> bool:
+        torch = self.torch
+        clip_input = self.safety_fe([image], return_tensors="pt").pixel_values.to(self.device, dtype=self.dtype)
+        np_img = np.asarray(image.convert("RGB"), dtype=np.float32)[None] / 255.0
+        with torch.no_grad():
+            _, has_nsfw = self.safety(images=np_img, clip_input=clip_input)
+        return bool(has_nsfw[0])
+
+
+GENERATORS = {"sd15": Generator, "sdxl": SDXLGenerator}
+
+
+def make_generator(model: str = "sdxl", **kwargs) -> _FaceIDGenerator:
+    """make_generator("sdxl") or make_generator("sd15", use_lora=False)."""
+    try:
+        cls = GENERATORS[model]
+    except KeyError:
+        raise ValueError(f"unknown generator {model!r}; choose from {sorted(GENERATORS)}") from None
+    return cls(**kwargs)
 
 
 # ---------------------------------------------------------------------------
@@ -278,15 +455,19 @@ def pil_to_bgr(image) -> np.ndarray:
 
 def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
                     parent_embs: Optional[dict] = None,
-                    calibration: Optional[core.Calibration] = None) -> dict:
+                    calibration: Optional[core.Calibration] = None,
+                    guard=None) -> dict:
     """Measure one output with ArcFace (the same encoder as Phase 2):
-      face_found     is there a proper face at all?
-      sim_child      does it still look like the input child?
-      expected_sim   how similar a REAL person stays after this many years (FG-NET curve)
-      verdict        "ok" | "not aged" (way above expected) | "identity lost"
-                     (no more like the child than a parent is) | "no face"
-      sim_<parent>   resemblance to each parent given
-      est_age        the face model's age guess (shaky on kids: a sanity check)
+      face_found       is there a proper face at all?
+      sim_child        does it still look like the input child?
+      expected_sim     how similar a REAL person stays after this many years (FG-NET curve)
+      verdict          identity only: "kept" | "lost" | "no face"  (age is NOT judged here)
+      sim_<parent>     resemblance to each parent given
+      est_age          the face model's age guess
+      age_error        est_age - asked age, ONLY for adult targets: the guess
+                       is unreliable on kids (run 1: a 9-year-old read as 23)
+      est_ethnicity    the guard's guess on the output (adult targets, when it
+                       trusts itself), and ethnicity_kept vs what was asked
     """
     cal = calibration or core.DEFAULT_CALIBRATION
     r = encoder.embed(pil_to_bgr(g.image), allow_precropped_fallback=False)
@@ -294,8 +475,11 @@ def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
     out = {"face_found": r.emb is not None and not g.nsfw_flagged,
            "nsfw_flagged": g.nsfw_flagged, "elapsed_years": gap,
            "appearance_age": g.appearance_age, "ip_scale": g.ip_adapter_scale,
+           "structure_scale": g.structure_scale,
            "expected_sim": round(cal.expected_self_similarity(gap), 3),
-           "sim_child": None, "est_age": r.age, "est_gender": r.gender}
+           "sim_child": None, "est_age": r.age, "est_gender": r.gender, "age_error": None,
+           "asked_ethnicity": (g.context or {}).get("ethnicity", "unknown"),
+           "est_ethnicity": None, "ethnicity_kept": None}
     if not out["face_found"]:
         out["verdict"] = "no face"
         return out
@@ -304,27 +488,28 @@ def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
     for slot, e in (parent_embs or {}).items():
         if e is not None:
             out[f"sim_{slot}"] = round(float(r.emb @ np.asarray(e, dtype=np.float32)), 3)
+    if r.age is not None and g.appearance_age >= ADULT_AGE:
+        out["age_error"] = round(float(r.age) - float(g.appearance_age), 1)
+    if guard is not None:
+        import faces
+        est = faces.predict_demographics(r, guard, age=g.appearance_age)["ethnicity"]
+        out["est_ethnicity"] = est
+        asked = out["asked_ethnicity"]
+        if est != "unknown" and asked not in ("unknown", "other", None):
+            out["ethnicity_kept"] = est == asked
     out["verdict"] = identity_verdict(out["sim_child"], gap, cal)
     return out
 
 
-NOT_AGED_MARGIN = 0.15
-
-
-def identity_verdict(sim_child: Optional[float], gap: float,
+def identity_verdict(sim_child: Optional[float], gap: float = 0.0,
                      calibration: Optional[core.Calibration] = None) -> str:
-    """Heuristic, built on the Phase 2 measurements:
-      - below kin_mean: the output is no more like the child than a parent is
-        -> identity lost
-      - more than NOT_AGED_MARGIN above what a real person keeps after `gap`
-        years -> it barely changed -> not aged
-    ArcFace is age-blind, so "ok" here means identity is plausible, not that
-    the age is right: check est_age (and your eyes) for that."""
+    """Identity only. "lost" = the output is no more like the child than a
+    parent is (below the Phase 2 kin mean); otherwise "kept".
+    Run 1 also had a "not aged" verdict (way above the real-ageing curve). It
+    fired on faces that HAD aged but kept strong identity (bug L), so it's
+    gone: ArcFace is age-blind, age is checked with est_age and by eye.
+    `gap` is kept for the call signature; expected_sim is reported alongside."""
     cal = calibration or core.DEFAULT_CALIBRATION
     if sim_child is None:
         return "no child photo"
-    if sim_child < cal.kin_mean:
-        return "identity lost"
-    if sim_child > cal.expected_self_similarity(gap) + NOT_AGED_MARGIN:
-        return "not aged"
-    return "ok"
+    return "lost" if sim_child < cal.kin_mean else "kept"

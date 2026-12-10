@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Run 1 done: 4/5 checks pass; 20-year gaps and young ages need work |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Run 1 done (4/5 checks). Fixes + SDXL built; **pilot on Colab pending** |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -640,6 +640,62 @@ and what they mean are in `understanding_the_results.md` (Phase 3); files in
 - an identity-only verdict
 - no LoRA comparison
 
+### Round 2: fixes, and a bigger model
+
+**Why switch models at all?** Every big problem in run 1 is a known SD1.5
+weakness:
+- it whitewashes faces when no ethnicity is given
+- it draws "headshots" too tight
+- it draws teens too old
+
+The fixes below work around those weaknesses, but a stronger generator has
+fewer of them to begin with. We now have paid Colab compute (100 units), so
+we can afford one.
+
+**The choice: SDXL + IP-Adapter-FaceID-PlusV2.**
+- **It's the smallest change.**
+  - It takes the same 512-number ArcFace fingerprint and has the same
+    "face lock" knob, so the patent's attention plugs in unchanged.
+  - Everything from Phases 1–2 carries over: calibration, attention, guard.
+- **It's a better generator:** SDXL draws at 1024px, follows prompts
+  better, and is more realistic.
+- **PlusV2 also looks at the face itself.** It uses an aligned crop of the
+  child's face (through a CLIP image model) for face *structure*. We tie how
+  much structure it keeps to the same attention: trust the old photo less,
+  keep less of its structure.
+- **We ruled out the alternatives:**
+  - InstantID keeps the child's face *shape* (it fights ageing).
+  - FLUX + PuLID is overkill for an MVP.
+  - Arc2Face can't take instructions about age or ethnicity.
+
+**Why this is good for the patent story:** the attention is the invention,
+not the image model. The same attention working on two different generators
+shows exactly that. SD1.5 stays in the code as the baseline
+(`make_generator("sd15")`).
+
+**What else changed (all from run 1's findings, `bug_debug.md` K–N):**
+- **Ethnicity:** stated first, else both parents' confident guesses if they
+  agree, else nothing. Never the child's photo.
+- **Framing:** head and shoulders instead of "headshot".
+- **Ages:**
+  - test children's current ages are set by eye
+  - no adult features for under-18 targets
+  - no age error reported for kids
+- **Verdict:** identity only (`kept` / `lost`).
+- **Safety:** SDXL has no safety filter of its own, so SD1.5's filter now
+  checks SDXL's outputs. Same rule: a flagged image comes back black and
+  counts as a failure.
+- **Dropped:** the LoRA comparison.
+
+**The pilot (`mvp/phase3_pilot_sdxl.ipynb`):**
+- 4 families we've already looked at, including the two that drifted
+- 4 gaps, with SD1.5 and SDXL side by side: 32 faces
+- about 15 minutes on an L4, most of it downloading the models the first
+  time
+
+If SDXL clearly wins (on the numbers and on the contact sheets), it becomes
+the default for the rest of the MVP.
+
 ---
 
 ## Git & repo state
@@ -657,8 +713,10 @@ and what they mean are in `understanding_the_results.md` (Phase 3); files in
 
 ## What's next
 
-- **Phase 3:** read the contact sheets, then fix the 20-year no-face
-  problem, the verdict rule and (if the eyes agree) the too-old young faces.
-  Run 2.
+- **Phase 3:** run the SD1.5 vs SDXL pilot on an L4, read its contact
+  sheets, pick the generator, then do a full run 2 (10 families, with and
+  without parents, fixed 0.6) on the winner.
+- **Phase 5 (started in parallel):** the uni demo app, being built in its
+  own session against a fake backend, so it doesn't wait on Phase 3.
 - **Phase 4–7:** the four-output loop, a Gradio app, a sanity eval on FG-NET,
   and guardrails.

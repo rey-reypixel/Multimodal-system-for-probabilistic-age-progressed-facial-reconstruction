@@ -145,7 +145,7 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 - **Lesson:** a comparison that comes out identical is a finding about the
   setup, not about the method.
 
-#### K. No face at 20-year gaps ✅ cause found
+#### K. No face at 20-year gaps ✅ cause found, fix in code
 - **What:** at the 20-year gap, 4 of 10 outputs with our face lock had no
   detectable face. So did 4 of 10 with fixed 0.6, and 1 of 10 without
   parents. Every other gap: 100%.
@@ -166,7 +166,7 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
   in frame, and add "close-up, cropped, cut-off chin/forehead" to the
   negative prompt.
 
-#### L. The "not aged" verdict misfired ⚠️ fix planned
+#### L. The "not aged" verdict misfired ✅ fixed in code
 - **What:** many outputs were called "not aged". The rule calls it that
   when a face keeps much more identity than a real person does after that
   many years.
@@ -176,7 +176,7 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 - **Fix planned:** the verdict judges identity only (`kept` / `lost`), and
   age gets its own column from the age guess, once we trust it (see M).
 
-#### M. "Too old" ages: mostly the age guess, once real ⚠️ corrected
+#### M. "Too old" ages: mostly the age guess, once real ✅ fix in code
 - **What:** for young targets, the face model guessed 5–7 years older than
   asked (8.5 asked → 14.8 guessed).
 - **Contact sheets, matched to families by their scores:**
@@ -186,7 +186,7 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
   | FMSD-146-S | 3 | 5 | a 3–4-year-old ✅ | 4 |
   | FMD-106-D | **13** (the photo shows a toddler) | 15 | a 5–6-year-old | 22 |
   | FMSD-101-D | 7 | 9 | an 8–9-year-old girl ✅ | 23 |
-  | FMS-216-S | 14 | 16 | a man of about 20 ❌ | 23 |
+  | FMS-216-S | 14 | 16 | older than 16: late teens to early 20s, judged by eye ❌ | 23 |
 
 - **What that means:**
   - **The generator mostly draws kids the right age.** Only FMS-216-S (a
@@ -205,7 +205,7 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
     negative prompt, for cases like FMS-216-S.
   - Stop reporting `age_error` for targets under 18.
 
-#### N. Faces drift to looking white at long gaps 🔴 new, biggest issue
+#### N. Faces drift to looking white at long gaps ✅ fix in code, to confirm on Colab
 - **What:** two East Asian children turned into white adult men in the
   contact sheets.
   - One drifted at the 20-year gap.
@@ -226,6 +226,24 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
   - Mark it in the metadata as "inferred from parents", not stated.
   - Never use a prediction from the child: Phase 2 showed it's unreliable
     under 18.
+
+#### What changed in code for run 2 (pilot notebook: `mvp/phase3_pilot_sdxl.ipynb`)
+- **K, framing:** the prompt asks for a "head and shoulders portrait ... whole
+  head and shoulders in frame". The negative prompt has close-up, cropped
+  head, cut-off chin and forehead, plus rim light (the red ears).
+- **L, verdict:** identity only, `kept` / `lost` / `no face`.
+- **M, ages:**
+  - Current ages for the test children are set by eye in the notebook.
+  - Targets under 18 get "adult, mature, stubble, beard, wrinkles" in the
+    negative prompt.
+  - `age_error` is only reported for adult targets.
+- **N, ethnicity:**
+  - `core.resolve_ethnicity` is the new fallback: stated first, else both
+    parents' confident guesses if they agree, else nothing.
+  - Scoring now also checks the output: the guard's guess on adult outputs
+    vs what was asked (`ethnicity_kept`).
+- Every prompt combination, checked with the real CLIP tokenizer, fits in
+  77 tokens (longest negative: 73).
 
 #### Also seen (no fix needed)
 - **The variants look almost the same at a given gap:** same seed, same
