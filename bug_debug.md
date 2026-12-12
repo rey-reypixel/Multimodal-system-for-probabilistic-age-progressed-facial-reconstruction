@@ -298,6 +298,39 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 - **Recovery:** SD1.5's scores were already checkpointed. Setting
   `RESUME_RUN_ID` to this run's id skips SD1.5 and goes straight to SDXL.
 
+### Phase 3 pilot findings (SD1.5 vs SDXL, run `20261212-070151`)
+
+#### R. The ethnicity check cries wolf on SDXL faces ⚠️ open
+- **What:** the "ethnicity kept" check flagged 2 of SDXL's 20-year faces
+  as "black". Both are clearly East Asian men. It also only gave a
+  confident answer on 4 of 32 faces.
+- **Why:** the guard is a logistic regression on ArcFace embeddings,
+  trained on UTKFace's 200×200 crops. SDXL's 1024px studio portraits, with
+  even, bright lighting, are a different kind of picture from what it
+  learned.
+- **What it means:** as a metric, `ethnicity_kept` is unreliable on SDXL
+  outputs. For now, ethnicity is judged by eye on the contact sheets.
+- **Options:** recalibrate the guard on generated faces, use a dedicated
+  ethnicity model for checking outputs, or drop the automatic check and
+  keep the visual one.
+
+#### S. Young children don't age until the adult column ⚠️ open (next fix)
+- **What:** on SDXL, FMSD-146-S asked for ages 4, 10 and 16, and all three
+  look about 3–5. Then age 22 jumps to an adult man. FMD-106-D at 11 still
+  looks about 5. SD1.5 does the same, but less.
+- **Likely causes:**
+  1. **Structure:** PlusV2 keeps the toddler's face structure at 0.8–0.9
+     for gaps up to 8 years (tied to the face lock), and a toddler's face
+     structure *is* "toddler".
+  2. **The new under-18 negatives** ("adult, mature, ...") push younger
+     on top of that.
+- **Fix ideas:**
+  - Let structure drop faster when the *change* in age is large relative
+    to the current age. Going from 2 to 10 is a much bigger change than
+    going from 20 to 28.
+  - Keep the minor negatives only for teen targets.
+  - Test on these same 4 families.
+
 #### Also seen (no fix needed)
 - **The variants look almost the same at a given gap:** same seed, same
   prompt. The face-lock difference shows up in the scores more than to the

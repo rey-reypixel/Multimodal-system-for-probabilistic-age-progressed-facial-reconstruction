@@ -536,9 +536,51 @@ Drive):
 So no minimum trust for the child's photo is needed yet. The no-face
 problem comes first.
 
-#### Phase 3 pilot: SD1.5 vs SDXL (how to read it)
+#### Phase 3 pilot: the results (12 Dec 2026, T4)
 
-*Built, not run yet. Notebook: `mvp/phase3_pilot_sdxl.ipynb`.*
+*Run `20261212-070151`. Files: `mvp/results/phase 3/pilot_*`.*
+
+**Speed:** SD1.5 took 5.3 s per face; SDXL took 34.5 s per face, on the
+T4's GPU with no offload.
+
+| Gap | SD1.5 similarity to child | SDXL similarity to child | Real-person level | Face found (both) |
+|---|---|---|---|---|
+| 2 | 0.65 | 0.56 | 0.60 | 100% |
+| 8 | 0.60 | 0.55 | 0.48 | 100% |
+| 14 | 0.53 | 0.47 | 0.33 | 100% |
+| 20 | 0.36 | 0.36 | 0.18 | 100% |
+
+**What the contact sheets show (looked at by eye):**
+- **Framing is fixed.** 32 of 32 faces were found, including every
+  20-year face. SDXL draws natural head-and-shoulders portraits; SD1.5 is
+  still close up, but no longer cropped.
+- **Ethnicity drift is fixed.** Every face from both models stays East
+  Asian, including the two boys who turned white in run 1. Stating the
+  ethnicity was what did it.
+- **SDXL looks far more like a real photo:** plain clothes, natural skin,
+  even studio light. SD1.5 adds odd extras (pink-dyed hair, hoods, glowing
+  ears).
+- **Ages:**
+  - FMSD-101-D (10 → 30) and FMS-216-S on SDXL age believably step by step.
+    FMS-216-S at 32 looks closer to 40.
+  - **Problem:** with SDXL, toddlers stay toddlers until the adult column.
+    FMSD-146-S asked for ages 4, 10 and 16, and all three look about 3–5.
+    FMD-106-D at 11 still looks about 5. SD1.5 has the same problem, milder.
+- **Identity:**
+  - Every face kept the child's identity on both models.
+  - SDXL is a bit looser at short gaps (0.56 vs 0.65) and the same at 20
+    years.
+  - Both stay above the real-person curve.
+
+**One check FAILED, falsely:** "ethnicity kept, SDXL 33%". The two "drift"
+flags (guessed "black") are on faces that are plainly East Asian. Our
+ethnicity guesser was trained on small, low-res UTKFace photos and
+misreads SDXL's 1024px studio portraits. It also only spoke up on 4 of 32
+faces. So that number can't be trusted for SDXL (`bug_debug.md` R).
+
+**Verdict: SDXL wins** on realism and framing, with identity as good where
+it matters. It becomes the default. **Next fix:** young children not
+ageing until adulthood (`bug_debug.md` S).
 
 **The setup:**
 - The same 4 families on both models, with the same fixes and the same seed.

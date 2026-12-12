@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Run 1 done (4/5 checks). Fixes + SDXL built; **pilot on Colab pending** |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Next: young kids ageing too slowly |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -695,6 +695,20 @@ shows exactly that. SD1.5 stays in the code as the baseline
 
 If SDXL clearly wins (on the numbers and on the contact sheets), it becomes
 the default for the rest of the MVP.
+
+**Pilot result (12 Dec, on a T4 after L4s were unavailable):**
+- **SDXL won.** It draws realistic, properly framed portraits; 32 of 32
+  faces were found.
+- **Ethnicity drift is gone** on both models, once the ethnicity was
+  stated.
+- **Identity was kept** in every face.
+- **Speed:** SDXL takes 34.5 s per face on a T4 (SD1.5: 5.3 s).
+- **Two new issues:**
+  - Toddlers don't visibly age until adulthood (bug S).
+  - Our automatic ethnicity check misreads SDXL faces (bug R).
+- **Getting it running on a T4** took three fixes, now documented in
+  `resource_constrained_ml_engineering.md`: a RAM crash, no L4 available,
+  and a diffusers API change.
 
 ---
 

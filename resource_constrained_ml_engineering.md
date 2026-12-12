@@ -91,7 +91,12 @@ result.
   - smaller GPUs: offload
 
   The notebook prints which plan it picked before anything heavy loads.
-  *Status: implemented; first full T4 run in progress.*
+- **Verified on a T4:** all 16 SDXL faces generated at 34.5 s each, with no
+  crash. A follow-up API change in a newer diffusers release
+  (`pipe.enable_vae_tiling` removed) was handled by switching to the VAE's
+  own `enable_tiling()`, with a fallback. The SD1.5 results already
+  checkpointed were reused through `RESUME_RUN_ID`, so no work was
+  repeated.
 
 ### 2. Making expensive runs survivable
 
@@ -202,7 +207,7 @@ result.
 
 Pick and trim. All of these are backed by the logs above.
 
-- **GPU memory:** fit an SDXL + IP-Adapter-FaceID-PlusV2 diffusion
+- **GPU memory:** fit (and ran, at 34.5 s/image) an SDXL + IP-Adapter-FaceID-PlusV2 diffusion
   pipeline (with a CLIP-H image encoder and a safety checker) onto a 15 GB
   T4, after CPU offload exhausted 13 GB of system RAM. Used fp16 weights,
   tiled VAE decoding and hardware-aware loading, so work continued when
@@ -235,7 +240,7 @@ Pick and trim. All of these are backed by the logs above.
 |---|---|
 | Detection ladder, cache migration fix, GPU-free tests, cloud fixes | ✅ verified on real runs |
 | SD1.5 generation and scoring | ✅ verified (Phase 3 run 1) |
-| SDXL on a T4 without offload | 🟡 implemented, first run in progress |
-| Checkpoint/resume | 🟡 implemented, not yet needed in a real crash |
+| SDXL on a T4 without offload | ✅ verified: 16 faces at 34.5 s each, no crash |
+| Checkpoint/resume | ✅ used for real: SD1.5 results reused after the diffusers API error |
 
 Update this file as the SDXL pilot finishes.
