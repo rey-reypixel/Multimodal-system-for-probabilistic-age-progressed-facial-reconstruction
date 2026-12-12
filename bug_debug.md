@@ -245,6 +245,24 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 - Every prompt combination, checked with the real CLIP tokenizer, fits in
   77 tokens (longest negative: 73).
 
+#### O. Pilot crashed: "used all available RAM" ✅ fixed in the notebook
+- **What:** SD1.5 finished. SDXL took 12 minutes to load and drew its first
+  face (at about 1 step a second). Then the Colab session died: "Your
+  session crashed after using all available RAM". Re-running later cells
+  just gave `NameError: res`, because everything in memory was gone.
+- **Why:** it's system RAM, not GPU memory. SDXL plus the CLIP image
+  encoder plus the safety checker need about 25 GB of RAM while loading and
+  decoding.
+  - A standard T4 runtime has about 13 GB, and offloading to the CPU makes
+    RAM use worse.
+  - The slow speed (1 step/s) also points to a T4 with offload.
+  - An L4 runtime comes with about 53 GB.
+- **Fix:**
+  - The notebook now checks RAM up front and stops with "pick L4" instead
+    of burning 15 minutes.
+  - Each model's scores are saved to Drive the moment it finishes. After a
+    crash, set `RESUME_RUN_ID` and Run all, and finished models are skipped.
+
 #### Also seen (no fix needed)
 - **The variants look almost the same at a given gap:** same seed, same
   prompt. The face-lock difference shows up in the scores more than to the
