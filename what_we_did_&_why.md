@@ -705,6 +705,9 @@ the default for the rest of the MVP.
 - From here on we **push straight to `main`**, and both notebooks clone
   `main` by default (`BRANCH = "main"` in their first cell).
 - Rule: **commit locally freely, push only when asked.**
+- `resource_constrained_ml_engineering.md` collects the compute and
+  infrastructure problems (and their workarounds) in a CV-ready form. Update
+  it when something new breaks and gets fixed.
 - The README still links to files that now live in `prior trials/`, so those
   links are broken. We left the README alone on purpose; it needs a rewrite
   once the MVP is further along anyway.
