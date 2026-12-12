@@ -358,8 +358,10 @@ class Generator(_FaceIDGenerator):
 class SDXLGenerator(_FaceIDGenerator):
     """SDXL + IP-Adapter-FaceID-PlusV2. Same ArcFace embedding and the same
     attention-set face lock as SD1.5, plus a CLIP look at an aligned crop of
-    the child's face for structure. 1024x1024. Wants ~16 GB GPU (L4/A100);
-    on a T4 pass offload=True (slower).
+    the child's face for structure. 1024x1024. Fits a 15 GB T4 with
+    vae_tiling=True (everything stays on the GPU, so it needs little system
+    RAM). offload=True is only for GPUs smaller than that: it parks the
+    models in system RAM, which crashed a 13 GB T4 runtime (bug O).
 
     SDXL ships without a safety checker, so SD1.5's checker is run on every
     output: same rule as before, a flagged image comes back black."""
@@ -369,7 +371,7 @@ class SDXLGenerator(_FaceIDGenerator):
     needs_face_image = True
 
     def __init__(self, model_id: str = SDXL_MODEL_ID, device: str = "cuda",
-                 offload: bool = False, size: int = 1024):
+                 offload: bool = False, size: int = 1024, vae_tiling: bool = False):
         from diffusers import AutoencoderKL, DDIMScheduler, StableDiffusionXLPipeline
         from diffusers.pipelines.stable_diffusion.safety_checker import StableDiffusionSafetyChecker
         from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
@@ -383,10 +385,13 @@ class SDXLGenerator(_FaceIDGenerator):
         pipe = StableDiffusionXLPipeline.from_pretrained(
             model_id, vae=vae, image_encoder=image_encoder,
             feature_extractor=CLIPImageProcessor(size=FACE_CROP_SIZE, crop_size=FACE_CROP_SIZE),
-            torch_dtype=dtype, variant="fp16" if fp16 else None, use_safetensors=True)
+            torch_dtype=dtype, variant="fp16" if fp16 else None, use_safetensors=True,
+            low_cpu_mem_usage=True)
         pipe.scheduler = DDIMScheduler.from_config(pipe.scheduler.config)
         pipe.load_ip_adapter(FACEID_REPO, subfolder=None, weight_name=FACEID_PLUSV2_SDXL,
                              image_encoder_folder=None)
+        if vae_tiling:      # decode 1024px in tiles: avoids a memory spike at the end on a 15 GB GPU
+            pipe.enable_vae_tiling()
         if offload:
             pipe.enable_model_cpu_offload()
             self.pipe = pipe
@@ -400,7 +405,7 @@ class SDXLGenerator(_FaceIDGenerator):
                        "ip_adapter": f"{FACEID_REPO}/{FACEID_PLUSV2_SDXL}",
                        "image_encoder": CLIP_H_ENCODER_ID,
                        "safety_checker": f"{SD15_MODEL_ID}/safety_checker",
-                       "scheduler": "DDIM", "size": size}
+                       "scheduler": "DDIM", "size": size, "vae_tiling": vae_tiling, "offload": offload}
         self.check_tokens(MINOR_NEGATIVE + NEGATIVE_PROMPT)
 
     def _projection(self):

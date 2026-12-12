@@ -257,9 +257,16 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
     RAM use worse.
   - The slow speed (1 step/s) also points to a T4 with offload.
   - An L4 runtime comes with about 53 GB.
-- **Fix:**
-  - The notebook now checks RAM up front and stops with "pick L4" instead
-    of burning 15 minutes.
+- **Fix, take 2 (no L4 available, Colab said "selected GPU not available"):**
+  - The real culprit was CPU offload. It parks SDXL in system RAM.
+  - SDXL in fp16 (~9 GB, including the image encoder and safety checker)
+    fits the T4's own 15 GB of GPU memory, with tiled VAE decoding for the
+    1024px image.
+  - So on a T4 everything now stays on the GPU, and offload is only for
+    GPUs smaller than a T4.
+- **Fix, take 1:**
+  - The notebook checks the GPU and RAM up front and stops if the machine
+    is too small, instead of burning 15 minutes.
   - Each model's scores are saved to Drive the moment it finishes. After a
     crash, set `RESUME_RUN_ID` and Run all, and finished models are skipped.
 
