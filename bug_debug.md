@@ -263,6 +263,22 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
   - Each model's scores are saved to Drive the moment it finishes. After a
     crash, set `RESUME_RUN_ID` and Run all, and finished models are skipped.
 
+#### P. The parents' ethnicity fallback only covered 1 of 4 families ⚠️ open
+- **What:** on the pilot's families, both parents got a confident guess
+  (East Asian) only for FMD-106-D. For the other three, the guard said
+  "unknown" for both parents, so the prompt would again say nothing. Those
+  three include both run 1 drift cases (FMSD-146-S, FMS-216-S).
+- **Why:** the guard only speaks at ≥ 0.8 confidence, which covered about
+  half of UTKFace faces in Phase 2. It also needs both parents. On small,
+  low-res TSKinFace photos, that's rarely met.
+- **For the pilot:** the ethnicity is set by eye in the notebook, as a family
+  would state it in the app, so the pilot compares models and not the
+  fallback. The table still shows what the fallback alone would have given.
+- **For the app:** the form should ask for ethnicity clearly. The fallback
+  is a safety net, not the main path.
+- **Open question:** should one confident parent be enough when the other
+  is "unknown" (as opposed to disagreeing)?
+
 #### Also seen (no fix needed)
 - **The variants look almost the same at a given gap:** same seed, same
   prompt. The face-lock difference shows up in the scores more than to the
