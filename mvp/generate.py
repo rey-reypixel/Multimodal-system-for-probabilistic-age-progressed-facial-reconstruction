@@ -355,6 +355,19 @@ class Generator(_FaceIDGenerator):
         return out.images[0], flagged
 
 
+def enable_vae_tiling(pipe) -> None:
+    """Tiled VAE decoding across diffusers versions: newer releases dropped
+    pipe.enable_vae_tiling() (bug Q); the VAE's own enable_tiling() is the
+    stable API."""
+    vae = getattr(pipe, "vae", None)
+    if vae is not None and hasattr(vae, "enable_tiling"):
+        vae.enable_tiling()
+    elif hasattr(type(pipe), "enable_vae_tiling"):
+        pipe.enable_vae_tiling()
+    else:
+        raise RuntimeError("this diffusers version has no VAE tiling API")
+
+
 class SDXLGenerator(_FaceIDGenerator):
     """SDXL + IP-Adapter-FaceID-PlusV2. Same ArcFace embedding and the same
     attention-set face lock as SD1.5, plus a CLIP look at an aligned crop of
@@ -391,7 +404,7 @@ class SDXLGenerator(_FaceIDGenerator):
         pipe.load_ip_adapter(FACEID_REPO, subfolder=None, weight_name=FACEID_PLUSV2_SDXL,
                              image_encoder_folder=None)
         if vae_tiling:      # decode 1024px in tiles: avoids a memory spike at the end on a 15 GB GPU
-            pipe.enable_vae_tiling()
+            enable_vae_tiling(pipe)
         if offload:
             pipe.enable_model_cpu_offload()
             self.pipe = pipe

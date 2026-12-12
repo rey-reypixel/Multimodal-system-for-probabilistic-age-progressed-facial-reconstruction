@@ -286,6 +286,18 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 - **Open question:** should one confident parent be enough when the other
   is "unknown" (as opposed to disagreeing)?
 
+#### Q. SDXL loaded fine on the T4, then: `no attribute 'enable_vae_tiling'` ✅
+- **Good news first:** the T4 fix worked as far as it got.
+  - SD1.5 finished: 16 faces at 5.3 s each.
+  - SDXL, the CLIP-H encoder, the fp16 VAE and PlusV2 (about 11 GB of
+    downloads) all loaded without a RAM crash.
+- **What broke:** Colab's diffusers is a newer release that removed
+  `pipe.enable_vae_tiling()`.
+- **Fix:** call the VAE's own `enable_tiling()`, which is the stable API,
+  with the old call as a fallback. There's a test for both.
+- **Recovery:** SD1.5's scores were already checkpointed. Setting
+  `RESUME_RUN_ID` to this run's id skips SD1.5 and goes straight to SDXL.
+
 #### Also seen (no fix needed)
 - **The variants look almost the same at a given gap:** same seed, same
   prompt. The face-lock difference shows up in the scores more than to the

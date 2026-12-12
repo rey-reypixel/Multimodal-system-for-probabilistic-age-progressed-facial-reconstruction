@@ -283,3 +283,28 @@ def test_score_checks_ethnicity_kept():
     unsure = gen.score_generated(FakeEncoder(out_emb), generated(age=26.0, ethnicity="east asian"),
                                  child, guard=faces.DemographicGuard(FakeClf(0.6), 0.8, 18))
     assert unsure["ethnicity_kept"] is None
+
+
+def test_vae_tiling_uses_the_vae_api():
+    calls = []
+
+    class VAE:
+        def enable_tiling(self):
+            calls.append("vae")
+
+    class NewPipe:                     # newer diffusers: no pipe.enable_vae_tiling
+        vae = VAE()
+
+    gen.enable_vae_tiling(NewPipe())
+    assert calls == ["vae"]
+
+    class OldPipe:
+        vae = None
+
+        def enable_vae_tiling(self):
+            calls.append("pipe")
+
+    gen.enable_vae_tiling(OldPipe())
+    assert calls == ["vae", "pipe"]
+    with pytest.raises(RuntimeError):
+        gen.enable_vae_tiling(type("P", (), {"vae": None})())
