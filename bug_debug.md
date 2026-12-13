@@ -337,6 +337,12 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
     judging by eye, now with numbers behind it.
   - `score_generated(..., eth_checker=, clip=)` uses the chosen checker;
     without one it falls back to the old guard. Tests: 133 pass.
+  - **First run crashed:** `'BaseModelOutputWithPooling' object has no
+    attribute 'float'`. Colab's newer `transformers` returns an output
+    object from CLIP's `get_image_features`, not a tensor. Fixed by
+    spelling it out (vision tower → pooled output → projection), which
+    works on both versions. There's a test with a fake model, and the
+    notebook's version check now covers it.
   - **Run:** `mvp/phase3_ethcheck.ipynb` (about 40 min on a T4). It also
     saves a sheet of the text-only portraits with each checker's guess, to
     check by eye that SDXL drew what was asked.

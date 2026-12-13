@@ -180,6 +180,7 @@ result.
 | Colab Enterprise kept failing to import the notebook | Project-level setup, not the code | Time-boxed and dropped; stayed on Colab + Drive, with the Cloud Storage mode kept for later |
 | Scary numpy "overflow in matmul" warnings locally | Reproduced with plain random matrices: a known macOS Accelerate quirk, with correct results | No code change; documented and filtered in local runs |
 | A re-test failed at the end with `KeyError: 'faceid_scale'` after 16 faces (~10 GPU-minutes) | The notebook was the new version, but it clones its code from GitHub, and the matching code change wasn't pushed yet. The faces were made with old code, so the run was worthless. | A version guard right after the tests: the notebook checks the cloned code has the function it needs and stops before any GPU work, with the fix in the message. Rule since: push the notebook and the code together. |
+| CLIP embedding crashed: `'BaseModelOutputWithPooling' object has no attribute 'float'` | Colab's newer `transformers` changed `get_image_features` to return an output object instead of a tensor (same kind of drift as diffusers dropping `enable_vae_tiling`) | Called the model's stable building blocks directly (tower → pooled output → projection), so the code works on old and new versions; added a fake-model test |
 
 ### 7. Spending compute only where it teaches something
 

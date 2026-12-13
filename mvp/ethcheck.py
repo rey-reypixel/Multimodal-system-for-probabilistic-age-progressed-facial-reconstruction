@@ -187,13 +187,25 @@ class ClipEmbedder:
             chunk = [im.convert("RGB") for im in chunk]
             x = self.proc(images=chunk, return_tensors="pt")["pixel_values"].to(self.device, self.dtype)
             with self.torch.no_grad():
-                out.append(self.model.get_image_features(pixel_values=x).float().cpu().numpy())
+                out.append(self._image_features(x).float().cpu().numpy())
         return l2n(np.concatenate(out)) if out else np.zeros((0, 768), np.float32)
+
+    # Spelled out instead of get_image_features / get_text_features: newer
+    # transformers return an output object from those, older ones a tensor.
+    # Tower -> pooled output -> projection is what both compute.
+    def _image_features(self, pixel_values):
+        m = self.model
+        return m.visual_projection(m.vision_model(pixel_values=pixel_values).pooler_output)
+
+    def _text_features(self, input_ids, attention_mask=None):
+        m = self.model
+        return m.text_projection(m.text_model(input_ids=input_ids,
+                                              attention_mask=attention_mask).pooler_output)
 
     def texts(self, texts: Sequence[str]) -> np.ndarray:
         x = self.proc(text=list(texts), return_tensors="pt", padding=True).to(self.device)
         with self.torch.no_grad():
-            return l2n(self.model.get_text_features(**x).float().cpu().numpy())
+            return l2n(self._text_features(x["input_ids"], x.get("attention_mask")).float().cpu().numpy())
 
     def text_embeddings(self, classes: Sequence[str] = CLASSES) -> dict:
         return {c: self.texts(t) for c, t in class_prompts(classes).items()}

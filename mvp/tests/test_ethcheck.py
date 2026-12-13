@@ -114,3 +114,72 @@ def test_score_uses_output_checker_instead_of_guard():
     assert kid["ethnicity_kept"] is None and clip.calls == 1                       # adults only
     with pytest.raises(ValueError, match="clip"):
         gen.score_generated(enc, generated(age=26.0), child, eth_checker=zs_checker())
+
+
+# --- ClipEmbedder plumbing, with fakes (no torch / transformers here) ---------
+
+class _T:
+    """Just enough of a torch tensor."""
+    def __init__(self, a):
+        self.a = np.asarray(a, dtype=np.float32)
+
+    def to(self, *a, **k):
+        return self
+
+    def float(self):
+        return self
+
+    def cpu(self):
+        return self
+
+    def numpy(self):
+        return self.a
+
+
+class _Out:
+    def __init__(self, a):
+        self.pooler_output = _T(a)          # newer transformers: an output object, not a tensor
+
+
+class _FakeClipModel:
+    def vision_model(self, pixel_values):
+        return _Out(pixel_values.a.reshape(len(pixel_values.a), -1)[:, :3])
+
+    def text_model(self, input_ids, attention_mask=None):
+        return _Out(input_ids.a[:, :3])
+
+    def visual_projection(self, t):
+        return _T(t.a * 2)
+
+    def text_projection(self, t):
+        return _T(t.a * 3)
+
+
+class _FakeProc:
+    def __call__(self, images=None, text=None, **k):
+        if images is not None:
+            return {"pixel_values": _T([np.asarray(im, dtype=np.float32).mean(axis=(0, 1)) for im in images])}
+        enc = {"input_ids": _T([[len(t), 1.0, 2.0] for t in text]), "attention_mask": None}
+
+        class D(dict):
+            def to(self, *a, **k):
+                return self
+        return D(enc)
+
+
+def test_clip_embedder_handles_output_objects():
+    import contextlib
+    from PIL import Image
+
+    e = ec.ClipEmbedder.__new__(ec.ClipEmbedder)
+    e.model, e.proc, e.device, e.dtype = _FakeClipModel(), _FakeProc(), "cpu", None
+
+    class _Torch:
+        no_grad = staticmethod(contextlib.nullcontext)
+    e.torch = _Torch()
+    ims = [Image.new("RGB", (8, 8), (255, 0, 0)), Image.new("RGB", (8, 8), (0, 255, 0))]
+    X = e.images(ims, batch=1)
+    assert X.shape == (2, 3) and np.allclose(np.linalg.norm(X, axis=1), 1)
+    assert X[0].argmax() == 0 and X[1].argmax() == 1
+    T = e.texts(["a", "bb"])
+    assert T.shape == (2, 3) and np.allclose(np.linalg.norm(T, axis=1), 1)
