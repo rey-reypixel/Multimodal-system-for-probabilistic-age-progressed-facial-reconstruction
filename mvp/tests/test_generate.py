@@ -140,6 +140,32 @@ def test_structure_drops_with_growth_bug_s():
     assert gen.structure_scale_for(ip, 2, 4) > gen.structure_scale_for(ip, 2, 10) > gen.structure_scale_for(ip, 2, 16)
 
 
+def test_faceid_growth_prior_bug_s_part2():
+    lock = 0.634                                     # FMSD-146-S, 2 -> 10 in the re-test
+    eased = gen.faceid_scale_for(lock, 2, 10)
+    assert 0.40 < eased < 0.45
+    assert gen.faceid_scale_for(0.74, 12, 14) > 0.95 * 0.74 - 0.01     # little growth: barely touched
+    assert gen.faceid_scale_for(0.5, 2, 16) == gen.FACEID_FLOOR        # floored
+    assert gen.faceid_scale_for(0.2, 2, 16) == 0.2                     # never raised above the lock
+    for c, t in [(2, 22), (3, 23), (10, 30), (30, 50)]:               # adult targets: untouched
+        assert gen.faceid_scale_for(0.44, c, t) == 0.44
+    for c, t in [(1, 3), (3, 11), (8, 15), (15, 17)]:
+        assert gen.faceid_scale_for(lock, c, t) <= lock
+
+
+def test_resolve_scales_attention_vs_fixed_baseline():
+    cond, ctx = conditioning(age=2, gap=8)
+    lock, fid, s = gen.resolve_scales(cond, ctx, needs_face_image=True)
+    assert lock == pytest.approx(cond.ip_adapter_scale)                 # attention's value is recorded
+    assert fid == gen.faceid_scale_for(lock, 2, cond.target_age) < lock  # eased for a toddler
+    assert s == gen.structure_scale_for(lock, 2, cond.target_age)       # from the lock, not counted twice
+    # fixed-0.6 baseline: no growth prior
+    lock, fid, s = gen.resolve_scales(cond, ctx, ip_scale=0.6)
+    assert lock == fid == 0.6 and s is None                              # SD1.5: no structure
+    _, _, s = gen.resolve_scales(cond, ctx, structure_scale=0.5, needs_face_image=True)
+    assert s == 0.5
+
+
 def test_make_generator_rejects_unknown_model():
     with pytest.raises(ValueError, match="sdxl"):
         gen.make_generator("sd3")

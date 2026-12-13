@@ -203,6 +203,7 @@ class Generated:
     models: dict = field(default_factory=dict)
     created_at: str = ""
     structure_scale: Optional[float] = None   # PlusV2 only: how much child face structure (CLIP crop)
+    faceid_scale: Optional[float] = None      # FaceID strength actually used: the lock eased by the growth prior
     context: dict = field(default_factory=dict)   # gender, ethnicity (+ where it came from), conditions
 
     def metadata(self) -> dict:
@@ -283,6 +284,44 @@ def structure_scale_for(ip_scale: float, current_age: Optional[float] = None,
     return round(float(max(min(base, STRUCTURE_FLOOR), s)), 3)
 
 
+# Growth prior on the FaceID strength (bug S, part 2). The attention's face lock
+# says how much to trust the child's photo; it doesn't know that a toddler's
+# ArcFace embedding itself reads "toddler". So for faces with a lot of growing
+# to do, the strength actually used is eased, gently and never below a floor.
+# The attention's own value is still recorded as ip_adapter_scale.
+FACEID_GROWTH_DECAY = 0.3
+FACEID_FLOOR = 0.3
+
+
+def faceid_scale_for(face_lock: float, current_age: float, target_age: float) -> float:
+    """face_lock x exp(-0.3 x growth), floored at 0.3 (or the lock, if lower).
+    Only for targets under 18: in the re-test, toddlers' ADULT faces already
+    looked the right age, so easing identity there would only risk losing it.
+    Small changes are barely touched: 12->14 keeps 96%, 2->10 keeps 68%."""
+    lock = float(face_lock)
+    if float(target_age) >= ADULT_AGE:
+        return round(lock, 3)
+    s = lock * math.exp(-FACEID_GROWTH_DECAY * growth_change(current_age, target_age))
+    return round(float(max(min(lock, FACEID_FLOOR), s)), 3)
+
+
+def resolve_scales(cond: core.Conditioning, ctx: core.Context, ip_scale: Optional[float] = None,
+                   structure_scale: Optional[float] = None, needs_face_image: bool = False) -> tuple:
+    """(face_lock, faceid_scale, structure_scale) for one generation.
+    - face_lock: the attention's ip_adapter_scale, or `ip_scale` if overridden.
+    - faceid_scale: the lock with the growth prior, only on the attention path.
+      An explicit `ip_scale` (e.g. the fixed-0.6 baseline) is used as given.
+    - structure_scale: PlusV2 only, from the lock (not the eased value, so the
+      growth isn't counted twice), unless given."""
+    lock = float(cond.ip_adapter_scale if ip_scale is None else ip_scale)
+    fid = faceid_scale_for(lock, ctx.current_age, cond.target_age) if ip_scale is None else lock
+    s = None
+    if needs_face_image:
+        s = (structure_scale_for(lock, ctx.current_age, cond.target_age)
+             if structure_scale is None else float(structure_scale))
+    return lock, fid, s
+
+
 class _FaceIDGenerator:
     """Shared generate() for both models. Subclasses set up self.pipe and
     implement _sample(). One instance per runtime (loading is slow).
@@ -321,7 +360,9 @@ class _FaceIDGenerator:
                  ip_scale: Optional[float] = None, prompt: Optional[str] = None,
                  face_image=None, structure_scale: Optional[float] = None) -> Generated:
         """One face. `ip_scale` overrides the attention-derived face lock
-        (only for comparisons, e.g. the prior-trials fixed 0.6). `face_image`
+        (only for comparisons, e.g. the prior-trials fixed 0.6; no growth
+        prior then). On the attention path the FaceID strength used is the
+        lock eased by the growth prior (faceid_scale_for). `face_image`
         (PIL, aligned crop of the CHILD from faces.FaceEncoder.aligned_face) is
         required by SDXL PlusV2 and ignored by SD1.5."""
         if self.needs_face_image and face_image is None:
@@ -331,12 +372,9 @@ class _FaceIDGenerator:
         pos, neg = build_prompt(cond, ctx)
         pos = prompt or pos
         self.check_tokens(pos, neg)
-        scale = float(cond.ip_adapter_scale if ip_scale is None else ip_scale)
-        s_scale = None
-        if self.needs_face_image:
-            s_scale = (structure_scale_for(scale, ctx.current_age, cond.target_age)
-                       if structure_scale is None else float(structure_scale))
-        self.pipe.set_ip_adapter_scale(scale)
+        scale, fid_scale, s_scale = resolve_scales(cond, ctx, ip_scale, structure_scale,
+                                                   self.needs_face_image)
+        self.pipe.set_ip_adapter_scale(fid_scale)
         embeds = torch.from_numpy(faceid_embeds(cond.face_embedding)).to(self.device, dtype=self.dtype)
         gen = torch.Generator(device="cpu" if self.offload else self.device).manual_seed(int(seed))
         image, flagged = self._sample(pos, neg, embeds, gen, steps, guidance_scale, face_image, s_scale)
@@ -345,7 +383,8 @@ class _FaceIDGenerator:
             ip_adapter_scale=scale, appearance_age=float(cond.target_age),
             current_age=float(ctx.current_age), elapsed_years=float(ctx.elapsed_years),
             steps=steps, guidance_scale=guidance_scale, nsfw_flagged=flagged,
-            models=dict(self.models), structure_scale=s_scale, context=context_record(ctx),
+            models=dict(self.models), structure_scale=s_scale, faceid_scale=fid_scale,
+            context=context_record(ctx),
             created_at=datetime.datetime.now().isoformat(timespec="seconds"))
 
 
@@ -531,6 +570,7 @@ def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
     out = {"face_found": r.emb is not None and not g.nsfw_flagged,
            "nsfw_flagged": g.nsfw_flagged, "elapsed_years": gap,
            "appearance_age": g.appearance_age, "ip_scale": g.ip_adapter_scale,
+           "faceid_scale": g.faceid_scale,
            "structure_scale": g.structure_scale,
            "expected_sim": round(cal.expected_self_similarity(gap), 3),
            "sim_child": None, "est_age": r.age, "est_gender": r.gender, "age_error": None,

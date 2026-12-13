@@ -376,10 +376,29 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
   more. What's left is the **FaceID embedding**: its strength (the face lock)
   is still about 0.63 at an 8-year gap, and a toddler's ArcFace embedding
   carries "toddler".
-- **Next lever (not done yet):** for large growth, also lower the FaceID
-  strength, or add an age-specific prompt boost. The face lock comes from
-  the patent's attention, so any change has to be a documented "growth
-  prior" on top of the attention, not a replacement for it.
+- **Part 2 (in code, re-test pending): a growth prior on the FaceID
+  strength.**
+  - `faceid_scale_for(lock, current_age, target_age)` = lock ×
+    `exp(-0.3 × growth)`, floored at 0.3.
+  - **Only for targets under 18.** The toddlers' adult faces already looked
+    the right age, so easing identity there would only risk losing it.
+  - The attention's face lock is unchanged and still recorded as `ip_scale`.
+    The strength actually used is recorded separately as `faceid_scale`.
+  - The structure scale is still computed from the lock, not the eased
+    value, so growth isn't counted twice.
+  - The fixed-0.6 baseline gets no prior.
+  | Case | Face lock | FaceID used |
+  |---|---|---|
+  | FMSD-146-S 2 → 10 | 0.63 | 0.43 |
+  | FMSD-146-S 2 → 16 | 0.51 | 0.30 |
+  | FMD-106-D 3 → 11 | 0.65 | 0.46 |
+  | FMS-216-S 12 → 14 | 0.74 | 0.71 |
+  | Any adult target | unchanged | unchanged |
+  - Tests: 125 pass.
+  - Re-test: same notebook. Its "before" row is now part 1's run
+    (`retestS-20261213-090309`).
+  - **Risk:** less identity for toddlers' child-age faces. Watch the
+    "kept" rate and sim_child at gaps 8 and 14.
 - **Watch:** target age 12 now gets the child negatives (no "adult,
   mature"). FMSD-101-D at 12 looks about 16 both before and after, so this
   didn't make it worse, but the face model's guess went up from 14 to 23.

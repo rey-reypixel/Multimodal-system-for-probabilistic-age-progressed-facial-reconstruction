@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Young-kids-don't-age fix half-worked (re-tested), one more lever to try |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Young-kids-don't-age: part 1 half-worked, part 2 (FaceID growth prior) in code, re-test next |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -754,8 +754,9 @@ about 10 min on a T4), with before/after contact sheets.
 ## What's next
 
 - **Phase 3:**
-  - Bug S, part 2: ease the FaceID strength for big growth, as a documented
-    growth prior on top of the attention. Re-test on the same families.
+  - Bug S, part 2: the FaceID growth prior is now in code (targets under
+    18 only). Re-run `phase3_retest_bugS.ipynb`; its "before" row is now
+    part 1's run.
   - Decide how to check ethnicity on SDXL outputs (bug R).
   - Then a full run 2 on SDXL (10 families, with and without parents,
     fixed 0.6).

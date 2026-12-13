@@ -575,6 +575,8 @@ T4's GPU with no offload.
     - Identity kept in all 16 faces.
     - The rest of the hold-back comes from the face lock itself, not the
       structure.
+    - Part 2 eases the FaceID strength too, for child targets with a lot of
+      growing to do. The re-test is pending.
 - **Identity:**
   - Every face kept the child's identity on both models.
   - SDXL is a bit looser at short gaps (0.56 vs 0.65) and the same at 20
