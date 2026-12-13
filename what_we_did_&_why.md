@@ -950,62 +950,84 @@ Nothing about the method changes, only what fills those slots:
 | Compute | a few GPU-days for the adapter and the classifier | modest, once the data exists | university GPUs or paid cloud |
 | Safeguards | outputs labelled as estimates, condition never named without consent, bias review across ethnicities | stigma and stereotyping are real risks | Phase 7 guardrails, extended |
 
-**How the machine learning would work at scale.** Same pipeline as the
-MVP, step by step. ✅ = built today, 🔧 = built, gets extended, 🆕 = new,
+**How the machine learning would work at scale.** It follows the
+patent's own pipeline (Form 2, Fig. 4: 300 → 310a → 410 → 420 → 430 → 440 →
+450), module by module, so scaling up fills the claimed modules instead of
+adding new ones. ✅ = built today, 🔧 = built, gets extended, 🆕 = new,
 needs the clinical data.
 
-1. **Inputs.** Child photo(s), parents' photos, and context: age, years
-   missing, sex, ethnicity, and conditions *confirmed by a clinician* (not
-   guessed from the face).
-2. **Feature extraction: three different "views" of a face.**
-   - ✅ **Identity:** ArcFace turns each face into 512 numbers. It's trained
-     to say "same person" across age, light and expression, so it's what
-     keeps the output *this* child. Same for the parents.
-   - ✅ **Structure:** a CLIP image encoder reads an aligned crop of the
-     child's face: shape and proportions, what ArcFace deliberately ignores.
-   - 🆕 **Condition features:** a separate encoder (a CNN/ViT) trained on
-     clinician-labelled photos to recognise a condition's facial pattern,
-     giving its own vector plus "how strongly is condition X present". It's
-     used twice: as an input signal, and later as the check that features
-     survived. Not a diagnosis tool: the diagnosis comes from the clinician.
-   - 🔧 **Context vector:** today 19 numbers (age, medical flag, ethnicity,
-     gender, time). Extended with which condition(s) and their growth values.
-3. **Growth (module 310a).** 🔧 Today: years × one number per condition.
-   At scale: a function from the condition's growth chart. "A 4-year-old
-   with condition X, 10 years later" maps to the *developmental* age a
-   typical child would be at that stage, and the chart's spread (e.g. 25th
-   to 75th percentile) becomes a range, not a single age.
-4. **Attention (module 420, claim 7).** 🔧 Today it weighs child, parents
-   and context. At scale it also weighs the condition features: for an
-   appearance condition it raises their weight and sets floors on the face
-   lock and structure, so the generator isn't allowed to smooth those
-   features away over long gaps (the risk from bug S's loosening).
-5. **Generation (module 440).** ✅ SDXL draws the face; FaceID injects the
-   identity numbers; the structure branch injects the crop. 🆕 Plus a small
-   condition adapter (a LoRA), its strength set by the attention, trained on
-   consented photos of children with the condition, **the same child at two
-   ages** where possible, with three goals at once: draw a realistic face
-   (the usual diffusion loss), keep the person (ArcFace similarity to the
-   real later photo), and keep the condition's features (the condition
-   encoder's vector). That's what teaches it how features *age*, instead of
-   SDXL's guess.
-6. **Seeds and the four outputs (module 450).** ✅ A seed fixes the random
-   noise the image starts from: same inputs + same seed = the exact same
-   face, every time. That matters for forensic use: any output can be
-   reproduced and audited. Different seeds = different plausible faces.
-   Each of the four scenarios is a seed plus a nudge to the uncertain
-   things: parent weights, and 🔧 at scale the growth value drawn from the
-   chart's range (slower, typical, faster) and the adapter strength. So the
-   four faces span what's *medically* plausible, not just random variety.
-7. **Checks on every output.** ✅ identity (ArcFace), ethnicity (the CLIP
-   check), black-and-white flag; 🆕 condition features kept (the condition
-   encoder: output vs input); 🆕 age judged by clinicians, plus an age model
-   calibrated on that population; 🆕 a stereotype review by experts.
-8. **Proving it (Phase 6, at scale).** 🆕 Held-out children with real later
-   photos: is the real later face closer to our outputs than to strangers'?
-   Is the best of four closer than a single output? Blind expert ratings.
-   With and without the condition channel, so the gain is measured, not
-   assumed.
+1. **Acquisition and null detection (300; claims 1, 4, 11).** ✅ Inputs:
+   child (11), mother (12), father (13), medical and developmental
+   information (14), demographics (15), time (16). Conditions come
+   *confirmed by a clinician*, never guessed from the face. ✅ Anything
+   missing, a parent's photo or the medical information, becomes a zero
+   placeholder and the pipeline carries on (no condition = modifier 1.0).
+2. **Temporal and medical warping (310a; claim 5).** ✅ Today: the medical
+   modifier × the chronological time interval = the biologically adjusted
+   time. 🔧 At scale it's still exactly that (a modifier applied to the
+   interval, as claim 5 says), but the modifier's values come from the
+   condition's clinical growth charts, per age, instead of one placeholder
+   number. The chart's spread (e.g. 25th to 75th percentile) gives a range
+   of modifiers, which step 7 uses.
+3. **Feature extraction (410; claim 6: parallel CNN pipelines, child and
+   each parent processed independently).**
+   - ✅ **Identity:** ArcFace, a CNN, turns each face into 512 numbers that
+     mean "who this is", stable across age, light and expression. One
+     pipeline per person (child, mother, father).
+   - 🆕 **Condition features:** a second CNN pipeline, trained on
+     clinician-labelled photos, that reads the geometric and morphological
+     pattern of a condition (410's "structural facial features, including
+     geometric and morphological attributes"). It outputs a feature vector
+     plus "how strongly is condition X present". Run on the child's photo;
+     used again in step 8 to check the features survived. Not a diagnosis
+     tool: the diagnosis comes from the clinician.
+4. **Multimodal integration and attention-guided fusion (420; claims 1,
+   7).** ✅ Combines the face features with demographics and the adjusted
+   time into the conditioning representation, and the attention weighs each
+   modality (child, parents, context). 🔧 At scale the condition features
+   join as one more weighted input. For a condition that changes how the
+   face looks, the attention gives them more weight and sets minimum
+   strengths for the child's face, so the generator can't smooth those
+   features away over long gaps.
+5. **Heritability-aware weighting (430; claim 8).** ✅ Weighs mother vs
+   father by which parent the child resembles more. 🔧 At scale it also
+   knows which conditions are inherited: for a non-inherited one (e.g. most
+   Down syndrome), the condition features come only from the child, and the
+   parents still contribute family resemblance; for an inherited one, an
+   affected parent's later photos also show how those features aged.
+6. **Generative facial progression (440; claim 9: GAN, conditional model
+   or diffusion).** ✅ A diffusion model (SDXL) draws the face from the
+   conditioning representation: identity via FaceID, plus the child's face
+   shape via a structure branch. 🆕 Plus a small condition adapter (a LoRA)
+   whose strength the attention sets, trained on consented photos of
+   children with the condition, **the same child at two ages** where
+   possible, against three goals at once: a realistic face (the usual
+   diffusion loss), the same person (ArcFace vs the real later photo), and
+   the condition's features kept (the step 3 encoder). That's what teaches
+   it how features *age*, instead of SDXL's guess.
+7. **Probabilistic outputs (310c, 450; claims 10, 12).** ✅ Claim 10:
+   vary *latent variables* and *parental weights*. The latent variable is
+   the starting noise of the diffusion model, fixed by a **seed**: same
+   inputs + same seed = the exact same face every time, so any output can
+   be reproduced and audited (important for forensic use); a different
+   seed is a different plausible face. Each of the four outputs (201–204)
+   is a seed plus nudged parent weights. 🔧 Claim 12, "different
+   developmental scenarios", at scale: the four also take different growth
+   modifiers from step 2's range (slower, typical, faster) and different
+   adapter strengths, so they span what's *medically* plausible, not just
+   random variety.
+8. **Checks on every output.** ✅ identity (ArcFace), ethnicity (the CLIP
+   check), black-and-white flag. 🆕 condition features kept (step 3's
+   encoder: output vs input); ages judged by clinicians, plus an age model
+   calibrated on that population; an expert review for stereotyping.
+9. **Display and secure storage (Fig. 1, 78).** 🔧 Outputs labelled as AI
+   estimates (✅ today); at scale, encrypted storage and access control,
+   since medical data makes these the most sensitive records in the system.
+10. **Proving it (Phase 6, at scale).** 🆕 Children whose real later
+    photos are held back: is the real later face closer to our outputs than
+    to strangers'? Does the best of four beat one output? Blind expert
+    ratings. Each with and without the condition channel, so its effect is
+    measured, not assumed.
 
 **Where the clinical side comes in:** clinicians confirm the diagnosis
 labels the encoder learns from, supply and check the growth curves, review
