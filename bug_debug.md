@@ -314,7 +314,7 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
   ethnicity model for checking outputs, or drop the automatic check and
   keep the visual one.
 
-#### S. Young children don't age until the adult column ⚠️ open (next fix)
+#### S. Young children don't age until the adult column ✅ fix in code (re-test pending)
 - **What:** on SDXL, FMSD-146-S asked for ages 4, 10 and 16, and all three
   look about 3–5. Then age 22 jumps to an adult man. FMD-106-D at 11 still
   looks about 5. SD1.5 does the same, but less.
@@ -330,6 +330,34 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
     going from 20 to 28.
   - Keep the minor negatives only for teen targets.
   - Test on these same 4 families.
+- **What we changed (13 Dec):**
+  1. **Structure now decays with growth.** `structure_scale_for(ip, current_age,
+     target_age)` starts from the face lock (as before) and multiplies by
+     `exp(-0.8 × growth)`. Growth is the change in log-age, with both ages
+     capped at 18, because adult ageing is skin, not bone. There's a floor of
+     0.15, so the child's crop never goes to zero.
+     | Case | Before | After |
+     |---|---|---|
+     | FMSD-146-S 2 → 10 | 0.79 | 0.28 |
+     | FMD-106-D 3 → 11 | 0.81 | 0.34 |
+     | FMSD-101-D 10 → 12 | 0.94 | 0.82 |
+     | FMS-216-S 12 → 14 | 0.92 | 0.82 |
+     | Adult → adult | unchanged | unchanged |
+  2. **Age-band negatives.**
+     - Teen targets (13–17): "toddler, adult, mature, stubble, beard,
+       wrinkles". This keeps bug M's fix.
+     - School-age targets (6–12): only "baby, toddler". The "adult, mature"
+       words were pushing these younger.
+     - Under 6 and adults: nothing extra.
+     - The longest negative is 75 of CLIP's 77 tokens, checked with the
+       real tokenizer.
+  - Tests: 123 pass (log-age growth, structure decay and floor, the age bands).
+- **Re-test:** `mvp/phase3_retest_bugS.ipynb` runs SDXL only, on the same 4
+  families with the same seed. Each contact sheet puts the pilot's row
+  ("before") above the new one ("after").
+- **Risk to watch:** less structure could loosen identity for toddlers. The
+  re-test checks identity is still "kept" in at least 80% of faces. If it
+  isn't, the next lever is the decay rate (0.8), not the face lock.
 
 #### Also seen (no fix needed)
 - **The variants look almost the same at a given gap:** same seed, same

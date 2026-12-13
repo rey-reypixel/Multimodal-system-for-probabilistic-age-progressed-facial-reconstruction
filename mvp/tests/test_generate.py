@@ -71,11 +71,21 @@ def test_prompt_frames_head_and_shoulders():
         assert w in neg
 
 
-@pytest.mark.parametrize("age,minor", [(5, True), (17.9, True), (18, False), (40, False)])
-def test_adult_features_negative_only_for_minors(age, minor):
+@pytest.mark.parametrize("age,adult_words,toddler_words", [
+    (3, False, False),      # a toddler may look like a toddler
+    (5.9, False, False),
+    (6, False, True),       # school age: not a toddler (bug S) ...
+    (12.9, False, True),    # ... but no "adult, mature" pushing it younger
+    (13, True, True),       # teens: neither adult (bug M) nor toddler
+    (17.9, True, True),
+    (18, False, False),
+    (40, False, False),
+])
+def test_age_band_negatives(age, adult_words, toddler_words):
     neg = gen.negative_prompt_for(age)
     assert neg.endswith(gen.NEGATIVE_PROMPT)
-    assert ("stubble" in neg) == minor
+    assert ("stubble" in neg) == adult_words
+    assert ("toddler" in neg) == toddler_words
 
 
 def test_prompt_uses_ethnicity_inferred_from_parents():
@@ -103,6 +113,31 @@ def test_structure_scale_follows_face_lock():
     assert gen.structure_scale_for(0.4) == 0.5
     assert gen.structure_scale_for(0.35) < gen.structure_scale_for(0.7)
     assert gen.structure_scale_for(2.0) == 1.0
+
+
+@pytest.mark.parametrize("c,t,expected", [
+    (2, 4, 0.51), (2, 10, 1.30), (10, 18, 0.55), (12, 14, 0.14),
+    (20, 40, 0.0), (12, 32, 0.38), (10, 2, 1.30),
+])
+def test_growth_change_in_log_age_capped_at_18(c, t, expected):
+    assert gen.growth_change(c, t) == pytest.approx(expected, abs=0.01)
+
+
+def test_structure_drops_with_growth_bug_s():
+    ip = 0.65
+    # same face lock: a toddler going to 10 keeps far less structure than a 10-year-old going to 12
+    toddler = gen.structure_scale_for(ip, 2, 10)
+    older = gen.structure_scale_for(ip, 10, 12)
+    assert toddler < 0.4 < 0.7 < older
+    # adult to adult: no growth, base unchanged
+    assert gen.structure_scale_for(ip, 25, 45) == gen.structure_scale_for(ip)
+    # never below the floor (unless the lock itself is lower), never above the base
+    assert gen.structure_scale_for(0.45, 1, 18) == gen.STRUCTURE_FLOOR
+    assert gen.structure_scale_for(0.1, 1, 18) == gen.structure_scale_for(0.1)
+    for c, t in [(1, 3), (3, 11), (8, 30), (15, 17)]:
+        assert gen.structure_scale_for(ip, c, t) <= gen.structure_scale_for(ip)
+    # bigger growth -> less structure
+    assert gen.structure_scale_for(ip, 2, 4) > gen.structure_scale_for(ip, 2, 10) > gen.structure_scale_for(ip, 2, 16)
 
 
 def test_make_generator_rejects_unknown_model():

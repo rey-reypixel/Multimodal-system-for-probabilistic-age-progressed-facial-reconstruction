@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Next: young kids ageing too slowly |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Young-kids-don't-age fix in code, re-test next |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -710,6 +710,20 @@ the default for the rest of the MVP.
   `resource_constrained_ml_engineering.md`: a RAM crash, no L4 available,
   and a diffusers API change.
 
+**Fixing bug S (13 Dec, after the mentor demo):** the toddlers who never
+aged. The reason makes sense once you see it: SDXL's PlusV2 adapter copies
+the child's face *structure* from the crop, and a 2-year-old's structure is
+literally "toddler". We were holding it at 0.8–0.9 just because the gap was
+short. Two changes:
+- **Structure now drops with how much the face has to grow,** measured in
+  log-age and capped at 18. 2 → 10 is a huge change, 20 → 28 is none, so
+  adults are untouched.
+- **The "no adult features" negatives now only apply to teens.** School-age
+  targets get "no baby, no toddler" instead.
+
+`mvp/phase3_retest_bugS.ipynb` checks it on the same 4 families (16 faces,
+about 10 min on a T4), with before/after contact sheets.
+
 ---
 
 ## Git & repo state
@@ -730,10 +744,12 @@ the default for the rest of the MVP.
 
 ## What's next
 
-- **Phase 3:** run the SD1.5 vs SDXL pilot on an L4, read its contact
-  sheets, pick the generator, then do a full run 2 (10 families, with and
-  without parents, fixed 0.6) on the winner.
-- **Phase 5 (started in parallel):** the uni demo app, being built in its
-  own session against a fake backend, so it doesn't wait on Phase 3.
+- **Phase 3:**
+  - Run the bug S re-test and read its before/after sheets.
+  - Decide how to check ethnicity on SDXL outputs (bug R).
+  - Then a full run 2 on SDXL (10 families, with and without parents,
+    fixed 0.6).
+- **Phase 5:** the demo app is built (`mvp/app.py`, `APP.md`) and was
+  shown to the mentor. It needs a proper run on a GPU.
 - **Phase 4–7:** the four-output loop, a Gradio app, a sanity eval on FG-NET,
   and guardrails.

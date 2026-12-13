@@ -566,6 +566,8 @@ T4's GPU with no offload.
   - **Problem:** with SDXL, toddlers stay toddlers until the adult column.
     FMSD-146-S asked for ages 4, 10 and 16, and all three look about 3–5.
     FMD-106-D at 11 still looks about 5. SD1.5 has the same problem, milder.
+    Fix now in code: the child's face structure fades faster when the face
+    has a lot of growing to do (`bug_debug.md` S). The re-test is pending.
 - **Identity:**
   - Every face kept the child's identity on both models.
   - SDXL is a bit looser at short gaps (0.56 vs 0.65) and the same at 20
@@ -649,7 +651,7 @@ And in `mvp/results/phase 3/`:
 | `run1_phase3_scores.csv` | Every generated face: family, variant, gap, face lock, scores, verdict, file name on Drive |
 | `run1_phase3_scores_lora.csv` | Same, for the LoRA repeat |
 
-(The pilot's files will go in the same folder as `pilot_*` once it's run.)
+The pilot's files are in the same folder as `pilot_*`. The bug S re-test's files will go there as `retestS_*` once it's run.
 
 The generated images themselves stay on Drive; they're derived from
 TSKinFace children.

@@ -36,6 +36,7 @@ are imported lazily), so it's unit-tested on a laptop.
 from __future__ import annotations
 
 import datetime
+import math
 import json
 import os
 import re
@@ -89,9 +90,17 @@ NEGATIVE_PROMPT = (
     "blurry, deformed, low quality"
 )
 
-# Prepended for targets under 18: SD draws "15-year-old" as a young adult (bug M).
-MINOR_NEGATIVE = "adult, mature, stubble, beard, wrinkles, "
+# Age-band negatives, prepended to NEGATIVE_PROMPT (bugs M and S):
+#  - teens (13-17): SD draws "15-year-old" as a young adult (M), so keep adult
+#    features out, and keep the toddler out too.
+#  - school-age kids (6-12): the pilot's toddlers stayed toddlers (S), and
+#    "adult, mature" pushed them younger still, so here only "baby, toddler".
+#  - under 6 and adults: nothing extra.
+MINOR_NEGATIVE = "toddler, adult, mature, stubble, beard, wrinkles, "
+CHILD_NEGATIVE = "baby, toddler, "
 ADULT_AGE = 18
+TEEN_AGE = 13
+CHILD_AGE = 6
 
 
 def _article(age: int) -> str:
@@ -129,7 +138,11 @@ def subject_phrase(age: float, gender: str = "unknown", ethnicity: str = "unknow
 
 
 def negative_prompt_for(age: float) -> str:
-    return (MINOR_NEGATIVE + NEGATIVE_PROMPT) if age < ADULT_AGE else NEGATIVE_PROMPT
+    if TEEN_AGE <= age < ADULT_AGE:
+        return MINOR_NEGATIVE + NEGATIVE_PROMPT
+    if CHILD_AGE <= age < TEEN_AGE:
+        return CHILD_NEGATIVE + NEGATIVE_PROMPT
+    return NEGATIVE_PROMPT
 
 
 def build_prompt(cond: core.Conditioning, ctx: core.Context) -> tuple:
@@ -238,12 +251,36 @@ def context_record(ctx: core.Context) -> dict:
             "conditions": list(ctx.conditions or ())}
 
 
-def structure_scale_for(ip_scale: float) -> float:
+# Faces change shape fastest in early childhood and stop around 18. How far a
+# face has to change is measured in log-age, capped at 18 (adult ageing is
+# skin and fat, not bone structure): 2->10 is a big change, 20->28 is none.
+GROWTH_END_AGE = 18.0
+STRUCTURE_DECAY = 0.8     # per unit of log-age growth
+STRUCTURE_FLOOR = 0.15    # never drop the child's structure entirely
+
+
+def growth_change(current_age: float, target_age: float) -> float:
+    """|ln(t+1) - ln(c+1)| with both ages capped at GROWTH_END_AGE.
+    2->4: 0.51, 2->10: 1.30, 10->18: 0.55, 12->14: 0.14, 20->40: 0."""
+    c = min(max(float(current_age), 0.0), GROWTH_END_AGE)
+    t = min(max(float(target_age), 0.0), GROWTH_END_AGE)
+    return abs(math.log(t + 1.0) - math.log(c + 1.0))
+
+
+def structure_scale_for(ip_scale: float, current_age: Optional[float] = None,
+                        target_age: Optional[float] = None) -> float:
     """How much of the child's face STRUCTURE (PlusV2's CLIP crop) to keep.
-    Tied to the attention's face lock: when the child's photo is trusted less
-    (long gaps), its structure is held less too, so the face can age. Run 1's
-    lock range 0.35-0.8 maps to 0.44-1.0."""
-    return round(float(min(1.0, max(0.0, ip_scale / 0.8))), 3)
+
+    Base: tied to the attention's face lock (ip/0.8, so 0.35-0.8 maps to
+    0.44-1.0): when the child's photo is trusted less, its structure is held
+    less too. With both ages given, it also decays with how much the face
+    has to grow (bug S: a toddler's structure IS "toddler", so holding it at
+    0.8-0.9 kept 2-year-olds looking 3-5 at a target of 16)."""
+    base = min(1.0, max(0.0, float(ip_scale) / 0.8))
+    if current_age is None or target_age is None:
+        return round(base, 3)
+    s = base * math.exp(-STRUCTURE_DECAY * growth_change(current_age, target_age))
+    return round(float(max(min(base, STRUCTURE_FLOOR), s)), 3)
 
 
 class _FaceIDGenerator:
@@ -297,7 +334,8 @@ class _FaceIDGenerator:
         scale = float(cond.ip_adapter_scale if ip_scale is None else ip_scale)
         s_scale = None
         if self.needs_face_image:
-            s_scale = structure_scale_for(scale) if structure_scale is None else float(structure_scale)
+            s_scale = (structure_scale_for(scale, ctx.current_age, cond.target_age)
+                       if structure_scale is None else float(structure_scale))
         self.pipe.set_ip_adapter_scale(scale)
         embeds = torch.from_numpy(faceid_embeds(cond.face_embedding)).to(self.device, dtype=self.dtype)
         gen = torch.Generator(device="cpu" if self.offload else self.device).manual_seed(int(seed))
