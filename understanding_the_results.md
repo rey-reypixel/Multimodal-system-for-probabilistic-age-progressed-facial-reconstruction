@@ -711,6 +711,10 @@ what that spread means.
 Planned comparisons, each against a version without the patent's part:
 with vs without context (medical conditions, stated ethnicity), so we can
 see what context changes in the face.
+For medical conditions this tests **growth only** (does a slower-growth
+condition look younger, a faster one older?). Conditions that change how a
+face *looks* (e.g. Down syndrome) can't be tested without clinical data;
+see "Medical conditions: now vs at scale" in `what_we_did_&_why.md`.
 
 ### Phase 5: the demo app
 *Not run yet.* What the app shows, and how to read it.

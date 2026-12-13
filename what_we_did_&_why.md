@@ -190,6 +190,8 @@ gap → looser identity", so prior-trials' biggest bug can't sneak back in.
 - **The medical numbers are made up.** 0.85, 1.15, etc. are placeholders, not
   medicine. They need real growth-research numbers before anyone relies on
   them. `prior trials/research.txt` has a Down syndrome paper to start from.
+  The full plan, and what it needs, is in "Medical conditions: now vs at
+  scale" (Phase 3 section).
 - **The "dominant parent" logic is a proxy.** "Which parent looks more like the
   kid" is not genetics. It's the best we can do without kinship training data.
 - **The attention scores are hand-tuned, not learned.** They're sensible
@@ -884,6 +886,76 @@ swapping the model first would spend GPU time without learning why.
 
 **Skipped: FLUX.** Too big for a T4, non-commercial licence, and a
 paid-GPU bill for an uncertain gain.
+
+### Medical conditions: now vs at scale
+
+**Two kinds of conditions, and they need different things:**
+
+| Kind | Examples | What it changes | MVP today |
+|---|---|---|---|
+| **Growth** | growth hormone deficiency, malnutrition, hypothyroidism, precocious puberty | how *fast* the child ages | ✅ built: a speed-of-ageing number |
+| **Appearance** | Down syndrome, repaired cleft lip, craniofacial syndromes, birthmarks, scars | what the face *looks like*, at every age | ❌ a limitation, explained below |
+
+Some are both: Down syndrome slows growth a bit *and* its facial features
+stay into adulthood.
+
+**What works today (module 310a, claim 5):** a condition multiplies the
+missing years by a speed number (growth hormone deficiency 0.85, so a
+4-year-old missing 10 years is drawn as 12.5, not 14). It also raises the
+context's attention weight, the four scenarios vary it a little, and an
+unknown condition triggers a warning. The prompt never names the
+condition; the age carries it.
+
+**The limitation, honestly:**
+- **The numbers are placeholders**, not clinical values.
+- **Appearance isn't modelled.** For a child with Down syndrome, the face
+  matters more than the growth speed: if the output smooths those features
+  away, it shows the searchers the wrong face. And the risk is real, because
+  two things push toward smoothing: our own bug S fix loosens the hold on
+  the child's face over long gaps, and SDXL drifts toward "typical" faces.
+- **We can't validate any of it.** None of our three datasets has a single
+  labelled child with a medical condition, so even a fix couldn't be shown
+  to work.
+
+**Why it's designed to work at scale, not bolted on later:** the
+architecture already has the slots. The context encoder (patent module 15
+→ 420) carries a medical channel into the attention; the warping step
+(310a) takes a per-condition number; the scenarios (450) already vary it.
+Nothing about the method changes, only what fills those slots:
+1. **Growth:** the placeholder table becomes per-condition, per-age
+   values from clinical growth research (condition-specific growth charts
+   exist for e.g. Down syndrome, Turner syndrome and achondroplasia), not
+   one number per condition.
+2. **Appearance:** a second channel next to growth. Two parts:
+   - *keep the features*: for appearance conditions, the face lock and
+     structure floors stay higher, so the child's own features carry
+     through every age instead of fading (we can build this part now);
+   - *age them correctly*: a small condition-aware adapter (e.g. a LoRA)
+     trained on consented longitudinal photos, so features age the way they
+     really do, not the way SDXL imagines.
+3. **A check that the features survive:** a condition-feature score (a
+   classifier trained on clinical photos) next to identity, so "same
+   person" and "condition features kept" are both measured, plus expert
+   review.
+
+**What we need to get there:**
+
+| Need | What exactly | Why | Where it comes from |
+|---|---|---|---|
+| Clinical growth data | per-condition growth / maturation curves by age | to replace the placeholder numbers | published paediatric growth research |
+| Condition-labelled face photos | children with each condition, ideally **the same child at several ages** | to train the appearance adapter and to test it | clinical genetics databases (registration + approval), hospital partners |
+| Ethics approval and consent | institutional ethics committee, parental consent, data protection (India's DPDP Act 2023 needs verifiable parental consent for children's data) | photos of children with medical conditions are about the most sensitive data there is | the university, with clinical partners |
+| Clinical collaborators | paediatric endocrinologists, clinical geneticists | to set the numbers, judge the outputs, and catch stereotyped drawings | mentor / university hospital network |
+| Evaluation protocol | before/after photo pairs; identity + condition-feature + expert scores; a recognition test (can people still find the person?) | to prove it, not just show it | designed with the clinicians |
+| Compute | a few GPU-days for the adapter and the classifier | modest, once the data exists | university GPUs or paid cloud |
+| Safeguards | outputs labelled as estimates, condition never named without consent, bias review across ethnicities | stigma and stereotyping are real risks | Phase 7 guardrails, extended |
+
+**What the MVP will show meanwhile:** the growth part on generated faces
+(same child, same seed: no condition vs growth hormone deficiency vs
+precocious puberty; the first should look younger and the last older, with
+identity kept), in Phase 4. The appearance part stays documented as future
+work with a concrete plan, which is more credible than drawing a syndrome
+we can't check.
 
 ### Prior art we know about (and why it matters)
 
