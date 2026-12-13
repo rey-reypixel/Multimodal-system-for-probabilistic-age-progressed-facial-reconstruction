@@ -1115,8 +1115,11 @@ lock, 3 of 10 kids got stuck young; with the attention-set lock, none did.
 
 ## What's next
 
-- **Phase 3:** done, with leftovers: confirm fixes W and Y on the next GPU
-  run (Phase 4's run will do); bug X is now measured (a skin-tone number,
+- **Phase 3:** done, with leftovers: `mvp/phase3_fixcheck.ipynb` checks
+  fixes W and Y on a GPU (24 new faces, same seed as run 2b) and tests the
+  bug X ideas: does the skin-tone number flag exactly the faces we called
+  darker by eye, and does dropping the ethnicity word keep skin closer
+  without whitewashing; bug X is now measured (a skin-tone number,
   ITA°, input vs output) but its 15° limit needs checking on run 2b's faces
   and the prompt fix still needs trying; FMSD-101-D's age (T), bug P (one
   confident parent + one "unknown").
