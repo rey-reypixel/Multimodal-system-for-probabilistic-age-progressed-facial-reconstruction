@@ -550,7 +550,7 @@ All 7 checks passed. Then we looked properly, and two real problems (U, V) turne
 - **Lesson:** a thumbnail grid is fine for "did it age", not for "does it
   look right". Full-size review is now part of "done".
 
-#### V. Every run 2 family was East Asian ⚠️ open, run 2b covers it
+#### V. Every run 2 family was East Asian ✅ covered by run 2b (with limits)
 - **What:** all 10 families (run 1's random draw from the 44 with young
   kids) are East Asian. TSKinFace is about two-thirds Asian and has **no
   ethnicity labels**, and nobody checked the draw.
@@ -574,6 +574,77 @@ All 7 checks passed. Then we looked properly, and two real problems (U, V) turne
 - **Judgement call:** FMD-203-D's daughter is lighter-skinned than her
   parents. We state "Black", as the family likely would; if outputs come
   out darker than her, that's the prompt, not drift.
+- **Result (run 2b, 13 Dec):** no whitewashing. All 41 adult outputs the
+  CLIP check could judge kept the asked ethnicity (15 Black, 8 South Asian,
+  16 white, 2 East Asian; 2 white ones too unsure to call), and all looked
+  right by eye. Identity kept in 123/124. FMD-203-D came out at her own
+  skin tone, not darker. **Limits:** 5 families with parents (none South
+  Asian), 7 UTKFace kids, adults only for the automatic check. And see X:
+  some faces drift *darker* than the child, which this check can't see.
+
+### Phase 3 run 2b findings (run `20261213-155713`, T4, 124 faces)
+
+All 12 checks passed. Every face reviewed on the 384 px sheets, worst ones
+at full size. What the review found:
+
+#### U (follow-up). The new negatives work ✅
+- Same-seed redo of run 2's worst two: FMSD-146-S's scowl is gone (neutral
+  face at every age), the doll eyes are gone; FMD-49-D's bald patch is gone
+  and her "10" now looks 9–10. FMSD-146-S's "10" still looks about 7–8.
+- One side effect: dropping "hat" from the negatives let a UTKFace girl's
+  knitted hat carry over into her age-6 face (both seeds). See Z.
+
+#### W. A vertical seam down the middle of some faces ✅ fixed in code, to confirm
+- **What:** a straight light/dark line splitting the face (and background)
+  down the centre, in maybe 1 in 10 faces (FMD-182-D, FMD-203-D, a UTKFace
+  boy), in both seeds. Run 2's thumbnails hid it.
+- **Cause:** tiled VAE decoding. On a T4 the image is decoded in tiles to
+  save memory, and each tile's colours are normalised separately, so the
+  tiles don't quite match at the join, which for a 1024 px image is the
+  centre.
+- **Fix:** `decode_latents()` decodes the whole image at once; only if the
+  GPU runs out of memory does it retry with tiles (and counts how often).
+  An L4 never tiled. Test with fake objects; real check on the next GPU run.
+
+#### X. Some faces come out darker-skinned than the child ⚠️ open
+- **What:** all 3 South Asian UTKFace kids and the Black boy FMSD-191-S
+  aged into noticeably darker skin than their input photo, with heavier
+  brows. Some dark skin also looks orange-red and plasticky, or ashy grey.
+  The opposite of whitewashing, and the same root: the prompt's ethnicity
+  word pulls toward SDXL's *average* face for that word.
+- **Why the checks missed it:** "ethnicity kept" only asks *which group*;
+  it can't see a shift *within* a group.
+- **Fix ideas:** measure skin tone directly (the ITA° angle on cheek
+  pixels, input vs output) as a new check; try a softer prompt (drop the
+  ethnicity word when the child's photo is clear and trusted, keep it for
+  long gaps where whitewashing showed up); a photorealistic SDXL fine-tune
+  may render dark skin better.
+
+#### Y. The growth easing switched off at 18 ✅ fixed in code, to confirm
+- **What:** two kids looked years too young as adults: FMSD-191-S at "21"
+  looked 14–18, the UTKFace white girl at "18" looked 10–12.
+- **Cause:** bug S's growth easing of the FaceID strength only applied to
+  targets *under* 18. At 18 it switched off and the lock jumped back up:
+  a 4-year-old got 0.30 at a 14-year gap and 0.47 at 18. Exactly those
+  cells looked too young.
+- **Fix:** `faceid_scale_for()` no longer switches off; growth stops at
+  18, so the easing just stays at its age-18 value. A test checks it never
+  goes back up as the gap grows.
+- **Risk:** adult faces of toddlers now get a looser identity hold.
+  FMD-49-D's "22" was already near the "lost" line (0.19 vs 0.17), so the
+  next run must check identity at adult targets.
+
+#### Z. Smaller things
+- **One safety-filter false alarm:** FMSD-209-D's "17" (a plain portrait)
+  came back black. 1 in 124. It also tripped the black-and-white flag,
+  which is why that showed 0.8%; real black-and-white faces: 0.
+- **Hat carried over** from a UTKFace input (see U). "hat" goes back into
+  the negatives next time there's token room.
+- **Fixed 0.6 got stuck young again in 3 of 5 families** (FMD-182-D,
+  FMSD-209-D, FMD-203-D: "16–17" looking 10–13). Across runs 2 and 2b
+  that's 6 of 15 families; ours only where bug Y switched the easing off.
+- **Seeds agree:** seed 0 and seed 1 give the same age and look, and the
+  glitches (seam, hat) show up in both. So they're the method, not bad luck.
 
 #### Also seen in run 2 (no fix needed)
 - **Fixed 0.6 gets stuck young in 3/10 families** (132-D, 169-S, 146-S):

@@ -163,8 +163,13 @@ def test_faceid_growth_prior_bug_s_part2():
     assert gen.faceid_scale_for(0.74, 12, 14) > 0.95 * 0.74 - 0.01     # little growth: barely touched
     assert gen.faceid_scale_for(0.5, 2, 16) == gen.FACEID_FLOOR        # floored
     assert gen.faceid_scale_for(0.2, 2, 16) == 0.2                     # never raised above the lock
-    for c, t in [(2, 22), (3, 23), (10, 30), (30, 50)]:               # adult targets: untouched
-        assert gen.faceid_scale_for(0.44, c, t) == 0.44
+    assert gen.faceid_scale_for(0.44, 30, 50) == 0.44                  # adults ageing: untouched
+    for c in (2, 4, 7, 10):                                            # bug Y: no jump back at 18
+        at17, at18, at25 = (gen.faceid_scale_for(0.47, c, t) for t in (17, 18, 25))
+        assert at17 >= at18 == at25 < 0.47
+    for c in (2, 4, 6):                                                # never rises as the gap grows
+        vals = [gen.faceid_scale_for(0.6, c, c + g) for g in range(0, 30)]
+        assert all(a >= b for a, b in zip(vals, vals[1:]))
     for c, t in [(1, 3), (3, 11), (8, 15), (15, 17)]:
         assert gen.faceid_scale_for(lock, c, t) <= lock
 
@@ -389,3 +394,61 @@ def test_vae_tiling_uses_the_vae_api():
     assert calls == ["vae", "pipe"]
     with pytest.raises(RuntimeError):
         gen.enable_vae_tiling(type("P", (), {"vae": None})())
+
+
+class _FakeTorch:
+    class cuda:
+        class OutOfMemoryError(Exception):
+            pass
+        emptied = 0
+
+        @classmethod
+        def empty_cache(cls):
+            cls.emptied += 1
+
+    @staticmethod
+    def no_grad():
+        import contextlib
+        return contextlib.nullcontext()
+
+
+def _fake_pipe(oom_untiled):
+    log = []
+
+    class VAE:
+        config = type("C", (), {"scaling_factor": 0.5, "latents_mean": None, "latents_std": None})()
+        tiling = False
+
+        def enable_tiling(self):
+            self.tiling = True
+            log.append("tile on")
+
+        def disable_tiling(self):
+            self.tiling = False
+
+        def decode(self, lat, return_dict=False):
+            log.append(("decode", "tiled" if self.tiling else "whole", float(np.asarray(lat).ravel()[0])))
+            if oom_untiled and not self.tiling:
+                raise _FakeTorch.cuda.OutOfMemoryError()
+            return ["pixels"]
+
+    class Proc:
+        def postprocess(self, x, output_type="pil"):
+            return ["img"]
+
+    pipe = type("P", (), {"vae": VAE(), "image_processor": Proc()})()
+    return pipe, log
+
+
+def test_decode_latents_whole_first_tiles_only_on_oom():
+    # bug W: tiled decoding left a seam, so decode whole by default
+    pipe, log = _fake_pipe(oom_untiled=False)
+    img, tiled = gen.decode_latents(pipe, np.ones((1, 4, 2, 2)), _FakeTorch)
+    assert img == "img" and not tiled and log == [("decode", "whole", 2.0)]   # 1 / scaling 0.5
+    pipe, log = _fake_pipe(oom_untiled=True)
+    img, tiled = gen.decode_latents(pipe, np.ones((1, 4, 2, 2)), _FakeTorch)
+    assert tiled and [e[1] for e in log if e != "tile on"] == ["whole", "tiled"]
+    assert not pipe.vae.tiling                                   # back to whole for the next image
+    pipe, _ = _fake_pipe(oom_untiled=True)
+    with pytest.raises(_FakeTorch.cuda.OutOfMemoryError):
+        gen.decode_latents(pipe, np.ones((1, 4, 2, 2)), _FakeTorch, allow_tiled=False)

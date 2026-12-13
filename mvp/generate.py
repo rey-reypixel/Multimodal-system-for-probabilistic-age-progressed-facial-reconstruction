@@ -299,12 +299,12 @@ FACEID_FLOOR = 0.3
 
 def faceid_scale_for(face_lock: float, current_age: float, target_age: float) -> float:
     """face_lock x exp(-0.3 x growth), floored at 0.3 (or the lock, if lower).
-    Only for targets under 18: in the re-test, toddlers' ADULT faces already
-    looked the right age, so easing identity there would only risk losing it.
-    Small changes are barely touched: 12->14 keeps 96%, 2->10 keeps 68%."""
+    Growth stops at 18 (growth_change caps both ages), so the easing stays at
+    its age-18 value for older targets and is zero for adults ageing further.
+    Run 2b (bug Y): this used to switch off for targets >= 18, so a 4-year-old
+    got 0.30 at 17 but the full lock (0.47) at 18, and some adult columns
+    looked 12-14. Small changes are barely touched: 12->14 keeps 96%."""
     lock = float(face_lock)
-    if float(target_age) >= ADULT_AGE:
-        return round(lock, 3)
     s = lock * math.exp(-FACEID_GROWTH_DECAY * growth_change(current_age, target_age))
     return round(float(max(min(lock, FACEID_FLOOR), s)), 3)
 
@@ -436,6 +436,45 @@ class Generator(_FaceIDGenerator):
         return out.images[0], flagged
 
 
+def decode_latents(pipe, latents, torch, allow_tiled: bool = True):
+    """Latents -> PIL image, decoded WHOLE (tiles left a seam, bug W). If the
+    GPU runs out of memory and allow_tiled, retry once with tiled decoding.
+    Returns (image, used_tiles). Mirrors the SDXL pipeline's own decode."""
+    vae = pipe.vae
+    cfg = vae.config
+    mean, std = getattr(cfg, "latents_mean", None), getattr(cfg, "latents_std", None)
+    if mean is not None and std is not None:
+        mean = torch.tensor(mean).view(1, -1, 1, 1).to(latents.device, latents.dtype)
+        std = torch.tensor(std).view(1, -1, 1, 1).to(latents.device, latents.dtype)
+        lat = latents * std / cfg.scaling_factor + mean
+    else:
+        lat = latents / cfg.scaling_factor
+    lat = lat.to(dtype=vae.dtype) if hasattr(lat, "to") and hasattr(vae, "dtype") else lat
+
+    def run():
+        with torch.no_grad():
+            return vae.decode(lat, return_dict=False)[0]
+
+    if hasattr(vae, "disable_tiling"):
+        vae.disable_tiling()
+    oom = getattr(torch.cuda, "OutOfMemoryError", RuntimeError)
+    tiled = False
+    try:
+        x = run()
+    except oom:
+        if not allow_tiled:
+            raise
+        torch.cuda.empty_cache()
+        enable_vae_tiling(pipe)
+        try:
+            x = run()
+        finally:
+            if hasattr(vae, "disable_tiling"):
+                vae.disable_tiling()
+        tiled = True
+    return pipe.image_processor.postprocess(x, output_type="pil")[0], tiled
+
+
 def enable_vae_tiling(pipe) -> None:
     """Tiled VAE decoding across diffusers versions: newer releases dropped
     pipe.enable_vae_tiling() (bug Q); the VAE's own enable_tiling() is the
@@ -484,8 +523,11 @@ class SDXLGenerator(_FaceIDGenerator):
         pipe.scheduler = DDIMScheduler.from_config(pipe.scheduler.config)
         pipe.load_ip_adapter(FACEID_REPO, subfolder=None, weight_name=FACEID_PLUSV2_SDXL,
                              image_encoder_folder=None)
-        if vae_tiling:      # decode 1024px in tiles: avoids a memory spike at the end on a 15 GB GPU
-            enable_vae_tiling(pipe)
+        # Tiled VAE decoding left a visible vertical seam down the middle of
+        # some faces (run 2b, bug W). Now each image is decoded whole, and
+        # vae_tiling only allows a tiled retry if the GPU runs out of memory.
+        self.vae_tiling = vae_tiling
+        self.tiled_decodes = 0
         if offload:
             pipe.enable_model_cpu_offload()
             self.pipe = pipe
@@ -515,8 +557,9 @@ class SDXLGenerator(_FaceIDGenerator):
         proj.shortcut_scale = s_scale
         out = self.pipe(prompt=pos, negative_prompt=neg, ip_adapter_image_embeds=[embeds],
                         num_inference_steps=steps, guidance_scale=guidance_scale, generator=gen,
-                        height=self.size, width=self.size)
-        image = out.images[0]
+                        height=self.size, width=self.size, output_type="latent")
+        image, tiled = decode_latents(self.pipe, out.images, torch, allow_tiled=self.vae_tiling)
+        self.tiled_decodes += int(tiled)
         flagged = self._unsafe(image)
         if flagged:
             from PIL import Image

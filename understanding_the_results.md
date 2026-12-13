@@ -694,16 +694,48 @@ by eye.
   (patchy hair, doll eyes). The numbers measure identity, not "does it look
   right" (`bug_debug.md` U).
 
-### Phase 3 run 2b: other ethnicities, better faces
-*Notebook ready (`mvp/phase3_run2b.ipynb`), not run yet.* What to look for:
-- **Per ethnicity:** identity kept, ageing, and ethnicity kept on adult
-  outputs, for white, Black and South Asian kids separately. If one group
-  drifts and others don't, that's whitewashing again.
-- **Seed 0 vs seed 1:** a glitch in one seed is bad luck; in both it's
-  the method.
-- **The redo vs run 2:** same seed, new negatives. Is the scowl gone? The
-  bald patch?
-- **`monochrome`:** should be ~0 now.
+### Phase 3 run 2b: other ethnicities, better faces (13 Dec 2026)
+
+**What ran:** 124 faces on a T4 (36 s each). 5 TSKinFace families (3
+white, 2 Black) with parents, 7 UTKFace kids (2 white, 2 Black, 3 South
+Asian) without, and a same-seed redo of run 2's two worst cases. Ours at
+two seeds, fixed 0.6 on the families. **All 12 checks passed.**
+
+**Looks like the child, by gap (ours):**
+
+| | 2 yrs | 8 yrs | 14 yrs | 20 yrs |
+|---|---|---|---|---|
+| White (families) | 0.63 | 0.61 | 0.44 | 0.43 |
+| Black (families) | 0.62 | 0.60 | 0.46 | 0.37 |
+| White (UTKFace) | 0.67 | 0.57 | 0.48 | 0.47 |
+| Black (UTKFace) | 0.62 | 0.52 | 0.42 | 0.43 |
+| South Asian (UTKFace) | 0.65 | 0.58 | 0.47 | 0.48 |
+| Real-life curve | 0.60 | 0.48 | 0.33 | 0.18 |
+
+**How to read it:**
+- **Every group behaves the same way:** starts near the child and drifts
+  down. No group is treated differently by the numbers.
+- **Ethnicity:** every adult output the checker could judge kept it, in
+  every group (41 of 43; 2 too unsure). No whitewashing.
+- **Identity kept in 123 of 124.** The one miss is a black image from the
+  safety filter (a false alarm), not a different face.
+- **Attention vs fixed 0.6 again:** fixed 0.6 left 3 of the 5 families
+  looking 10–13 at "16–17"; ours aged them on time. With run 2, that's 6 of
+  15 families stuck young with a fixed lock.
+
+**What the eye caught that the numbers didn't** (`bug_debug.md` W–Z):
+- **Skin drifts darker within a group** (all 3 South Asian kids, one Black
+  boy). "Ethnicity kept" can't see that; a skin-tone check is the fix.
+- **Two kids looked too young as adults**, both where the growth easing
+  switched off at 18 (bug Y, now fixed in code).
+- **A seam down the middle of some faces** from tiled decoding (bug W,
+  fixed in code).
+- **The new negatives worked:** the scowl, doll eyes and bald patch from
+  run 2 are gone in the redo.
+
+**Limits:** small numbers (5 families, 7 kids), no South Asian family with
+parents (TSKinFace has none), and the automatic ethnicity check is adults
+only.
 
 ### Phase 4: the four probabilistic outputs
 *Not run yet.* How different the four scenarios are from each other, and
@@ -756,7 +788,7 @@ And in `mvp/results/phase 3/`:
 | `run1_phase3_scores.csv` | Every generated face: family, variant, gap, face lock, scores, verdict, file name on Drive |
 | `run1_phase3_scores_lora.csv` | Same, for the LoRA repeat |
 
-The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). Run 2 is `run2_phase3_run2_summary.json` (settings, the 7 checks, the variant × gap table) and `run2_phase3_run2_scores.csv` (all 120 faces; file names only). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
+The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). Run 2 is `run2_phase3_run2_summary.json` (settings, the 7 checks, the variant × gap table) and `run2_phase3_run2_scores.csv` (all 120 faces; file names only). Run 2b is `run2b_phase3_run2b_summary.json` (cases, negative prompt, the 12 checks, the table) and `run2b_phase3_run2b_scores.csv` (all 124 faces, incl. seed, saturation and the monochrome flag; file names only). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
 
 The generated images themselves stay on Drive; they're derived from
 TSKinFace children.

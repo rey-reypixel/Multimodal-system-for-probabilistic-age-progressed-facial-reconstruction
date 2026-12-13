@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Run 2 on SDXL passed all 7 checks, but it was East Asian only and faces look off at full size (bugs U, V). Run 2b notebook ready |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ✅ Runs 2 and 2b passed every check (244 faces; white, Black, South Asian, East Asian). Open: skin drifting darker within a group (X); fixes W, Y to confirm on the next GPU run |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -846,6 +846,37 @@ Asian kids, which is exactly where run 1's whitewashing (bug N) showed up.
 - Contact sheets at 384 px, and this time every face gets a full-size look
   before anything is called done.
 
+### Run 2b: the results (13 Dec 2026, T4)
+
+124 faces: 5 TSKinFace families (3 white, 2 Black), 7 UTKFace kids (white,
+Black, South Asian), and a redo of run 2's two worst. **All 12 checks
+passed**, and this time every face was looked at properly.
+
+**What went right:**
+- **No whitewashing in any group.** Every adult face the checker could
+  judge kept the asked ethnicity, and they look right.
+- **Identity kept in 123/124** (the one miss is a safety-filter false
+  alarm that came back black).
+- **The new negatives worked:** run 2's scowl, doll eyes and bald patch
+  are gone in the same-seed redo.
+- **Attention vs fixed, again:** fixed 0.6 got 3 of 5 families stuck
+  looking 10–13 at "16–17"; ours didn't. That's 6 of 15 across both runs.
+  It's the clearest evidence for the patent's attention so far.
+- **Two seeds agree** on age and look, so what we see is the method.
+
+**What the review caught:**
+- **Bug Y:** the growth easing switched off at 18, so two kids looked 12–18
+  as adults. Fixed in code: the easing now holds steady past 18.
+- **Bug W:** a seam down the middle of some faces, from decoding the image
+  in tiles on the T4. Fixed: decode whole, tiles only if memory runs out.
+- **Bug X (open):** South Asian kids and one Black boy aged into darker
+  skin than their photo. The ethnicity check only asks "which group", so it
+  can't see this. Next: a skin-tone measurement as a check.
+- Small: a hat copied from an input photo, one safety-filter false alarm.
+
+**Honest limits:** small numbers, no South Asian family with parents
+(TSKinFace has none), the automatic ethnicity check covers adults only.
+
 ### Do we need a better model? (13 Dec 2026)
 
 Short answer: **not yet.** Most of run 2's weirdness isn't SDXL's fault, so
@@ -1084,10 +1115,9 @@ lock, 3 of 10 kids got stuck young; with the attention-set lock, none did.
 
 ## What's next
 
-- **Phase 3:** run 2b. First a short pick run (sheets of candidate
-  families and UTKFace kids on Drive), then choosing them by eye, then the
-  generation run. Leftovers: FMSD-101-D's age (bug T) and bug P (one
-  confident parent + one "unknown").
+- **Phase 3:** done, with leftovers: confirm fixes W and Y on the next GPU
+  run (Phase 4's run will do), a skin-tone check for bug X, FMSD-101-D's
+  age (T), bug P (one confident parent + one "unknown").
 - **Evaluation that tests what's distinctive about the patent.** Prior art
   already ages children's faces, and one paper already uses the parents, so
   every evaluation should test the parts that are ours, each against a
