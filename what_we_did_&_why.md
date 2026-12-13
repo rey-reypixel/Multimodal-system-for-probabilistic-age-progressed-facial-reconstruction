@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Young kids now age (bug S fixed); output ethnicity check replaced (bug R fixed). Next: full run 2 |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Young kids now age (bug S fixed); output ethnicity check replaced (bug R fixed). Run 2 notebook ready |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -790,8 +790,14 @@ portraits were checked by eye first, to make sure SDXL drew what was asked.
 ## What's next
 
 - **Phase 3:**
-  - Then a full run 2 on SDXL (10 families, with and without parents,
-    fixed 0.6).
+  - Full run 2 on SDXL: `mvp/phase3_run2.ipynb` is ready.
+    - Same 10 families as run 1, 3 variants (ours / fixed 0.6 / no
+      parents), 4 gaps: 120 faces, about 70 min on a T4.
+    - Current ages are set by eye, and corrected a lot: run 1's model read
+      a 1-year-old as 3 and a 2-year-old as 5.
+    - Ethnicity is stated, and the CLIP probe does the ethnicity check.
+    - Resumable per family. It also shows run 1 vs run 2 similarity side
+      by side.
 - **Phase 5:** the demo app is built (`mvp/app.py`, `APP.md`) and was
   shown to the mentor. It needs a proper run on a GPU.
 - **Phase 4–7:** the four-output loop, a Gradio app, a sanity eval on FG-NET,
