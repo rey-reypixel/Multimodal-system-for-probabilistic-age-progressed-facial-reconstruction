@@ -73,6 +73,9 @@ ETHNICITY_WORDS = {
     "other": None, "unknown": None,
 }
 
+# Bug X: a stated skin tone, said in the prompt as "with <tone> skin".
+SKIN_TONES = ("unknown", "fair", "light", "light brown", "medium brown", "dark brown", "deep brown")
+
 # "headshot" made SD draw the face filling the frame (run 1, bug K): ask for
 # head and shoulders with the whole head in frame instead.
 PROMPT_TEMPLATE = (
@@ -103,6 +106,9 @@ NEGATIVE_PROMPT = (
 #    "adult, mature" pushed them younger still, so here only "baby, toddler".
 #  - under 6 and adults: nothing extra.
 MINOR_NEGATIVE = "toddler, adult, mature, stubble, beard, wrinkles, "
+# Fix-check (bug Y): toddlers aged to "18-24" still looked 10-17. Adults had
+# no age-band negative at all. Opt-in until a GPU run shows it helps.
+ADULT_NEGATIVE = "child, teenager, baby face, chubby cheeks, "
 CHILD_NEGATIVE = "baby, toddler, "
 ADULT_AGE = 18
 TEEN_AGE = 13
@@ -114,7 +120,8 @@ def _article(age: int) -> str:
     return "an" if str(age).startswith("8") or age in (11, 18) else "a"
 
 
-def subject_phrase(age: float, gender: str = "unknown", ethnicity: str = "unknown") -> str:
+def subject_phrase(age: float, gender: str = "unknown", ethnicity: str = "unknown",
+                   skin_tone: str = "unknown") -> str:
     """'a 14-year-old East Asian girl'. Age is the APPEARANCE age (core's
     target_age, already adjusted for medical conditions)."""
     a = max(0, int(round(age)))
@@ -140,10 +147,15 @@ def subject_phrase(age: float, gender: str = "unknown", ethnicity: str = "unknow
     words = f"{age_part}{eth + ' ' if eth else ''}{noun}"
     if a <= 1:
         head = "an" if words[0] in "aeiouAEIOU" else "a"
+    tone = (skin_tone or "unknown").strip().lower()
+    if tone in SKIN_TONES[1:]:
+        words += f" with {tone} skin"
     return f"{head} {words}"
 
 
-def negative_prompt_for(age: float) -> str:
+def negative_prompt_for(age: float, adult_negative: bool = False) -> str:
+    if age >= ADULT_AGE and adult_negative:
+        return ADULT_NEGATIVE + NEGATIVE_PROMPT
     if TEEN_AGE <= age < ADULT_AGE:
         return MINOR_NEGATIVE + NEGATIVE_PROMPT
     if CHILD_AGE <= age < TEEN_AGE:
@@ -157,8 +169,16 @@ def build_prompt(cond: core.Conditioning, ctx: core.Context) -> tuple:
     parents; never from the child's photo. "unknown" stays out of the prompt.
     Medical conditions aren't named: they already changed cond.target_age,
     which is what the face should look like."""
-    subject = subject_phrase(cond.target_age, ctx.gender, ctx.ethnicity)
+    subject = subject_phrase(cond.target_age, ctx.gender, ctx.ethnicity,
+                             getattr(ctx, "skin_tone", "unknown"))
     return PROMPT_TEMPLATE.format(subject=subject), negative_prompt_for(cond.target_age)
+
+
+def prompt_without_ethnicity(cond: core.Conditioning, ctx: core.Context) -> str:
+    """The same prompt with the ethnicity word left out (skin tone kept)."""
+    subject = subject_phrase(cond.target_age, ctx.gender, "unknown",
+                             getattr(ctx, "skin_tone", "unknown"))
+    return PROMPT_TEMPLATE.format(subject=subject)
 
 
 def check_token_budget(tokenizer, *texts) -> list:
@@ -255,7 +275,8 @@ def save_generated(g: Generated, out_dir: str, tag: str = "") -> str:
 def context_record(ctx: core.Context) -> dict:
     return {"gender": ctx.gender, "ethnicity": ctx.ethnicity,
             "ethnicity_source": getattr(ctx, "ethnicity_source", "stated"),
-            "conditions": list(ctx.conditions or ())}
+            "conditions": list(ctx.conditions or ()),
+            "skin_tone": getattr(ctx, "skin_tone", "unknown")}
 
 
 # Faces change shape fastest in early childhood and stop around 18. How far a
@@ -364,33 +385,51 @@ class _FaceIDGenerator:
     def generate(self, cond: core.Conditioning, ctx: core.Context, seed: int = 0,
                  steps: int = 30, guidance_scale: Optional[float] = None,
                  ip_scale: Optional[float] = None, prompt: Optional[str] = None,
-                 face_image=None, structure_scale: Optional[float] = None) -> Generated:
+                 face_image=None, structure_scale: Optional[float] = None,
+                 negative_prompt: Optional[str] = None,
+                 ethnicity_weight: float = 1.0) -> Generated:
         """One face. `ip_scale` overrides the attention-derived face lock
         (only for comparisons, e.g. the prior-trials fixed 0.6; no growth
         prior then). On the attention path the FaceID strength used is the
         lock eased by the growth prior (faceid_scale_for). `face_image`
         (PIL, aligned crop of the CHILD from faces.FaceEncoder.aligned_face) is
-        required by SDXL PlusV2 and ignored by SD1.5."""
+        required by SDXL PlusV2 and ignored by SD1.5.
+        `negative_prompt` overrides the age-band negative (comparisons).
+        `ethnicity_weight` < 1 (SDXL only, bug X) blends the text encoding of
+        the prompt with and without the ethnicity word, so the word pulls
+        less: 1 = as written, 0 = no word."""
         if self.needs_face_image and face_image is None:
             raise ValueError(f"{self.name} needs face_image: an aligned crop of the child's face")
+        w = float(ethnicity_weight)
+        if not 0.0 <= w <= 1.0:
+            raise ValueError("ethnicity_weight must be between 0 and 1")
+        blend = {}
+        if w < 1.0:
+            if not self.needs_face_image:
+                raise NotImplementedError("ethnicity_weight needs the SDXL generator")
+            if prompt is not None:
+                raise ValueError("ethnicity_weight blends the built prompt; don't pass prompt= too")
+            blend = {"pos_alt": prompt_without_ethnicity(cond, ctx), "word_weight": w}
         torch = self.torch
         guidance_scale = self.default_guidance if guidance_scale is None else guidance_scale
         pos, neg = build_prompt(cond, ctx)
         pos = prompt or pos
+        neg = negative_prompt or neg
         self.check_tokens(pos, neg)
         scale, fid_scale, s_scale = resolve_scales(cond, ctx, ip_scale, structure_scale,
                                                    self.needs_face_image)
         self.pipe.set_ip_adapter_scale(fid_scale)
         embeds = torch.from_numpy(faceid_embeds(cond.face_embedding)).to(self.device, dtype=self.dtype)
         gen = torch.Generator(device="cpu" if self.offload else self.device).manual_seed(int(seed))
-        image, flagged = self._sample(pos, neg, embeds, gen, steps, guidance_scale, face_image, s_scale)
+        image, flagged = self._sample(pos, neg, embeds, gen, steps, guidance_scale, face_image, s_scale,
+                                      **blend)
         return Generated(
             image=image, prompt=pos, negative_prompt=neg, seed=int(seed),
             ip_adapter_scale=scale, appearance_age=float(cond.target_age),
             current_age=float(ctx.current_age), elapsed_years=float(ctx.elapsed_years),
             steps=steps, guidance_scale=guidance_scale, nsfw_flagged=flagged,
             models=dict(self.models), structure_scale=s_scale, faceid_scale=fid_scale,
-            context=context_record(ctx),
+            context={**context_record(ctx), "ethnicity_weight": w},
             created_at=datetime.datetime.now().isoformat(timespec="seconds"))
 
 
@@ -549,7 +588,8 @@ class SDXLGenerator(_FaceIDGenerator):
     def _projection(self):
         return self.pipe.unet.encoder_hid_proj.image_projection_layers[0]
 
-    def _sample(self, pos, neg, embeds, gen, steps, guidance_scale, face_image, s_scale):
+    def _sample(self, pos, neg, embeds, gen, steps, guidance_scale, face_image, s_scale,
+                pos_alt=None, word_weight=1.0):
         torch = self.torch
         clip_embeds = self.pipe.prepare_ip_adapter_image_embeds(
             [[face_image.convert("RGB")]], None, torch.device(self.device), 1, True)[0]
@@ -557,7 +597,11 @@ class SDXLGenerator(_FaceIDGenerator):
         proj.clip_embeds = clip_embeds.to(dtype=self.dtype)
         proj.shortcut = True              # PlusV2
         proj.shortcut_scale = s_scale
-        out = self.pipe(prompt=pos, negative_prompt=neg, ip_adapter_image_embeds=[embeds],
+        if pos_alt is None:
+            text = {"prompt": pos, "negative_prompt": neg}
+        else:
+            text = blend_prompt_embeds(self.pipe, pos, pos_alt, neg, word_weight, torch.device(self.device))
+        out = self.pipe(**text, ip_adapter_image_embeds=[embeds],
                         num_inference_steps=steps, guidance_scale=guidance_scale, generator=gen,
                         height=self.size, width=self.size, output_type="latent")
         image, tiled = decode_latents(self.pipe, out.images, torch, allow_tiled=self.vae_tiling)
@@ -578,6 +622,20 @@ class SDXLGenerator(_FaceIDGenerator):
 
 
 GENERATORS = {"sd15": Generator, "sdxl": SDXLGenerator}
+
+
+def blend_prompt_embeds(pipe, pos, pos_alt, neg, weight, device) -> dict:
+    """SDXL text encodings: weight * enc(pos) + (1 - weight) * enc(pos_alt),
+    for both the per-token and the pooled embeddings. The negative is
+    encoded once, as usual. Returned as the pipe's *_embeds keyword args."""
+    def enc(p):
+        return pipe.encode_prompt(prompt=p, device=device, num_images_per_prompt=1,
+                                  do_classifier_free_guidance=True, negative_prompt=neg)
+    pe, npe, ppe, nppe = enc(pos)
+    pe2, _, ppe2, _ = enc(pos_alt)
+    return {"prompt_embeds": weight * pe + (1 - weight) * pe2,
+            "pooled_prompt_embeds": weight * ppe + (1 - weight) * ppe2,
+            "negative_prompt_embeds": npe, "negative_pooled_prompt_embeds": nppe}
 
 
 def make_generator(model: str = "sdxl", **kwargs) -> _FaceIDGenerator:

@@ -660,7 +660,14 @@ at full size. What the review found:
   *state* a skin tone too (e.g. "light brown skin"), as one more context
   field next to ethnicity. It's stated, not guessed from the photo, which
   fits the rule that demographics never come from the child's photo.
-- **Next idea:** a middle setting. Encode the prompt with and without the
+- **Built for fix-check 2:** `generate(..., ethnicity_weight=0.5)` blends
+  the SDXL text encoding with and without the word (`blend_prompt_embeds`),
+  and `Context.skin_tone` (stated: fair / light / light brown / medium brown
+  / dark brown / deep brown) adds "with light brown skin" to the prompt.
+  Prompt only, not in the context vector yet. `mvp/phase3_fixcheck2.ipynb`
+  tries blend, tone, and both. The fair skin number there compares outputs
+  with each other: does skin drift darker from +8 to +20?
+- **Next idea (original note):** a middle setting. Encode the prompt with and without the
   word and blend the two (e.g. 50/50), so the word pulls less hard. And
   judge skin by eye on the sheets, not with the number against the photo.
   A fairer number would compare outputs *to each other* (all lit the same),
@@ -696,6 +703,10 @@ at full size. What the review found:
   cheeks"; adults have token room), and/or dropping the structure adapter
   (the toddler-crop proportions) at adult targets. Only lower FaceID's floor
   if those aren't enough: FMD-49-D is 0.23, close to the "lost" line.
+- **Built for fix-check 2:** `ADULT_NEGATIVE` (opt-in via
+  `negative_prompt_for(age, adult_negative=True)` or `generate(...,
+  negative_prompt=)`), and `structure_scale=0.0` turns the structure adapter
+  off. `mvp/phase3_fixcheck2.ipynb` tries both at adult ages.
 
 #### Z. Smaller things
 - **One safety-filter false alarm:** FMSD-209-D's "17" (a plain portrait)

@@ -131,6 +131,10 @@ class Context:
     ethnicity: str = "unknown"
     gender: str = "unknown"
     ethnicity_source: str = "stated"     # or "inferred from parents" (resolve_ethnicity)
+    # Stated by the family, never measured from the photo (bug X: one
+    # ethnicity word can't hold a light-skinned Black or mixed child).
+    # Prompt only for now; not part of the context vector.
+    skin_tone: str = "unknown"
 
 
 def resolve_ethnicity(stated: str, parent_guesses: Sequence[str] = ()) -> tuple:

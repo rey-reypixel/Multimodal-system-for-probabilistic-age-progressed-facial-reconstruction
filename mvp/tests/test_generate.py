@@ -482,3 +482,65 @@ def test_skin_ita_orders_skin_tones_and_flags_a_shift():
 
 def test_negative_keeps_hats_out_again():
     assert "hat," in gen.NEGATIVE_PROMPT                     # run 2b: an input's hat carried over
+
+
+def test_stated_skin_tone_goes_in_the_prompt():
+    assert gen.subject_phrase(21, "male", "black", "light brown") == \
+        "a 21-year-old Black young man with light brown skin"
+    assert gen.subject_phrase(21, "male", "black", "purple") == "a 21-year-old Black young man"   # unknown word ignored
+    cond, ctx = conditioning(ethnicity="south asian", gender="female", skin_tone="light brown")
+    pos, _ = gen.build_prompt(cond, ctx)
+    alt = gen.prompt_without_ethnicity(cond, ctx)
+    assert "South Asian" in pos and "South Asian" not in alt
+    assert "with light brown skin" in pos and "with light brown skin" in alt
+    assert gen.context_record(ctx)["skin_tone"] == "light brown"
+
+
+def test_adult_negative_is_opt_in_and_adult_only():
+    assert gen.negative_prompt_for(24) == gen.NEGATIVE_PROMPT
+    assert gen.negative_prompt_for(24, adult_negative=True).startswith("child, teenager, baby face")
+    assert gen.negative_prompt_for(16, adult_negative=True) == gen.MINOR_NEGATIVE + gen.NEGATIVE_PROMPT
+
+
+def test_real_clip_token_budget_with_skin_tones():
+    transformers = pytest.importorskip("transformers")
+    try:
+        tok = transformers.CLIPTokenizer.from_pretrained("openai/clip-vit-large-patch14")
+    except Exception:
+        pytest.skip("CLIP tokenizer not downloadable here")
+    texts = [gen.ADULT_NEGATIVE + gen.NEGATIVE_PROMPT]
+    for age in (8, 15, 25):
+        for e in core.ETHNICITIES:
+            for t in gen.SKIN_TONES:
+                texts.append(gen.PROMPT_TEMPLATE.format(subject=gen.subject_phrase(age, "female", e, t)))
+    assert max(gen.check_token_budget(tok, *texts)) <= gen.CLIP_MAX_TOKENS
+
+
+class _Enc:
+    """Fake SDXL encode_prompt: the embedding is a number derived from the prompt."""
+    def __init__(self):
+        self.calls = []
+
+    def encode_prompt(self, prompt, device, num_images_per_prompt, do_classifier_free_guidance, negative_prompt):
+        self.calls.append(prompt)
+        v = np.full((1, 3), float(len(prompt)))
+        return v, np.zeros((1, 3)), v[:, :2], np.zeros((1, 2))
+
+
+def test_blend_prompt_embeds_mixes_with_and_without_the_word():
+    pipe = _Enc()
+    out = gen.blend_prompt_embeds(pipe, "a" * 10, "a" * 4, "neg", 0.5, "cpu")
+    assert pipe.calls == ["a" * 10, "a" * 4]
+    assert np.allclose(out["prompt_embeds"], 7.0) and np.allclose(out["pooled_prompt_embeds"], 7.0)
+    assert set(out) == {"prompt_embeds", "pooled_prompt_embeds", "negative_prompt_embeds",
+                        "negative_pooled_prompt_embeds"}
+
+
+def test_ethnicity_weight_is_checked_before_any_model_call():
+    g = gen.SDXLGenerator.__new__(gen.SDXLGenerator)
+    g.check_tokens = lambda *t: None
+    cond, ctx = conditioning(ethnicity="black")
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        g.generate(cond, ctx, face_image=object(), ethnicity_weight=1.5)
+    with pytest.raises(ValueError, match="prompt="):
+        g.generate(cond, ctx, face_image=object(), ethnicity_weight=0.5, prompt="x")

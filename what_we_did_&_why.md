@@ -1122,8 +1122,10 @@ lock, 3 of 10 kids got stuck young; with the attention-set lock, none did.
   skin-tone number can't be trusted against the child's photo (photo
   lighting varies), and dropping the ethnicity word brings whitewashing
   back for South Asian kids (it worked for the light-skinned Black boy).
-  Next try: blend the prompt with and without the word, and a stated
-  skin-tone field. Also
+  Next try, built as `mvp/phase3_fixcheck2.ipynb` (48 faces): adult-only
+  negatives (with and without the structure adapter) for Y; for X, the
+  prompt half with and half without the word, a family-stated skin tone,
+  and both. Also
   FMSD-101-D's age (T) and bug P (one confident parent + one "unknown").
 - **Evaluation that tests what's distinctive about the patent.** Prior art
   already ages children's faces, and one paper already uses the parents, so
