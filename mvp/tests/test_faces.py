@@ -272,3 +272,14 @@ def test_detection_by_group():
     assert rows[("ethnicity", "white")]["failed_after_%"] == 50.0
     assert rows[("ethnicity", "black")]["failed_before_%"] == 0.0
     assert rows[("age", "0-6")]["failed_after_%"] == 100.0
+
+
+def test_unpad_bbox_maps_back_to_original_pixels():
+    img = np.zeros((64, 80, 3), np.uint8)
+    padded = faces.upscale_and_pad(img, pad_frac=0.3)
+    s = 320 / 64
+    py, px = round(320 * 0.3), round(400 * 0.3)
+    assert padded.shape[:2] == (320 + 2 * py, 400 + 2 * px)
+    box = (px + 10 * s, py + 8 * s, px + 50 * s, py + 60 * s)
+    assert faces.unpad_bbox(box, img.shape, 0.3) == pytest.approx((10, 8, 50, 60))
+    assert faces.unpad_bbox((5, 6, 90, 90), img.shape, None) == (5, 6, 80, 64)   # direct: clipped only

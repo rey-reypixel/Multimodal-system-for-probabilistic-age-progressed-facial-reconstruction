@@ -452,3 +452,33 @@ def test_decode_latents_whole_first_tiles_only_on_oom():
     pipe, _ = _fake_pipe(oom_untiled=True)
     with pytest.raises(_FakeTorch.cuda.OutOfMemoryError):
         gen.decode_latents(pipe, np.ones((1, 4, 2, 2)), _FakeTorch, allow_tiled=False)
+
+
+def test_skin_ita_orders_skin_tones_and_flags_a_shift():
+    from PIL import Image
+    light, mid, dark = (236, 200, 180), (198, 140, 105), (95, 60, 45)
+    itas = [gen.skin_ita(Image.new("RGB", (64, 64), c)) for c in (light, mid, dark)]
+    assert itas[0] > 41 > itas[1] > itas[2] and itas[2] < 10   # light > intermediate > brown/dark
+    assert gen.skin_ita(Image.new("RGB", (64, 64), mid), bbox=(0, 0, 2, 2)) is None   # no usable face box
+    # only the cheek band of the box counts: a dark hat and hair above it don't
+    img = Image.new("RGB", (100, 100), mid)
+    img.paste((20, 20, 20), (0, 0, 100, 40))
+    assert gen.skin_ita(img, bbox=(0, 0, 100, 100)) == pytest.approx(itas[1], abs=0.5)
+
+    child = unit(10)
+    out_emb = with_cos(child, 0.45, 12)
+    darker = gen.score_generated(FakeEncoder(out_emb), generated(image=Image.new("RGB", (64, 64), dark)),
+                                 child, child_ita=itas[1])
+    assert darker["skin_shift"] == "darker" and darker["ita_shift"] < -gen.SKIN_SHIFT_LIMIT
+    same = gen.score_generated(FakeEncoder(out_emb), generated(image=Image.new("RGB", (64, 64), mid)),
+                               child, child_ita=itas[1])
+    assert same["skin_shift"] is None and abs(same["ita_shift"]) < 1
+    lighter = gen.score_generated(FakeEncoder(out_emb), generated(image=Image.new("RGB", (64, 64), light)),
+                                  child, child_ita=itas[2])
+    assert lighter["skin_shift"] == "lighter"                # whitewashing of tone, caught too
+    no_child = gen.score_generated(FakeEncoder(out_emb), generated(), child)
+    assert no_child["skin_ita"] is not None and no_child["ita_shift"] is None
+
+
+def test_negative_keeps_hats_out_again():
+    assert "hat," in gen.NEGATIVE_PROMPT                     # run 2b: an input's hat carried over

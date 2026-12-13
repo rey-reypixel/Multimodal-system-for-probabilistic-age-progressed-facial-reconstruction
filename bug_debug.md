@@ -606,7 +606,7 @@ at full size. What the review found:
   GPU runs out of memory does it retry with tiles (and counts how often).
   An L4 never tiled. Test with fake objects; real check on the next GPU run.
 
-#### X. Some faces come out darker-skinned than the child ⚠️ open
+#### X. Some faces come out darker-skinned than the child 🟡 now measured, not yet fixed
 - **What:** all 3 South Asian UTKFace kids and the Black boy FMSD-191-S
   aged into noticeably darker skin than their input photo, with heavier
   brows. Some dark skin also looks orange-red and plasticky, or ashy grey.
@@ -619,6 +619,19 @@ at full size. What the review found:
   ethnicity word when the child's photo is clear and trusted, keep it for
   long gaps where whitewashing showed up); a photorealistic SDXL fine-tune
   may render dark skin better.
+- **Done so far: we can now see it.** `skin_ita()` measures skin tone as
+  ITA°, the standard dermatology number (from the CIELAB lightness and
+  yellowness of the skin; higher = lighter). It reads only the cheek/nose
+  band of the face box, so hair, brows and hats don't count, and ignores
+  shadows and shine. `score_generated(..., child_ita=)` adds `skin_ita`,
+  `ita_shift` (output minus child) and `skin_shift` ("darker"/"lighter"
+  past 15°, about one skin-tone band). It catches both directions, so a
+  lighter shift (whitewashing of tone) gets flagged too. To get the
+  child's number, the face encoder now reports where it found the face
+  (`FaceResult.bbox`, mapped back through the padding ladder).
+- **Still to do:** check the 15° limit against run 2b's faces (the ones we
+  called darker by eye should be flagged, the rest not), then try the
+  prompt fix and compare.
 
 #### Y. The growth easing switched off at 18 ✅ fixed in code, to confirm
 - **What:** two kids looked years too young as adults: FMSD-191-S at "21"
@@ -638,8 +651,9 @@ at full size. What the review found:
 - **One safety-filter false alarm:** FMSD-209-D's "17" (a plain portrait)
   came back black. 1 in 124. It also tripped the black-and-white flag,
   which is why that showed 0.8%; real black-and-white faces: 0.
-- **Hat carried over** from a UTKFace input (see U). "hat" goes back into
-  the negatives next time there's token room.
+- **Hat carried over** from a UTKFace input (see U). ✅ "hat" is back in
+  the negatives; the teen negative is now exactly CLIP's 77 tokens, so the
+  next word in needs one out.
 - **Fixed 0.6 got stuck young again in 3 of 5 families** (FMD-182-D,
   FMSD-209-D, FMD-203-D: "16–17" looking 10–13). Across runs 2 and 2b
   that's 6 of 15 families; ours only where bug Y switched the easing off.

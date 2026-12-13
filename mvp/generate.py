@@ -87,10 +87,12 @@ PROMPT_TEMPLATE = (
 # black-and-white faces. Those went in; out went words SDXL never needed
 # (glamour, jewelry, hat, sunglasses, busy background, cut off forehead,
 # looking away, low quality) to keep the teen negative within CLIP's 77 tokens.
+# Run 2b: a UTKFace girl's knitted hat carried into her older faces, so "hat"
+# is back (2 tokens; the teen negative is now exactly 77).
 NEGATIVE_PROMPT = (
     "picture frame, document, text, watermark, collage, two people, "
     "close-up, cropped head, cut off chin, "
-    "frowning, scowling, crying, patchy hair, bald patch, glassy eyes, monochrome, "
+    "frowning, scowling, crying, patchy hair, bald patch, hat, glassy eyes, monochrome, "
     "heavy makeup, profile view, rim light, blurry, deformed"
 )
 
@@ -604,17 +606,78 @@ def colour_saturation(image) -> float:
     return float(hsv[:, :, 1].mean() / 255.0)
 
 
+# Bug X (run 2b): South Asian kids and one Black boy aged into DARKER skin than
+# their photo. "Ethnicity kept" only asks which group, so it can't see a shift
+# inside one. ITA (individual typology angle, degrees) is the standard
+# dermatology skin-tone number: atan((L* - 50) / b*) on CIELAB skin pixels.
+# Higher = lighter (> 55 very light ... < -30 dark); the bands are ~15-20
+# degrees wide. SKIN_SHIFT_LIMIT is a first guess (about one band), to be
+# checked against the run 2b faces we judged by eye.
+SKIN_SHIFT_LIMIT = 15.0
+
+
+def _srgb_to_lab(rgb: np.ndarray) -> np.ndarray:
+    """sRGB (0-255, ...x3) to CIELAB (D65)."""
+    c = np.asarray(rgb, dtype=np.float64) / 255.0
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    m = np.array([[0.4124564, 0.3575761, 0.1804375],
+                  [0.2126729, 0.7151522, 0.0721750],
+                  [0.0193339, 0.1191920, 0.9503041]])
+    xyz = c @ m.T / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(xyz > 216 / 24389, np.cbrt(xyz), (24389 / 27 * xyz + 16) / 116)
+    L = 116 * f[..., 1] - 16
+    a = 500 * (f[..., 0] - f[..., 1])
+    b = 200 * (f[..., 1] - f[..., 2])
+    return np.stack([L, a, b], axis=-1)
+
+
+def skin_ita(image, bbox=None) -> Optional[float]:
+    """Skin tone of the face as ITA degrees (higher = lighter), or None.
+    Uses the cheek/nose band of the face box (below the eyes, above the
+    mouth corners: no hair, brows or hats), drops shadows and highlights, and
+    takes medians so a stray pixel can't move it. Without a box, the centre
+    of the image (fine for tight face crops like TSKinFace/UTKFace)."""
+    rgb = np.asarray(image.convert("RGB") if hasattr(image, "convert") else image)
+    h, w = rgb.shape[:2]
+    x1, y1, x2, y2 = bbox[:4] if bbox is not None else (0, 0, w, h)
+    bw, bh = x2 - x1, y2 - y1
+    if bw < 4 or bh < 4:
+        return None
+    xa, xb = int(x1 + 0.2 * bw), int(x1 + 0.8 * bw)
+    ya, yb = int(y1 + 0.45 * bh), int(y1 + 0.75 * bh)
+    patch = rgb[max(0, ya):min(h, yb), max(0, xa):min(w, xb)].reshape(-1, 3)
+    if len(patch) < 16:
+        return None
+    lab = _srgb_to_lab(patch)
+    keep = (lab[:, 0] > 15) & (lab[:, 0] < 95)
+    if keep.sum() < 16:
+        return None
+    L, b = np.median(lab[keep, 0]), np.median(lab[keep, 2])
+    return float(np.degrees(np.arctan2(L - 50.0, b)))
+
+
+def face_skin_ita(encoder, image) -> Optional[float]:
+    """ITA of the face the encoder finds in `image` (PIL or BGR array)."""
+    bgr = pil_to_bgr(image) if hasattr(image, "convert") else image
+    r = encoder.embed(bgr)
+    return skin_ita(np.ascontiguousarray(bgr[:, :, ::-1]), getattr(r, "bbox", None))
+
+
 def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
                     parent_embs: Optional[dict] = None,
                     calibration: Optional[core.Calibration] = None,
                     guard=None,
-                    eth_checker=None, clip=None) -> dict:
+                    eth_checker=None, clip=None,
+                    child_ita: Optional[float] = None) -> dict:
     """Measure one output with ArcFace (the same encoder as Phase 2):
       face_found       is there a proper face at all?
       sim_child        does it still look like the input child?
       expected_sim     how similar a REAL person stays after this many years (FG-NET curve)
       verdict          identity only: "kept" | "lost" | "no face"  (age is NOT judged here)
       monochrome       a black-and-white output (low colour saturation)
+      skin_ita         the face's skin tone (ITA degrees, higher = lighter)
+      ita_shift        skin_ita - child_ita (the input child's, if given)
+      skin_shift       "darker" | "lighter" past SKIN_SHIFT_LIMIT, else None (bug X)
       sim_<parent>     resemblance to each parent given
       est_age          the face model's age guess
       age_error        est_age - asked age, ONLY for adult targets: the guess
@@ -640,11 +703,21 @@ def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
            "est_ethnicity": None, "ethnicity_kept": None}
     out["saturation"] = round(colour_saturation(g.image), 3)
     out["monochrome"] = out["saturation"] < MONOCHROME_SATURATION
+    out["skin_ita"] = out["ita_shift"] = out["skin_shift"] = None
     if not out["face_found"]:
         out["verdict"] = "no face"
         return out
     if child_emb is not None:
         out["sim_child"] = round(float(r.emb @ np.asarray(child_emb, dtype=np.float32)), 3)
+    ita = skin_ita(g.image, getattr(r, "bbox", None))
+    if ita is not None:
+        out["skin_ita"] = round(ita, 1)
+        if child_ita is not None:
+            out["ita_shift"] = round(ita - float(child_ita), 1)
+            if out["ita_shift"] <= -SKIN_SHIFT_LIMIT:
+                out["skin_shift"] = "darker"
+            elif out["ita_shift"] >= SKIN_SHIFT_LIMIT:
+                out["skin_shift"] = "lighter"
     for slot, e in (parent_embs or {}).items():
         if e is not None:
             out[f"sim_{slot}"] = round(float(r.emb @ np.asarray(e, dtype=np.float32)), 3)

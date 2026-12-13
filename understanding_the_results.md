@@ -733,6 +733,13 @@ two seeds, fixed 0.6 on the families. **All 12 checks passed.**
 - **The new negatives worked:** the scowl, doll eyes and bald patch from
   run 2 are gone in the redo.
 
+**New from the next run on: `skin_ita`, `ita_shift`, `skin_shift`.** Skin
+tone as an angle (ITA°): roughly above 55 very light, 41–55 light, 28–41
+intermediate, 10–28 tan, −30–10 brown, below −30 dark. `ita_shift` is the
+output minus the child; "darker"/"lighter" means it moved by 15° or more,
+about one band. Ageing and lighting move it a bit on their own, so a few
+degrees means nothing; a whole band is what bug X looked like.
+
 **Limits:** small numbers (5 families, 7 kids), no South Asian family with
 parents (TSKinFace has none), and the automatic ethnicity check is adults
 only.

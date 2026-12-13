@@ -1116,8 +1116,10 @@ lock, 3 of 10 kids got stuck young; with the attention-set lock, none did.
 ## What's next
 
 - **Phase 3:** done, with leftovers: confirm fixes W and Y on the next GPU
-  run (Phase 4's run will do), a skin-tone check for bug X, FMSD-101-D's
-  age (T), bug P (one confident parent + one "unknown").
+  run (Phase 4's run will do); bug X is now measured (a skin-tone number,
+  ITA°, input vs output) but its 15° limit needs checking on run 2b's faces
+  and the prompt fix still needs trying; FMSD-101-D's age (T), bug P (one
+  confident parent + one "unknown").
 - **Evaluation that tests what's distinctive about the patent.** Prior art
   already ages children's faces, and one paper already uses the parents, so
   every evaluation should test the parts that are ours, each against a

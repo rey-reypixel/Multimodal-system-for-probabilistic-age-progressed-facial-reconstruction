@@ -169,6 +169,20 @@ class FaceResult:
     det_score: Optional[float] = None
     warnings: list = field(default_factory=list)
     ladder_version: int = LADDER_VERSION
+    bbox: Optional[tuple] = None       # (x1, y1, x2, y2) in the ORIGINAL image's pixels
+
+
+def unpad_bbox(bbox, orig_shape, pad_frac: Optional[float], min_side: int = 320) -> tuple:
+    """Map a box found on upscale_and_pad(img) back to img's own pixels."""
+    x1, y1, x2, y2 = (float(v) for v in bbox[:4])
+    h, w = orig_shape[:2]
+    if pad_frac is not None:
+        s = max(1.0, min_side / min(h, w))
+        sh, sw = round(h * s), round(w * s)
+        py, px = round(sh * pad_frac), round(sw * pad_frac)
+        x1, x2 = (x1 - px) / s, (x2 - px) / s
+        y1, y2 = (y1 - py) / s, (y2 - py) / s
+    return (max(0.0, x1), max(0.0, y1), min(float(w), x2), min(float(h), y2))
 
 
 def path_of(r: FaceResult) -> str:
@@ -200,8 +214,11 @@ def run_ladder(img: np.ndarray, detect, rec_feat, allow_precropped_fallback: boo
             if getattr(best, "gender", None) is not None:
                 gender = "male" if int(best.gender) == 1 else "female"
             age = float(best.age) if getattr(best, "age", None) is not None else None
+            bbox = None
+            if getattr(best, "bbox", None) is not None:
+                bbox = unpad_bbox(best.bbox, img.shape, pad)
             return FaceResult(_l2(best.normed_embedding), name, gender, age,
-                              float(best.det_score), warnings)
+                              float(best.det_score), warnings, bbox=bbox)
 
     if allow_precropped_fallback:
         crop = cv2.resize(img, (112, 112), interpolation=cv2.INTER_AREA)
