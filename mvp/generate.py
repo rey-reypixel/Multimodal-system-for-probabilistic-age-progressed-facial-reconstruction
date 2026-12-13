@@ -551,7 +551,8 @@ def pil_to_bgr(image) -> np.ndarray:
 def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
                     parent_embs: Optional[dict] = None,
                     calibration: Optional[core.Calibration] = None,
-                    guard=None) -> dict:
+                    guard=None,
+                    eth_checker=None, clip=None) -> dict:
     """Measure one output with ArcFace (the same encoder as Phase 2):
       face_found       is there a proper face at all?
       sim_child        does it still look like the input child?
@@ -561,8 +562,12 @@ def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
       est_age          the face model's age guess
       age_error        est_age - asked age, ONLY for adult targets: the guess
                        is unreliable on kids (run 1: a 9-year-old read as 23)
-      est_ethnicity    the guard's guess on the output (adult targets, when it
-                       trusts itself), and ethnicity_kept vs what was asked
+      est_ethnicity    the output ethnicity check (adult targets, only when
+                       confident), and ethnicity_kept vs what was asked.
+                       With `eth_checker` (ethcheck.OutputEthnicityChecker,
+                       bug R) that checker is used; a CLIP-based one needs
+                       `clip` (ethcheck.ClipEmbedder). Without it, the old
+                       guard, which misreads SDXL portraits (bug R).
     """
     cal = calibration or core.DEFAULT_CALIBRATION
     r = encoder.embed(pil_to_bgr(g.image), allow_precropped_fallback=False)
@@ -586,7 +591,17 @@ def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
             out[f"sim_{slot}"] = round(float(r.emb @ np.asarray(e, dtype=np.float32)), 3)
     if r.age is not None and g.appearance_age >= ADULT_AGE:
         out["age_error"] = round(float(r.age) - float(g.appearance_age), 1)
-    if guard is not None:
+    if eth_checker is not None:
+        out["eth_checker"] = eth_checker.kind
+        if g.appearance_age >= ADULT_AGE:
+            if eth_checker.needs_clip:
+                if clip is None:
+                    raise ValueError(f"{eth_checker.kind} needs clip= (ethcheck.ClipEmbedder)")
+                emb = clip.images([g.image])[0]
+            else:
+                emb = r.emb
+            out.update(eth_checker.judge(emb, out["asked_ethnicity"]))
+    elif guard is not None:
         import faces
         est = faces.predict_demographics(r, guard, age=g.appearance_age)["ethnicity"]
         out["est_ethnicity"] = est

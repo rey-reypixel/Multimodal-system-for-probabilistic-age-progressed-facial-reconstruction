@@ -20,7 +20,7 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 |---|---|---|---|
 | [FG-NET](#1-fg-net) | ✅ | Same people at different ages | Phase 2 identity check, later the aging eval |
 | [TSKinFace](#2-tskinface) | ✅ | Real father + mother + child sets | Phase 2 kinship check, parent blending, missing-parent test |
-| [UTKFace](#3-utkface) | ✅ | Faces labelled with age, gender, ethnicity | Phase 2 ethnicity guesser for the "dropdown vs photo" warning |
+| [UTKFace](#3-utkface) | ✅ | Faces labelled with age, gender, ethnicity | Phase 2 ethnicity guesser for the "dropdown vs photo" warning; Phase 3 test set (and maybe training set) for the output ethnicity check |
 | [CACD](#4-cacd) | ❌ | Celebrities across ~10 years | Only if we train the fusion step later |
 | [AgeDB](#5-agedb) | ❌ | Manually checked ages, same people over time | Only for training / published eval |
 | [FIW](#6-fiw-families-in-the-wild) | ❌ | ~1,000 families, big | Overlaps TSKinFace for our needs |
@@ -244,6 +244,7 @@ which the "stated ethnicity disagrees with the photo" warning needs.
 | IP-Adapter-FaceID-PlusV2 SDXL (same `h94` repo) | feeding the face into SDXL | non-commercial research only (built on insightface) |
 | CLIP ViT-H-14 (`laion/CLIP-ViT-H-14-laion2B-s32B-b79K`) | PlusV2's look at the child's face crop | MIT |
 | SD1.5 safety checker | checking every SDXL output too (SDXL has none) | as SD1.5 |
+| CLIP ViT-L/14 (`openai/clip-vit-large-patch14`) | checking the ethnicity of generated faces (bug R): zero-shot, or a small probe trained on UTKFace | MIT |
 
 Fine for a university MVP. A commercial version would need different face
 models.

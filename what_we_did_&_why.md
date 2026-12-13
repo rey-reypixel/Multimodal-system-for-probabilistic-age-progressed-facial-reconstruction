@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Young kids now age (bug S fixed in two parts). Next: ethnicity check (R), then full run 2 |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Young kids now age (bug S fixed). Ethnicity-check comparison (bug R) built, run next; then full run 2 |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -747,6 +747,21 @@ Side lesson: one run made 16 faces with *old* code, because the notebook
 was updated but the code wasn't pushed yet. The notebook now refuses to
 run if the code it cloned is older than it is.
 
+**Bug R: checking ethnicity on generated faces.** Our ethnicity guesser
+learned from small, real UTKFace photos, and it gets confused by SDXL's
+glossy studio portraits. It called two clearly East Asian men "black". We
+don't swap it out blindly. Instead, `phase3_ethcheck.ipynb` puts three
+candidates through the same test on real photos *and* on generated faces
+whose ethnicity we know:
+- the old recipe
+- CLIP zero-shot ("does this look more like 'an East Asian person' or
+  'a white person'?")
+- a small classifier on CLIP's image features
+
+Only a checker that's rarely wrong on both gets to score outputs. If none
+is, we say so and keep checking by eye. The guesser for real photos
+(parents, warnings) stays as it is, because it's fine at that job.
+
 ---
 
 ## Git & repo state
@@ -768,7 +783,7 @@ run if the code it cloned is older than it is.
 ## What's next
 
 - **Phase 3:**
-  - Decide how to check ethnicity on SDXL outputs (bug R).
+  - Run `phase3_ethcheck.ipynb` and pick the output ethnicity checker (bug R).
   - Then a full run 2 on SDXL (10 families, with and without parents,
     fixed 0.6).
 - **Phase 5:** the demo app is built (`mvp/app.py`, `APP.md`) and was

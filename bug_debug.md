@@ -300,7 +300,7 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 
 ### Phase 3 pilot findings (SD1.5 vs SDXL, run `20261212-070151`)
 
-#### R. The ethnicity check cries wolf on SDXL faces ⚠️ open
+#### R. The ethnicity check cries wolf on SDXL faces 🟡 checker comparison built, run pending
 - **What:** the "ethnicity kept" check flagged 2 of SDXL's 20-year faces
   as "black". Both are clearly East Asian men. It also only gave a
   confident answer on 4 of 32 faces.
@@ -313,6 +313,33 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 - **Options:** recalibrate the guard on generated faces, use a dedicated
   ethnicity model for checking outputs, or drop the automatic check and
   keep the visual one.
+- **What we built (13 Dec):**
+  - **The guard keeps its job on real photos** (warnings, ethnicity from
+    both parents). It works there. Only scoring of *outputs* changes.
+  - **New `mvp/ethcheck.py`** compares three output checkers:
+    - `arcface_probe`: the guard's recipe, refit on the same split, so the
+      comparison is fair.
+    - `clip_zeroshot`: CLIP ViT-L/14 against "a photo of an East Asian
+      person", etc. No training, so no UTKFace look baked in.
+    - `clip_probe`: a small classifier on CLIP image features, trained on
+      UTKFace. CLIP was trained on a much wider mix of photos than
+      ArcFace's identity data, so it should travel better to studio
+      portraits.
+  - **Tested on two domains:**
+    - Held-out UTKFace adults.
+    - Generated faces with a known answer: 48 text-only SDXL portraits
+      (4 ethnicities × 2 genders × ages 22/35/50 × 2 seeds, face lock 0, no
+      child photo), plus our ~30 adult East Asian age-progressed outputs.
+  - **The rule:** a checker only counts if, at some cut-off, its confident
+    guesses are wrong at most 5% of the time on **both** domains (at least
+    20 guesses on real photos, at least 10 on generated). Of those, the one
+    that speaks on the most generated faces wins. If none passes, we keep
+    judging by eye, now with numbers behind it.
+  - `score_generated(..., eth_checker=, clip=)` uses the chosen checker;
+    without one it falls back to the old guard. Tests: 133 pass.
+  - **Run:** `mvp/phase3_ethcheck.ipynb` (about 40 min on a T4). It also
+    saves a sheet of the text-only portraits with each checker's guess, to
+    check by eye that SDXL drew what was asked.
 
 #### S. Young children don't age until the adult column ✅ fixed (two parts, re-tested 13 Dec)
 - **What:** on SDXL, FMSD-146-S asked for ages 4, 10 and 16, and all three
