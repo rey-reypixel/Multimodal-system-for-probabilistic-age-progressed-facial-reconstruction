@@ -67,8 +67,24 @@ def test_prompt_frames_head_and_shoulders():
     cond, ctx = conditioning()
     pos, neg = gen.build_prompt(cond, ctx)
     assert "headshot" not in pos and "head and shoulders" in pos and "whole head" in pos
-    for w in ("close-up", "cut off chin", "cut off forehead"):
+    for w in ("close-up", "cut off chin", "cropped head"):
         assert w in neg
+
+
+def test_negative_targets_run2_quality_glitches():
+    # bug U: copied scowls, bald patches, doll eyes, black-and-white faces
+    for age in (3, 8, 15, 30):
+        neg = gen.negative_prompt_for(age)
+        for w in ("frowning", "scowling", "patchy hair", "bald patch", "glassy eyes", "monochrome"):
+            assert w in neg
+
+
+def test_colour_saturation_flags_black_and_white():
+    from PIL import Image
+    grey = Image.new("RGB", (64, 64), (120, 120, 120))
+    skin = Image.new("RGB", (64, 64), (224, 172, 140))
+    assert gen.colour_saturation(grey) < gen.MONOCHROME_SATURATION
+    assert gen.colour_saturation(skin) > gen.MONOCHROME_SATURATION
 
 
 @pytest.mark.parametrize("age,adult_words,toddler_words", [
@@ -311,6 +327,10 @@ def test_score_generated():
     assert "sim_mother" in s and "sim_father" not in s
     assert s["expected_sim"] == round(core.DEFAULT_CALIBRATION.expected_self_similarity(6), 3)
     assert s["est_age"] == 15.0
+    assert s["monochrome"] is False                         # warm grey-brown: still colour
+    from PIL import Image
+    bw = gen.score_generated(FakeEncoder(out_emb), generated(image=Image.new("RGB", (64, 64), (90, 90, 90))), child)
+    assert bw["monochrome"] is True and bw["verdict"] == "kept"   # flagged, identity still judged
 
     none = gen.score_generated(FakeEncoder(None), generated(), child)
     assert not none["face_found"] and none["verdict"] == "no face"

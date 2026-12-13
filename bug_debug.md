@@ -501,6 +501,81 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 - **Some outputs have glowing red ears** (studio backlight). That's
   cosmetic; "rim light" can go in the negative prompt if it bothers us.
 
+### Phase 3 run 2 findings (run `20261213-115855`, T4)
+
+All 7 checks passed. Then we looked properly, and two real problems (U, V) turned up on top of T.
+
+#### T. FMSD-101-D's "12-year-old" looks about 18 ⚠️ open (probably the input age)
+- **What:** asked for ages 12, 18, 24 and 30, all four look like the same
+  young woman around 18–25. The others age much better (but see U).
+- **Likely cause:** the current age, not the model. We set it to 10 by eye,
+  but the input photo is tiny and blurry and the face already looks
+  teen-or-older. If the real age is ~15, then "12" is asking the model to
+  make her *younger*, and the face lock (high, because the gap is short)
+  holds the older face.
+- **Next:** look at the full family photo in `TSKinFace_source/` (not the
+  64×64 crop) and re-set the age.
+  If it really is ~10, then it's a real miss and the age-band negatives
+  need a look for 10–12.
+
+#### U. Faces look off at full size 🟡 fix in code, to confirm in run 2b
+- **What:** the first review used the 256 px contact sheets, where it all
+  looked fine. Opened at full size:
+  - FMSD-146-S: "4" looks 1–2, "10" looks about 6 (ours *and* fixed 0.6)
+  - the input photo's expression shows up at every age (a toddler's scowl
+    on a teen and a grown man; FMD-132-D's frown; FMD-146-D's grin)
+  - FMD-49-D at 10: patchy, half-bald hairline, toddler cheeks with adult
+    eyes and smile lines, in both variants
+  - glassy, over-dark "doll" eyes; moody orange lighting; 2 black-and-white faces
+- **Causes:**
+  1. TSKinFace crops are **64×64**: the face embedding has almost no
+     detail, so SDXL invents eyes, skin and teeth.
+  2. FaceID copies **expression** along with identity, and the prompt's
+     "neutral expression" loses to it.
+  3. Toddler **face structure** + an older age prompt = mixed-age faces
+     (bug S, reduced but not gone).
+  4. **One seed per face**, shared across variants: one bad draw is copied
+     into every row.
+  5. Nothing checks **quality**: ArcFace says "same person" and that's it.
+- **Fix (13 Dec):**
+  - Negative prompt adds "frowning, scowling, crying, patchy hair, bald
+    patch, glassy eyes, monochrome". To stay within 77 tokens it drops words
+    SDXL never needed: glamour, jewelry, hat, sunglasses, busy background,
+    cut off forehead, looking away, low quality. The teen negative is 75
+    tokens, same as before.
+  - `colour_saturation()` + a `monochrome` flag on every scored face.
+  - Run 2b: two seeds for ours, 384 px sheets, UTKFace kids (200×200, a
+    better input than 64×64), a same-seed redo of 146-S and 49-D, and a
+    full-size look at every face.
+- **Lesson:** a thumbnail grid is fine for "did it age", not for "does it
+  look right". Full-size review is now part of "done".
+
+#### V. Every run 2 family was East Asian ⚠️ open, run 2b covers it
+- **What:** all 10 families (run 1's random draw from the 44 with young
+  kids) are East Asian. TSKinFace is about two-thirds Asian and has **no
+  ethnicity labels**, and nobody checked the draw.
+- **Why it matters:** whitewashing (N) was the bug ethnicity handling was
+  built for, and it showed on long gaps. Run 2's "ethnicity kept 17/17"
+  only covers East Asian faces, so N is not shown fixed for anyone else.
+- **Fix:** run 2b. The CLIP check (94% on real adults) reads every
+  TSKinFace parent; families where both parents read white, Black or South
+  Asian go on a sheet, and the final pick is by eye. Plus UTKFace kids
+  aged 2–6 with real ethnicity and age labels. Checks are per ethnicity now.
+- **Limit:** the CLIP check was tested on 200×200 UTKFace photos, not
+  64×64 crops, so on TSKinFace it's only a shortlist.
+
+#### Also seen in run 2 (no fix needed)
+- **Fixed 0.6 gets stuck young in 3/10 families** (132-D, 169-S, 146-S):
+  15–16-year-olds that look 9–10. Not a bug in our method; it's the
+  evidence *for* it. The attention-set face lock never got stuck.
+- **Outputs stay closer to the child than real life** at 20 years (0.34
+  vs the real curve's 0.18). Conservative on purpose for now; worth
+  revisiting in Phase 6 against FG-NET's real later photos.
+- **The age guesser still reads kids as years older** (~10 for 5–6-year-olds),
+  same false alarm as the bug S re-test. Ages were judged by eye.
+- **Two black-and-white faces** (both in the "no parents" row). Now
+  flagged automatically and in the negative prompt (U).
+
 ---
 
 ### 0. Colab couldn't clone the repo (exit status 128) ✅

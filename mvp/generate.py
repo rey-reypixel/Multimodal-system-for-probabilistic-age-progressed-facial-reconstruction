@@ -82,12 +82,16 @@ PROMPT_TEMPLATE = (
 )
 
 # Most-observed failure modes first, in case anything ever gets cut.
+# Run 2 (bug U): FaceID copies the input photo's expression (a toddler's scowl
+# at every age), SDXL drew patchy/bald hairlines, glassy doll eyes, and some
+# black-and-white faces. Those went in; out went words SDXL never needed
+# (glamour, jewelry, hat, sunglasses, busy background, cut off forehead,
+# looking away, low quality) to keep the teen negative within CLIP's 77 tokens.
 NEGATIVE_PROMPT = (
     "picture frame, document, text, watermark, collage, two people, "
-    "close-up, cropped head, cut off chin, cut off forehead, "
-    "glamour, heavy makeup, jewelry, hat, sunglasses, "
-    "profile view, looking away, rim light, busy background, "
-    "blurry, deformed, low quality"
+    "close-up, cropped head, cut off chin, "
+    "frowning, scowling, crying, patchy hair, bald patch, glassy eyes, monochrome, "
+    "heavy makeup, profile view, rim light, blurry, deformed"
 )
 
 # Age-band negatives, prepended to NEGATIVE_PROMPT (bugs M and S):
@@ -548,6 +552,15 @@ def pil_to_bgr(image) -> np.ndarray:
     return np.asarray(image.convert("RGB"))[:, :, ::-1].copy()
 
 
+MONOCHROME_SATURATION = 0.08   # mean HSV saturation below this = black-and-white (run 2: 2 of 120)
+
+
+def colour_saturation(image) -> float:
+    """Mean HSV saturation, 0 (grey) to 1. Catches black-and-white outputs."""
+    hsv = np.asarray(image.convert("RGB").convert("HSV"), dtype=np.float32)
+    return float(hsv[:, :, 1].mean() / 255.0)
+
+
 def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
                     parent_embs: Optional[dict] = None,
                     calibration: Optional[core.Calibration] = None,
@@ -558,6 +571,7 @@ def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
       sim_child        does it still look like the input child?
       expected_sim     how similar a REAL person stays after this many years (FG-NET curve)
       verdict          identity only: "kept" | "lost" | "no face"  (age is NOT judged here)
+      monochrome       a black-and-white output (low colour saturation)
       sim_<parent>     resemblance to each parent given
       est_age          the face model's age guess
       age_error        est_age - asked age, ONLY for adult targets: the guess
@@ -581,6 +595,8 @@ def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
            "sim_child": None, "est_age": r.age, "est_gender": r.gender, "age_error": None,
            "asked_ethnicity": (g.context or {}).get("ethnicity", "unknown"),
            "est_ethnicity": None, "ethnicity_kept": None}
+    out["saturation"] = round(colour_saturation(g.image), 3)
+    out["monochrome"] = out["saturation"] < MONOCHROME_SATURATION
     if not out["face_found"]:
         out["verdict"] = "no face"
         return out

@@ -134,6 +134,12 @@ their own parent averages **0.169** vs **0.051** for a stranger's parent
 (kinship AUC 0.878). These two numbers now calibrate the attention in
 `core.py`.
 
+**Third limitation (found in Phase 3):** at 64×64, a child's age is hard to
+read, for models *and* people. The age model read a 1-year-old as 3, so
+Phase 3 run 2 used ages set by eye. Even that can miss: FMSD-101-D was set
+to 10 but probably looks older (`bug_debug.md` T). When an age matters,
+check the full family photo in `TSKinFace_source/`, not the crop.
+
 **Parsed by:** `faces.tskinface_families()`. Verified on the real zip: 1,015
 sets, which matches the paper exactly.
 
@@ -182,9 +188,14 @@ face (without "other"), but insightface's gender guess is close to a coin
 flip for young kids (41% wrong for ages 0–5). So the warning guard is quiet
 for children.
 
-**Why we use it:** it's the only one of the three with ethnicity labels,
-which the "stated ethnicity disagrees with the photo" warning needs.
-**Nothing else.** The guesser never writes the prompt.
+**Why we use it:** it's the only one of the three with ethnicity labels.
+It's used for three things, and the guesser never writes the prompt:
+1. the "stated ethnicity disagrees with the photo" warning (Phase 2)
+2. training the CLIP output-ethnicity check (Phase 3, bug R)
+3. **input children for Phase 3 run 2b** (bug V): kids aged 2–6 with real
+   age and ethnicity labels, so we can test white, Black and South Asian
+   kids without guessing either. Their aged faces stay on Drive, like
+   TSKinFace's; file names only go in the repo.
 
 **Parsed by:** `faces.utkface_index()`.
 

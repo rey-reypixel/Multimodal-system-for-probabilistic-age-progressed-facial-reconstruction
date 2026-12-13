@@ -653,6 +653,58 @@ We tested three replacements on real photos (3,683 UTKFace adults) and on
 - "100%" is on 80 faces, mostly typical-looking adults. It's good evidence,
   not proof. It only covers 4 groups and adults.
 
+### Phase 3 run 2: the full SDXL test (13 Dec 2026)
+
+**What ran:** all 10 families × 3 variants × 4 gaps = 120 faces, with
+both bug fixes and the CLIP ethnicity check. Ages and ethnicity were set
+by eye.
+
+| Gap | Ours: looks like the child | Fixed 0.6 | No parents | Real-life curve |
+|---|---|---|---|---|
+| 2 yrs | 0.58 | 0.57 | 0.59 | 0.60 |
+| 8 yrs | 0.50 | 0.53 | 0.53 | 0.48 |
+| 14 yrs | 0.39 | 0.48 | 0.46 | 0.33 |
+| 20 yrs | 0.34 | 0.39 | 0.45 | 0.18 |
+
+**How to read it:**
+- **Higher = more like the child.** Real people drift down the right-hand
+  column as they grow up. Ours tracks it closely to 14 years, then stays a
+  bit higher. Fixed 0.6 and no-parents stay much higher, which on the
+  contact sheets looks like *not growing up*.
+- **Identity was kept in all 120.** So "lower" didn't mean "lost the kid";
+  it means the face changed the way faces do.
+- **Parents:** with parents in, outputs look about twice as much like the
+  closest parent (0.21 vs 0.09 without). Kids look like their parents;
+  now the outputs do too.
+- **Ethnicity:** 17 of 17 adult outputs the CLIP checker could judge kept
+  it (the rest were too unsure to call, or under 18).
+- **By eye, the strongest result:** fixed 0.6 left 3 of 10 kids stuck
+  looking about 10 when asked for 15–16. Ours got all 10 ageing on time
+  except FMSD-101-D, which is probably our age guess for the input
+  (`bug_debug.md` T).
+- **Ignore `est_age` in the CSV for kids.** The age model reads children
+  as years older.
+
+**Two big caveats (found after, at full size):**
+- **All 10 families are East Asian.** Everything above, ethnicity
+  included, is about East Asian kids only (`bug_debug.md` V).
+- **"Ages on time" came from thumbnails.** At full size, some young
+  targets still look younger than asked (FMSD-146-S's "10" looks about 6),
+  expressions are copied from the input photo, and some faces have glitches
+  (patchy hair, doll eyes). The numbers measure identity, not "does it look
+  right" (`bug_debug.md` U).
+
+### Phase 3 run 2b: other ethnicities, better faces
+*Notebook ready (`mvp/phase3_run2b.ipynb`), not run yet.* What to look for:
+- **Per ethnicity:** identity kept, ageing, and ethnicity kept on adult
+  outputs, for white, Black and South Asian kids separately. If one group
+  drifts and others don't, that's whitewashing again.
+- **Seed 0 vs seed 1:** a glitch in one seed is bad luck; in both it's
+  the method.
+- **The redo vs run 2:** same seed, new negatives. Is the scowl gone? The
+  bald patch?
+- **`monochrome`:** should be ~0 now.
+
 ### Phase 4: the four probabilistic outputs
 *Not run yet.* How different the four scenarios are from each other, and
 what that spread means.
@@ -693,7 +745,7 @@ And in `mvp/results/phase 3/`:
 | `run1_phase3_scores.csv` | Every generated face: family, variant, gap, face lock, scores, verdict, file name on Drive |
 | `run1_phase3_scores_lora.csv` | Same, for the LoRA repeat |
 
-The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
+The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). Run 2 is `run2_phase3_run2_summary.json` (settings, the 7 checks, the variant × gap table) and `run2_phase3_run2_scores.csv` (all 120 faces; file names only). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
 
 The generated images themselves stay on Drive; they're derived from
 TSKinFace children.

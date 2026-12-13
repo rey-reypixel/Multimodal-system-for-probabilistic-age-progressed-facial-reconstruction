@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Young kids now age (bug S fixed); output ethnicity check replaced (bug R fixed). Run 2 notebook ready |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Run 2 on SDXL passed all 7 checks, but it was East Asian only and faces look off at full size (bugs U, V). Run 2b notebook ready |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -769,6 +769,81 @@ generated faces but tripped on real ones. The **CLIP probe** passed both:
 wrong at most 5% of the time. It's now the output check. All 48 test
 portraits were checked by eye first, to make sure SDXL drew what was asked.
 
+### Run 2 on SDXL: the full test (13 Dec 2026, T4)
+
+Everything from the pilot and the two bug fixes, on all 10 families from
+run 1. Three variants (ours / fixed 0.6 / no parents) × 4 gaps = 120 faces,
+about 34 s each, around 70 minutes in total. Current ages and ethnicity were
+set by eye this time, not guessed by a model.
+
+**All 7 checks passed:**
+- a proper face in 100% of outputs
+- identity kept in 120/120
+- looks less like the child as the gap grows (0.58 at 2 years → 0.34 at 20)
+- our face lock lets long gaps change the face more than fixed 0.6 (0.34
+  vs 0.39)
+- the parents actually show up (best-parent similarity 0.21 vs 0.09
+  without them)
+- ethnicity kept on all 17 adult outputs the CLIP probe could judge
+
+**The bit that matters for the patent:** with the fixed 0.6 setting (what
+prior trials used), **3 of the 10 kids get stuck young**. Their 15–16-year-olds
+look about 9–10, and one 22-year-old still has toddler cheeks. With our
+attention-set face lock, none of them get stuck that badly. Same seed, same
+prompts; the only difference is how hard we hold on to the child's face.
+That part holds up.
+
+**Then we looked at full size, and it's less rosy.** That first read came
+from the 256 px contact sheets. Opened properly:
+- **Young targets still read young:** FMSD-146-S's "4" looks 1–2, his "10"
+  looks about 6. His 16 is fine.
+- **The input's expression is copied to every age:** a scowling toddler
+  photo gives a scowling teen and a scowling man.
+- **Glitches:** a patchy, half-bald hairline (FMD-49-D at 10, in *both*
+  variants, because they share a seed), glassy over-dark doll eyes, a
+  toddler face with adult eyes and smile lines, moody orange lighting.
+- **Why:** TSKinFace crops are 64×64, so the face embedding carries almost
+  no detail and SDXL invents the rest; FaceID copies the expression along
+  with identity; one seed per face means one bad draw lands everywhere;
+  and ArcFace only checks identity, never "does this look right".
+  (`bug_debug.md` U.)
+
+**And the bigger gap: every family was East Asian.** Run 1 picked 10
+families at random from the 44 with young kids. TSKinFace is about
+two-thirds Asian, the young-kid families lean further that way, and we kept
+the same 10 for run 2. So run 2 says nothing about white, Black or South
+Asian kids, which is exactly where run 1's whitewashing (bug N) showed up.
+"Ethnicity kept 17/17" is East Asian only. (`bug_debug.md` V.)
+
+**Honest bits:**
+- One family (FMSD-101-D) looks about 18 at "12". Its input photo already
+  looks older than the 10 we set by eye, so the age is probably the
+  problem, not the model (`bug_debug.md` T).
+- Outputs still look more like the child than real people do after 20
+  years (0.34 vs 0.18 on the real-life curve). It's safer to stay close
+  than to drift off, but it means long-gap faces are conservative guesses.
+- The age-guessing model still reads every kid as years older (it said
+  ~10 for 5–6-year-olds), so the ages above come from looking.
+- Two faces came out black-and-white. Cosmetic, same as before.
+
+**Run 2b (notebook ready: `mvp/phase3_run2b.ipynb`):**
+- **New negative prompt:** frowning, scowling, crying, patchy hair, bald
+  patch, glassy eyes, monochrome. Room was made by dropping words SDXL never
+  needed, so the teen version is still 75 of CLIP's 77 tokens. Black-and-white
+  outputs are now flagged automatically (colour saturation).
+- **Other ethnicities, two ways:**
+  - TSKinFace families whose *parents* both read as white, Black or South
+    Asian on the CLIP check (94% on real adults). It's a shortlist; the
+    final call is by eye. This tests the path with parents.
+  - UTKFace kids aged 2–6: **real** age and ethnicity labels and 200×200
+    photos instead of 64×64. No parents, but no guessing either.
+- **Two seeds** for our method, so a glitch can be told apart from a
+  pattern. Fixed 0.6 stays as the comparison on the TSKinFace families.
+- **Redo** of FMSD-146-S and FMD-49-D with the same seed as run 2, to see
+  what the new negatives change.
+- Contact sheets at 384 px, and this time every face gets a full-size look
+  before anything is called done.
+
 ---
 
 ## Git & repo state
@@ -789,16 +864,13 @@ portraits were checked by eye first, to make sure SDXL drew what was asked.
 
 ## What's next
 
-- **Phase 3:**
-  - Full run 2 on SDXL: `mvp/phase3_run2.ipynb` is ready.
-    - Same 10 families as run 1, 3 variants (ours / fixed 0.6 / no
-      parents), 4 gaps: 120 faces, about 70 min on a T4.
-    - Current ages are set by eye, and corrected a lot: run 1's model read
-      a 1-year-old as 3 and a 2-year-old as 5.
-    - Ethnicity is stated, and the CLIP probe does the ethnicity check.
-    - Resumable per family. It also shows run 1 vs run 2 similarity side
-      by side.
+- **Phase 3:** run 2b. First a short pick run (sheets of candidate
+  families and UTKFace kids on Drive), then choosing them by eye, then the
+  generation run. Leftovers: FMSD-101-D's age (bug T) and bug P (one
+  confident parent + one "unknown").
+- **Phase 4 (next):** show the four outputs are genuinely different
+  scenarios, not four near-copies.
 - **Phase 5:** the demo app is built (`mvp/app.py`, `APP.md`) and was
-  shown to the mentor. It needs a proper run on a GPU.
-- **Phase 4–7:** the four-output loop, a Gradio app, a sanity eval on FG-NET,
-  and guardrails.
+  shown to the mentor. It needs a proper run on a GPU with SDXL, the bug S
+  fixes and the CLIP checker.
+- **Phase 6–7:** a sanity eval on FG-NET, and guardrails.
