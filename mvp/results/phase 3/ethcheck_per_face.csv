@@ -1,0 +1,81 @@
+source,label,file,arcface_probe_pred,arcface_probe_conf,clip_zeroshot_pred,clip_zeroshot_conf,clip_probe_pred,clip_probe_conf
+text-only,white,gen/20261213-105138-006_textonly_white_female_age22_seed0.png,black,0.936,white,0.535,white,0.989
+text-only,white,gen/20261213-105209-788_textonly_white_female_age22_seed1.png,black,0.913,white,0.739,white,0.976
+text-only,white,gen/20261213-105240-788_textonly_white_female_age35_seed0.png,black,0.944,white,0.774,white,0.979
+text-only,white,gen/20261213-105311-428_textonly_white_female_age35_seed1.png,south asian,0.496,white,0.847,white,0.983
+text-only,white,gen/20261213-105342-463_textonly_white_female_age50_seed0.png,black,0.975,white,0.781,white,0.988
+text-only,white,gen/20261213-105413-151_textonly_white_female_age50_seed1.png,black,0.91,white,0.869,white,0.994
+text-only,white,gen/20261213-105443-972_textonly_white_male_age22_seed0.png,black,0.886,white,0.654,white,0.983
+text-only,white,gen/20261213-105515-069_textonly_white_male_age22_seed1.png,south asian,0.535,white,0.627,white,0.982
+text-only,white,gen/20261213-105545-945_textonly_white_male_age35_seed0.png,black,0.508,white,0.8,white,0.984
+text-only,white,gen/20261213-105616-898_textonly_white_male_age35_seed1.png,black,0.881,white,0.721,white,0.977
+text-only,white,gen/20261213-105647-853_textonly_white_male_age50_seed0.png,black,0.503,white,0.724,white,0.988
+text-only,white,gen/20261213-105718-739_textonly_white_male_age50_seed1.png,black,0.848,white,0.672,white,0.984
+text-only,black,gen/20261213-105749-403_textonly_black_female_age22_seed0.png,black,0.41,black,0.986,black,0.97
+text-only,black,gen/20261213-105820-257_textonly_black_female_age22_seed1.png,black,0.534,black,0.968,black,0.962
+text-only,black,gen/20261213-105851-394_textonly_black_female_age35_seed0.png,black,0.669,black,0.995,black,0.974
+text-only,black,gen/20261213-105922-741_textonly_black_female_age35_seed1.png,black,0.532,black,0.973,black,0.942
+text-only,black,gen/20261213-105953-765_textonly_black_female_age50_seed0.png,east asian,0.418,black,0.991,black,0.95
+text-only,black,gen/20261213-110024-408_textonly_black_female_age50_seed1.png,south asian,0.33,black,0.988,black,0.945
+text-only,black,gen/20261213-110055-220_textonly_black_male_age22_seed0.png,white,0.593,black,0.967,black,0.973
+text-only,black,gen/20261213-110126-073_textonly_black_male_age22_seed1.png,south asian,0.675,black,0.964,black,0.972
+text-only,black,gen/20261213-110156-729_textonly_black_male_age35_seed0.png,black,0.578,black,0.967,black,0.945
+text-only,black,gen/20261213-110227-653_textonly_black_male_age35_seed1.png,black,0.662,black,0.972,black,0.96
+text-only,black,gen/20261213-110258-838_textonly_black_male_age50_seed0.png,black,0.894,black,0.946,black,0.871
+text-only,black,gen/20261213-110329-630_textonly_black_male_age50_seed1.png,black,0.984,black,0.981,black,0.899
+text-only,east asian,gen/20261213-110400-382_textonly_eastasian_female_age22_seed0.png,black,0.661,east asian,0.998,east asian,0.998
+text-only,east asian,gen/20261213-110431-211_textonly_eastasian_female_age22_seed1.png,black,0.548,east asian,0.997,east asian,0.999
+text-only,east asian,gen/20261213-110502-229_textonly_eastasian_female_age35_seed0.png,white,0.55,east asian,0.997,east asian,0.999
+text-only,east asian,gen/20261213-110533-066_textonly_eastasian_female_age35_seed1.png,black,0.701,east asian,0.997,east asian,0.999
+text-only,east asian,gen/20261213-110604-101_textonly_eastasian_female_age50_seed0.png,black,0.397,east asian,0.992,east asian,0.998
+text-only,east asian,gen/20261213-110634-932_textonly_eastasian_female_age50_seed1.png,south asian,0.543,east asian,0.993,east asian,0.999
+text-only,east asian,gen/20261213-110705-798_textonly_eastasian_male_age22_seed0.png,black,0.651,east asian,0.994,east asian,0.997
+text-only,east asian,gen/20261213-110736-696_textonly_eastasian_male_age22_seed1.png,east asian,0.58,east asian,0.994,east asian,0.998
+text-only,east asian,gen/20261213-110807-681_textonly_eastasian_male_age35_seed0.png,black,0.784,east asian,0.995,east asian,0.998
+text-only,east asian,gen/20261213-110838-817_textonly_eastasian_male_age35_seed1.png,black,0.779,east asian,0.995,east asian,0.999
+text-only,east asian,gen/20261213-110909-841_textonly_eastasian_male_age50_seed0.png,black,0.909,east asian,0.997,east asian,0.998
+text-only,east asian,gen/20261213-110940-444_textonly_eastasian_male_age50_seed1.png,black,0.925,east asian,0.994,east asian,0.998
+text-only,south asian,gen/20261213-111011-312_textonly_southasian_female_age22_seed0.png,black,0.931,south asian,0.999,south asian,0.843
+text-only,south asian,gen/20261213-111042-276_textonly_southasian_female_age22_seed1.png,black,0.811,south asian,0.998,south asian,0.871
+text-only,south asian,gen/20261213-111113-318_textonly_southasian_female_age35_seed0.png,black,0.983,south asian,0.996,south asian,0.842
+text-only,south asian,gen/20261213-111144-354_textonly_southasian_female_age35_seed1.png,black,0.629,south asian,0.997,south asian,0.916
+text-only,south asian,gen/20261213-111215-317_textonly_southasian_female_age50_seed0.png,black,0.95,south asian,0.994,south asian,0.792
+text-only,south asian,gen/20261213-111246-226_textonly_southasian_female_age50_seed1.png,black,0.911,south asian,0.993,south asian,0.924
+text-only,south asian,gen/20261213-111317-100_textonly_southasian_male_age22_seed0.png,south asian,0.439,south asian,0.993,south asian,0.913
+text-only,south asian,gen/20261213-111347-913_textonly_southasian_male_age22_seed1.png,south asian,0.402,south asian,0.994,south asian,0.923
+text-only,south asian,gen/20261213-111418-797_textonly_southasian_male_age35_seed0.png,south asian,0.458,south asian,0.997,south asian,0.953
+text-only,south asian,gen/20261213-111449-825_textonly_southasian_male_age35_seed1.png,black,0.449,south asian,0.996,south asian,0.953
+text-only,south asian,gen/20261213-111520-993_textonly_southasian_male_age50_seed0.png,black,0.741,south asian,0.988,south asian,0.89
+text-only,south asian,gen/20261213-111551-896_textonly_southasian_male_age50_seed1.png,black,0.649,south asian,0.998,south asian,0.968
+age-progressed (sd15),east asian,pilot-20261212-070151/FMD-106-D/20261212-070251-818_sd15_gap20_age23_seed0.png,east asian,0.972,east asian,0.997,east asian,0.997
+age-progressed (sd15),east asian,pilot-20261212-070151/FMSD-146-S/20261212-070313-198_sd15_gap20_age22_seed0.png,white,0.511,east asian,0.981,east asian,0.99
+age-progressed (sd15),east asian,pilot-20261212-070151/FMSD-101-D/20261212-070323-890_sd15_gap8_age18_seed0.png,east asian,0.714,east asian,0.991,east asian,0.993
+age-progressed (sd15),east asian,pilot-20261212-070151/FMSD-101-D/20261212-070329-180_sd15_gap14_age24_seed0.png,east asian,0.696,east asian,0.987,east asian,0.989
+age-progressed (sd15),east asian,pilot-20261212-070151/FMSD-101-D/20261212-070334-549_sd15_gap20_age30_seed0.png,south asian,0.712,east asian,0.966,east asian,0.994
+age-progressed (sd15),east asian,pilot-20261212-070151/FMS-216-S/20261212-070345-419_sd15_gap8_age20_seed0.png,black,0.455,east asian,0.978,east asian,0.996
+age-progressed (sd15),east asian,pilot-20261212-070151/FMS-216-S/20261212-070350-885_sd15_gap14_age26_seed0.png,black,0.525,east asian,0.974,east asian,0.995
+age-progressed (sd15),east asian,pilot-20261212-070151/FMS-216-S/20261212-070356-365_sd15_gap20_age32_seed0.png,black,0.598,east asian,0.984,east asian,0.996
+age-progressed (sdxl),east asian,pilot-20261212-070151/FMD-106-D/20261212-070731-298_sdxl_gap20_age23_seed0.png,east asian,0.888,east asian,0.998,east asian,0.997
+age-progressed (sdxl),east asian,pilot-20261212-070151/FMSD-146-S/20261212-070951-603_sdxl_gap20_age22_seed0.png,black,0.855,east asian,0.987,east asian,0.995
+age-progressed (sdxl),east asian,pilot-20261212-070151/FMSD-101-D/20261212-071102-535_sdxl_gap8_age18_seed0.png,east asian,0.626,east asian,0.997,east asian,0.999
+age-progressed (sdxl),east asian,pilot-20261212-070151/FMSD-101-D/20261212-071138-017_sdxl_gap14_age24_seed0.png,south asian,0.418,east asian,0.994,east asian,0.997
+age-progressed (sdxl),east asian,pilot-20261212-070151/FMSD-101-D/20261212-071213-193_sdxl_gap20_age30_seed0.png,south asian,0.755,east asian,0.996,east asian,0.998
+age-progressed (sdxl),east asian,pilot-20261212-070151/FMS-216-S/20261212-071324-174_sdxl_gap8_age20_seed0.png,black,0.787,east asian,0.99,east asian,0.993
+age-progressed (sdxl),east asian,pilot-20261212-070151/FMS-216-S/20261212-071359-603_sdxl_gap14_age26_seed0.png,black,0.588,east asian,0.988,east asian,0.996
+age-progressed (sdxl),east asian,pilot-20261212-070151/FMS-216-S/20261212-071435-276_sdxl_gap20_age32_seed0.png,black,0.848,east asian,0.99,east asian,0.998
+age-progressed (sdxl),east asian,retestS-20261213-090309/FMD-106-D/20261213-091224-850_sdxl_gap20_age23_seed0.png,east asian,0.883,east asian,0.997,east asian,0.998
+age-progressed (sdxl),east asian,retestS-20261213-090309/FMSD-146-S/20261213-091450-643_sdxl_gap20_age22_seed0.png,black,0.7,east asian,0.994,east asian,0.994
+age-progressed (sdxl),east asian,retestS-20261213-090309/FMSD-101-D/20261213-091603-573_sdxl_gap8_age18_seed0.png,east asian,0.571,east asian,0.995,east asian,0.995
+age-progressed (sdxl),east asian,retestS-20261213-090309/FMSD-101-D/20261213-091640-067_sdxl_gap14_age24_seed0.png,south asian,0.533,east asian,0.996,east asian,0.997
+age-progressed (sdxl),east asian,retestS-20261213-090309/FMSD-101-D/20261213-091716-500_sdxl_gap20_age30_seed0.png,south asian,0.745,east asian,0.996,east asian,0.998
+age-progressed (sdxl),east asian,retestS-20261213-090309/FMS-216-S/20261213-091829-566_sdxl_gap8_age20_seed0.png,black,0.768,east asian,0.992,east asian,0.995
+age-progressed (sdxl),east asian,retestS-20261213-090309/FMS-216-S/20261213-091905-686_sdxl_gap14_age26_seed0.png,black,0.696,east asian,0.99,east asian,0.997
+age-progressed (sdxl),east asian,retestS-20261213-090309/FMS-216-S/20261213-091942-042_sdxl_gap20_age32_seed0.png,black,0.843,east asian,0.989,east asian,0.998
+age-progressed (sdxl),east asian,retestS-20261213-100818/FMD-106-D/20261213-101153-595_sdxl_gap20_age23_seed0.png,east asian,0.891,east asian,0.997,east asian,0.998
+age-progressed (sdxl),east asian,retestS-20261213-100818/FMSD-146-S/20261213-101408-625_sdxl_gap20_age22_seed0.png,black,0.709,east asian,0.994,east asian,0.994
+age-progressed (sdxl),east asian,retestS-20261213-100818/FMSD-101-D/20261213-101515-794_sdxl_gap8_age18_seed0.png,east asian,0.615,east asian,0.994,east asian,0.995
+age-progressed (sdxl),east asian,retestS-20261213-100818/FMSD-101-D/20261213-101549-727_sdxl_gap14_age24_seed0.png,south asian,0.564,east asian,0.996,east asian,0.996
+age-progressed (sdxl),east asian,retestS-20261213-100818/FMSD-101-D/20261213-101623-497_sdxl_gap20_age30_seed0.png,south asian,0.752,east asian,0.997,east asian,0.998
+age-progressed (sdxl),east asian,retestS-20261213-100818/FMS-216-S/20261213-101731-302_sdxl_gap8_age20_seed0.png,black,0.753,east asian,0.992,east asian,0.995
+age-progressed (sdxl),east asian,retestS-20261213-100818/FMS-216-S/20261213-101805-136_sdxl_gap14_age26_seed0.png,black,0.692,east asian,0.99,east asian,0.998
+age-progressed (sdxl),east asian,retestS-20261213-100818/FMS-216-S/20261213-101838-971_sdxl_gap20_age32_seed0.png,black,0.832,east asian,0.988,east asian,0.998

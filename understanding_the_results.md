@@ -627,6 +627,32 @@ ageing until adulthood (`bug_debug.md` S).
 **SDXL wins if** it does at least as well on all four, and the contact
 sheets look clearly better: right age, same kid, same ethnicity.
 
+### Phase 3: can we trust the "ethnicity kept" check? (bug R)
+
+Our old check (the guard: a classifier on ArcFace face fingerprints, learned
+from small real photos) was right on 26% of generated faces. That's about
+the same as guessing among 4 options. It called most SDXL faces "black"
+whatever they were, including over half of our East Asian outputs. So every
+"ethnicity drift" flag it raised on SDXL was noise.
+
+We tested three replacements on real photos (3,683 UTKFace adults) and on
+80 generated faces whose ethnicity we know:
+
+| Checker | Real photos | Generated faces |
+|---|---|---|
+| Old recipe (ArcFace) | 83% | 26% |
+| CLIP, no training ("does this look like an East Asian person?") | 83% | 100% |
+| **CLIP features + a small classifier trained on UTKFace** | **94%** | **100%** |
+
+**How to read it:**
+- The winner is the only one whose confident guesses are wrong at most 5%
+  of the time on both kinds of photo. It's now the official output check.
+- CLIP-without-training aced the generated faces but read lots of real
+  white faces as Black. That's a known weak spot on old, low-res photos, so
+  it failed the real-photo half of the test.
+- "100%" is on 80 faces, mostly typical-looking adults. It's good evidence,
+  not proof. It only covers 4 groups and adults.
+
 ### Phase 4: the four probabilistic outputs
 *Not run yet.* How different the four scenarios are from each other, and
 what that spread means.
@@ -667,7 +693,7 @@ And in `mvp/results/phase 3/`:
 | `run1_phase3_scores.csv` | Every generated face: family, variant, gap, face lock, scores, verdict, file name on Drive |
 | `run1_phase3_scores_lora.csv` | Same, for the LoRA repeat |
 
-The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1).
+The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
 
 The generated images themselves stay on Drive; they're derived from
 TSKinFace children.

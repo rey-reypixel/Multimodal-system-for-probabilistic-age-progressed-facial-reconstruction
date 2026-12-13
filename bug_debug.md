@@ -300,7 +300,7 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 
 ### Phase 3 pilot findings (SD1.5 vs SDXL, run `20261212-070151`)
 
-#### R. The ethnicity check cries wolf on SDXL faces 🟡 checker comparison built, run pending
+#### R. The ethnicity check cries wolf on SDXL faces ✅ fixed: CLIP probe scores outputs
 - **What:** the "ethnicity kept" check flagged 2 of SDXL's 20-year faces
   as "black". Both are clearly East Asian men. It also only gave a
   confident answer on 4 of 32 faces.
@@ -343,7 +343,38 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
     spelling it out (vision tower → pooled output → projection), which
     works on both versions. There's a test with a fake model, and the
     notebook's version check now covers it.
-  - **Run:** `mvp/phase3_ethcheck.ipynb` (about 40 min on a T4). It also
+  - **Run:** `mvp/phase3_ethcheck.ipynb` (about 40 min on a T4).
+- **Result** (run `20261213-104322`, T4):
+  - **Test sets:**
+    - 3,683 held-out UTKFace adults.
+    - 80 generated faces: 48 text-only (all 48 checked by eye: each shows
+      what was asked) and 32 adult age-progressed outputs (East Asian).
+  | Checker | Real accuracy | Generated accuracy | Passes the 5% rule? |
+  |---|---|---|---|
+  | `arcface_probe` (the guard's recipe) | 83% | **26%** | ❌ wrong 70–85% of the time on generated faces at every cut-off |
+  | `clip_zeroshot` | 83% | 100% | ❌ on real photos it reads many white UTKFace faces as Black (365 of 1,647), never under 5.7% error |
+  | **`clip_probe`** | **94%** | **100% (80/80)** | ✅ at cut-off 0.6: speaks on 97% of real faces, wrong 5.0%; speaks on 100% of generated, wrong 0% |
+  - **The guard as actually used so far** got 26% of generated faces right.
+    Where it was confident (31% of faces), it was mostly wrong. So bug R
+    was real, and it's worse than the 2 faces we spotted.
+  - **Why ArcFace fails:** it calls most SDXL faces "black", whatever was
+    asked, including 24 of 44 East Asian ones. ArcFace is trained to tell
+    *people* apart, not to describe them. Its embeddings shift on glossy
+    studio portraits, and the ethnicity signal riding on them breaks.
+    CLIP's image features hold up across both kinds of photo.
+  - **Chosen:** `clip_probe`, saved to Drive as
+    `phase2_cache/eth_output_checker.joblib`. It's trained on UTKFace, so
+    it never goes in the repo.
+  - **Limits, said plainly:**
+    - 80 generated faces is a small test, and 44 of them are East Asian.
+    - The text-only portraits are "typical" faces, an easy case.
+    - It's tested on adult targets only, and it knows 4 groups (no
+      Southeast Asian, Middle Eastern or Latino).
+    - The 0.6 cut-off sits exactly on the 5% bar on real photos. 0.7 gives
+      4.3% at 95% coverage, if we want margin. We kept the rule as decided
+      before the run rather than move it afterwards.
+  - **Next:** Phase 3 run 2 and the app score outputs with this checker
+    (`score_generated(..., eth_checker=, clip=)`). It also
     saves a sheet of the text-only portraits with each checker's guess, to
     check by eye that SDXL drew what was asked.
 

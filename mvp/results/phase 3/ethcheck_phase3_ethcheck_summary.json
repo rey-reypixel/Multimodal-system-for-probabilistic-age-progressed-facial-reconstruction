@@ -1,0 +1,1714 @@
+{
+  "run_at": "2026-12-13T11:16:39",
+  "run_id": "20261213-104322",
+  "gpu": "Tesla T4, 15360",
+  "clip_model": "openai/clip-vit-large-patch14",
+  "classes": [
+    "black",
+    "east asian",
+    "south asian",
+    "white"
+  ],
+  "max_error": 0.05,
+  "min_n_real": 20,
+  "min_n_gen": 10,
+  "n_real_test_adults": 3683,
+  "n_generated": 80,
+  "generated_by_source": {
+    "age-progressed (sd15)": 8,
+    "age-progressed (sdxl)": 24,
+    "text-only": 48
+  },
+  "guard_as_used_on_generated": {
+    "accuracy": 0.2625,
+    "confident_share": 0.3125
+  },
+  "chosen": "clip_probe",
+  "checkers": {
+    "arcface_probe": {
+      "threshold": null,
+      "gen_coverage": 0.0,
+      "real": {
+        "n": 3683,
+        "accuracy": 0.8338311159380939,
+        "table": [
+          {
+            "threshold": 0.3,
+            "coverage": 0.9983708932935107,
+            "n": 3677,
+            "error": 0.16480826760946424
+          },
+          {
+            "threshold": 0.35,
+            "coverage": 0.9899538419766495,
+            "n": 3646,
+            "error": 0.16127262753702687
+          },
+          {
+            "threshold": 0.4,
+            "coverage": 0.955199565571545,
+            "n": 3518,
+            "error": 0.14667424673109722
+          },
+          {
+            "threshold": 0.45,
+            "coverage": 0.9106706489275047,
+            "n": 3354,
+            "error": 0.13118664281454978
+          },
+          {
+            "threshold": 0.5,
+            "coverage": 0.8531088786315504,
+            "n": 3142,
+            "error": 0.11043921069382559
+          },
+          {
+            "threshold": 0.55,
+            "coverage": 0.7960901439044258,
+            "n": 2932,
+            "error": 0.0951568894952251
+          },
+          {
+            "threshold": 0.6,
+            "coverage": 0.739342926961716,
+            "n": 2723,
+            "error": 0.08299669482188762
+          },
+          {
+            "threshold": 0.65,
+            "coverage": 0.6828672278034211,
+            "n": 2515,
+            "error": 0.06998011928429423
+          },
+          {
+            "threshold": 0.7,
+            "coverage": 0.6141732283464567,
+            "n": 2262,
+            "error": 0.060123784261715295
+          },
+          {
+            "threshold": 0.75,
+            "coverage": 0.5476513711648113,
+            "n": 2017,
+            "error": 0.053544868616757564
+          },
+          {
+            "threshold": 0.8,
+            "coverage": 0.4680966603312517,
+            "n": 1724,
+            "error": 0.04640371229698376
+          },
+          {
+            "threshold": 0.85,
+            "coverage": 0.38012489818083084,
+            "n": 1400,
+            "error": 0.04
+          },
+          {
+            "threshold": 0.9,
+            "coverage": 0.25984251968503935,
+            "n": 957,
+            "error": 0.03343782654127482
+          },
+          {
+            "threshold": 0.95,
+            "coverage": 0.1341297855009503,
+            "n": 494,
+            "error": 0.032388663967611336
+          }
+        ],
+        "confusion": {
+          "black": {
+            "black": 698,
+            "east asian": 28,
+            "south asian": 49,
+            "white": 74
+          },
+          "east asian": {
+            "black": 20,
+            "east asian": 435,
+            "south asian": 17,
+            "white": 28
+          },
+          "south asian": {
+            "black": 34,
+            "east asian": 9,
+            "south asian": 595,
+            "white": 49
+          },
+          "white": {
+            "black": 143,
+            "east asian": 50,
+            "south asian": 111,
+            "white": 1343
+          }
+        }
+      },
+      "gen": {
+        "n": 80,
+        "accuracy": 0.2625,
+        "table": [
+          {
+            "threshold": 0.3,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.7375
+          },
+          {
+            "threshold": 0.35,
+            "coverage": 0.9875,
+            "n": 79,
+            "error": 0.7341772151898734
+          },
+          {
+            "threshold": 0.4,
+            "coverage": 0.975,
+            "n": 78,
+            "error": 0.7307692307692307
+          },
+          {
+            "threshold": 0.45,
+            "coverage": 0.9,
+            "n": 72,
+            "error": 0.75
+          },
+          {
+            "threshold": 0.5,
+            "coverage": 0.8625,
+            "n": 69,
+            "error": 0.7536231884057971
+          },
+          {
+            "threshold": 0.55,
+            "coverage": 0.7375,
+            "n": 59,
+            "error": 0.7457627118644068
+          },
+          {
+            "threshold": 0.6,
+            "coverage": 0.6375,
+            "n": 51,
+            "error": 0.7647058823529411
+          },
+          {
+            "threshold": 0.65,
+            "coverage": 0.5875,
+            "n": 47,
+            "error": 0.7872340425531915
+          },
+          {
+            "threshold": 0.7,
+            "coverage": 0.4875,
+            "n": 39,
+            "error": 0.8205128205128205
+          },
+          {
+            "threshold": 0.75,
+            "coverage": 0.4,
+            "n": 32,
+            "error": 0.8125
+          },
+          {
+            "threshold": 0.8,
+            "coverage": 0.3125,
+            "n": 25,
+            "error": 0.76
+          },
+          {
+            "threshold": 0.85,
+            "coverage": 0.25,
+            "n": 20,
+            "error": 0.7
+          },
+          {
+            "threshold": 0.9,
+            "coverage": 0.1625,
+            "n": 13,
+            "error": 0.8461538461538461
+          },
+          {
+            "threshold": 0.95,
+            "coverage": 0.05,
+            "n": 4,
+            "error": 0.5
+          }
+        ],
+        "confusion": {
+          "black": {
+            "black": 8,
+            "east asian": 1,
+            "south asian": 2,
+            "white": 1
+          },
+          "east asian": {
+            "black": 24,
+            "east asian": 10,
+            "south asian": 8,
+            "white": 2
+          },
+          "south asian": {
+            "black": 9,
+            "east asian": 0,
+            "south asian": 3,
+            "white": 0
+          },
+          "white": {
+            "black": 10,
+            "east asian": 0,
+            "south asian": 2,
+            "white": 0
+          }
+        }
+      },
+      "gen_by_source": {
+        "text-only": {
+          "n": 48,
+          "accuracy": 0.25,
+          "table": [
+            {
+              "threshold": 0.3,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.75
+            },
+            {
+              "threshold": 0.35,
+              "coverage": 0.9791666666666666,
+              "n": 47,
+              "error": 0.7446808510638298
+            },
+            {
+              "threshold": 0.4,
+              "coverage": 0.9583333333333334,
+              "n": 46,
+              "error": 0.7391304347826086
+            },
+            {
+              "threshold": 0.45,
+              "coverage": 0.8541666666666666,
+              "n": 41,
+              "error": 0.7804878048780488
+            },
+            {
+              "threshold": 0.5,
+              "coverage": 0.8125,
+              "n": 39,
+              "error": 0.7948717948717948
+            },
+            {
+              "threshold": 0.55,
+              "coverage": 0.6666666666666666,
+              "n": 32,
+              "error": 0.8125
+            },
+            {
+              "threshold": 0.6,
+              "coverage": 0.5833333333333334,
+              "n": 28,
+              "error": 0.8571428571428571
+            },
+            {
+              "threshold": 0.65,
+              "coverage": 0.5416666666666666,
+              "n": 26,
+              "error": 0.8461538461538461
+            },
+            {
+              "threshold": 0.7,
+              "coverage": 0.4375,
+              "n": 21,
+              "error": 0.9047619047619048
+            },
+            {
+              "threshold": 0.75,
+              "coverage": 0.3958333333333333,
+              "n": 19,
+              "error": 0.8947368421052632
+            },
+            {
+              "threshold": 0.8,
+              "coverage": 0.3541666666666667,
+              "n": 17,
+              "error": 0.8823529411764706
+            },
+            {
+              "threshold": 0.85,
+              "coverage": 0.3125,
+              "n": 15,
+              "error": 0.8666666666666667
+            },
+            {
+              "threshold": 0.9,
+              "coverage": 0.25,
+              "n": 12,
+              "error": 0.9166666666666666
+            },
+            {
+              "threshold": 0.95,
+              "coverage": 0.0625,
+              "n": 3,
+              "error": 0.6666666666666666
+            }
+          ],
+          "confusion": {
+            "black": {
+              "black": 8,
+              "east asian": 1,
+              "south asian": 2,
+              "white": 1
+            },
+            "east asian": {
+              "black": 9,
+              "east asian": 1,
+              "south asian": 1,
+              "white": 1
+            },
+            "south asian": {
+              "black": 9,
+              "east asian": 0,
+              "south asian": 3,
+              "white": 0
+            },
+            "white": {
+              "black": 10,
+              "east asian": 0,
+              "south asian": 2,
+              "white": 0
+            }
+          }
+        },
+        "age-progressed (sd15)": {
+          "n": 8,
+          "accuracy": 0.375,
+          "table": [
+            {
+              "threshold": 0.3,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.625
+            },
+            {
+              "threshold": 0.35,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.625
+            },
+            {
+              "threshold": 0.4,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.625
+            },
+            {
+              "threshold": 0.45,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.625
+            },
+            {
+              "threshold": 0.5,
+              "coverage": 0.875,
+              "n": 7,
+              "error": 0.5714285714285714
+            },
+            {
+              "threshold": 0.55,
+              "coverage": 0.625,
+              "n": 5,
+              "error": 0.4
+            },
+            {
+              "threshold": 0.6,
+              "coverage": 0.5,
+              "n": 4,
+              "error": 0.25
+            },
+            {
+              "threshold": 0.65,
+              "coverage": 0.5,
+              "n": 4,
+              "error": 0.25
+            },
+            {
+              "threshold": 0.7,
+              "coverage": 0.375,
+              "n": 3,
+              "error": 0.3333333333333333
+            },
+            {
+              "threshold": 0.75,
+              "coverage": 0.125,
+              "n": 1,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.8,
+              "coverage": 0.125,
+              "n": 1,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.85,
+              "coverage": 0.125,
+              "n": 1,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.9,
+              "coverage": 0.125,
+              "n": 1,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.95,
+              "coverage": 0.125,
+              "n": 1,
+              "error": 0.0
+            }
+          ],
+          "confusion": {
+            "east asian": {
+              "black": 3,
+              "east asian": 3,
+              "south asian": 1,
+              "white": 1
+            }
+          }
+        },
+        "age-progressed (sdxl)": {
+          "n": 24,
+          "accuracy": 0.25,
+          "table": [
+            {
+              "threshold": 0.3,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.75
+            },
+            {
+              "threshold": 0.35,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.75
+            },
+            {
+              "threshold": 0.4,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.75
+            },
+            {
+              "threshold": 0.45,
+              "coverage": 0.9583333333333334,
+              "n": 23,
+              "error": 0.7391304347826086
+            },
+            {
+              "threshold": 0.5,
+              "coverage": 0.9583333333333334,
+              "n": 23,
+              "error": 0.7391304347826086
+            },
+            {
+              "threshold": 0.55,
+              "coverage": 0.9166666666666666,
+              "n": 22,
+              "error": 0.7272727272727273
+            },
+            {
+              "threshold": 0.6,
+              "coverage": 0.7916666666666666,
+              "n": 19,
+              "error": 0.7368421052631579
+            },
+            {
+              "threshold": 0.65,
+              "coverage": 0.7083333333333334,
+              "n": 17,
+              "error": 0.8235294117647058
+            },
+            {
+              "threshold": 0.7,
+              "coverage": 0.625,
+              "n": 15,
+              "error": 0.8
+            },
+            {
+              "threshold": 0.75,
+              "coverage": 0.5,
+              "n": 12,
+              "error": 0.75
+            },
+            {
+              "threshold": 0.8,
+              "coverage": 0.2916666666666667,
+              "n": 7,
+              "error": 0.5714285714285714
+            },
+            {
+              "threshold": 0.85,
+              "coverage": 0.16666666666666666,
+              "n": 4,
+              "error": 0.25
+            },
+            {
+              "threshold": 0.9,
+              "coverage": 0.0,
+              "n": 0,
+              "error": null
+            },
+            {
+              "threshold": 0.95,
+              "coverage": 0.0,
+              "n": 0,
+              "error": null
+            }
+          ],
+          "confusion": {
+            "east asian": {
+              "black": 12,
+              "east asian": 6,
+              "south asian": 6,
+              "white": 0
+            }
+          }
+        }
+      }
+    },
+    "clip_zeroshot": {
+      "threshold": null,
+      "gen_coverage": 0.0,
+      "real": {
+        "n": 3683,
+        "accuracy": 0.8332880803692642,
+        "table": [
+          {
+            "threshold": 0.3,
+            "coverage": 0.9980993755090959,
+            "n": 3676,
+            "error": 0.16539717083786726
+          },
+          {
+            "threshold": 0.35,
+            "coverage": 0.9915829486831388,
+            "n": 3652,
+            "error": 0.16210295728368018
+          },
+          {
+            "threshold": 0.4,
+            "coverage": 0.977464023893565,
+            "n": 3600,
+            "error": 0.15666666666666668
+          },
+          {
+            "threshold": 0.45,
+            "coverage": 0.9503122454520772,
+            "n": 3500,
+            "error": 0.146
+          },
+          {
+            "threshold": 0.5,
+            "coverage": 0.9065978821612816,
+            "n": 3339,
+            "error": 0.1278825995807128
+          },
+          {
+            "threshold": 0.55,
+            "coverage": 0.8552810209068694,
+            "n": 3150,
+            "error": 0.1073015873015873
+          },
+          {
+            "threshold": 0.6,
+            "coverage": 0.8061363019277763,
+            "n": 2969,
+            "error": 0.0946446615021893
+          },
+          {
+            "threshold": 0.65,
+            "coverage": 0.7477599782785772,
+            "n": 2754,
+            "error": 0.08750907770515613
+          },
+          {
+            "threshold": 0.7,
+            "coverage": 0.6877545479228889,
+            "n": 2533,
+            "error": 0.07698381365969206
+          },
+          {
+            "threshold": 0.75,
+            "coverage": 0.6304642954113494,
+            "n": 2322,
+            "error": 0.07278208440999138
+          },
+          {
+            "threshold": 0.8,
+            "coverage": 0.577518327450448,
+            "n": 2127,
+            "error": 0.07005171603196991
+          },
+          {
+            "threshold": 0.85,
+            "coverage": 0.5354330708661418,
+            "n": 1972,
+            "error": 0.06693711967545639
+          },
+          {
+            "threshold": 0.9,
+            "coverage": 0.496606027694814,
+            "n": 1829,
+            "error": 0.0634226353198469
+          },
+          {
+            "threshold": 0.95,
+            "coverage": 0.42275319033396686,
+            "n": 1557,
+            "error": 0.056518946692357096
+          }
+        ],
+        "confusion": {
+          "black": {
+            "black": 804,
+            "east asian": 3,
+            "south asian": 37,
+            "white": 5
+          },
+          "east asian": {
+            "black": 11,
+            "east asian": 470,
+            "south asian": 12,
+            "white": 7
+          },
+          "south asian": {
+            "black": 19,
+            "east asian": 1,
+            "south asian": 660,
+            "white": 7
+          },
+          "white": {
+            "black": 365,
+            "east asian": 45,
+            "south asian": 102,
+            "white": 1135
+          }
+        }
+      },
+      "gen": {
+        "n": 80,
+        "accuracy": 1.0,
+        "table": [
+          {
+            "threshold": 0.3,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.35,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.4,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.45,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.5,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.55,
+            "coverage": 0.9875,
+            "n": 79,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.6,
+            "coverage": 0.9875,
+            "n": 79,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.65,
+            "coverage": 0.975,
+            "n": 78,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.7,
+            "coverage": 0.95,
+            "n": 76,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.75,
+            "coverage": 0.9125,
+            "n": 73,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.8,
+            "coverage": 0.8875,
+            "n": 71,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.85,
+            "coverage": 0.8625,
+            "n": 69,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.9,
+            "coverage": 0.85,
+            "n": 68,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.95,
+            "coverage": 0.8375,
+            "n": 67,
+            "error": 0.0
+          }
+        ],
+        "confusion": {
+          "black": {
+            "black": 12,
+            "east asian": 0,
+            "south asian": 0,
+            "white": 0
+          },
+          "east asian": {
+            "black": 0,
+            "east asian": 44,
+            "south asian": 0,
+            "white": 0
+          },
+          "south asian": {
+            "black": 0,
+            "east asian": 0,
+            "south asian": 12,
+            "white": 0
+          },
+          "white": {
+            "black": 0,
+            "east asian": 0,
+            "south asian": 0,
+            "white": 12
+          }
+        }
+      },
+      "gen_by_source": {
+        "text-only": {
+          "n": 48,
+          "accuracy": 1.0,
+          "table": [
+            {
+              "threshold": 0.3,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.35,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.4,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.45,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.5,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.55,
+              "coverage": 0.9791666666666666,
+              "n": 47,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.6,
+              "coverage": 0.9791666666666666,
+              "n": 47,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.65,
+              "coverage": 0.9583333333333334,
+              "n": 46,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.7,
+              "coverage": 0.9166666666666666,
+              "n": 44,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.75,
+              "coverage": 0.8541666666666666,
+              "n": 41,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.8,
+              "coverage": 0.8125,
+              "n": 39,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.85,
+              "coverage": 0.7708333333333334,
+              "n": 37,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.9,
+              "coverage": 0.75,
+              "n": 36,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.95,
+              "coverage": 0.7291666666666666,
+              "n": 35,
+              "error": 0.0
+            }
+          ],
+          "confusion": {
+            "black": {
+              "black": 12,
+              "east asian": 0,
+              "south asian": 0,
+              "white": 0
+            },
+            "east asian": {
+              "black": 0,
+              "east asian": 12,
+              "south asian": 0,
+              "white": 0
+            },
+            "south asian": {
+              "black": 0,
+              "east asian": 0,
+              "south asian": 12,
+              "white": 0
+            },
+            "white": {
+              "black": 0,
+              "east asian": 0,
+              "south asian": 0,
+              "white": 12
+            }
+          }
+        },
+        "age-progressed (sd15)": {
+          "n": 8,
+          "accuracy": 1.0,
+          "table": [
+            {
+              "threshold": 0.3,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.35,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.4,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.45,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.5,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.55,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.6,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.65,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.7,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.75,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.8,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.85,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.9,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.95,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            }
+          ],
+          "confusion": {
+            "east asian": {
+              "black": 0,
+              "east asian": 8,
+              "south asian": 0,
+              "white": 0
+            }
+          }
+        },
+        "age-progressed (sdxl)": {
+          "n": 24,
+          "accuracy": 1.0,
+          "table": [
+            {
+              "threshold": 0.3,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.35,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.4,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.45,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.5,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.55,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.6,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.65,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.7,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.75,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.8,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.85,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.9,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.95,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            }
+          ],
+          "confusion": {
+            "east asian": {
+              "black": 0,
+              "east asian": 24,
+              "south asian": 0,
+              "white": 0
+            }
+          }
+        }
+      }
+    },
+    "clip_probe": {
+      "threshold": 0.6,
+      "gen_coverage": 1.0,
+      "real": {
+        "n": 3683,
+        "accuracy": 0.9380939451534075,
+        "table": [
+          {
+            "threshold": 0.3,
+            "coverage": 0.9997284822155851,
+            "n": 3682,
+            "error": 0.061651276480173815
+          },
+          {
+            "threshold": 0.35,
+            "coverage": 0.9994569644311703,
+            "n": 3681,
+            "error": 0.061668024993208365
+          },
+          {
+            "threshold": 0.4,
+            "coverage": 0.9972848221558512,
+            "n": 3673,
+            "error": 0.06125782738905527
+          },
+          {
+            "threshold": 0.45,
+            "coverage": 0.991039913114309,
+            "n": 3650,
+            "error": 0.05808219178082192
+          },
+          {
+            "threshold": 0.5,
+            "coverage": 0.9831658973662775,
+            "n": 3621,
+            "error": 0.05495719414526374
+          },
+          {
+            "threshold": 0.55,
+            "coverage": 0.9750203638338311,
+            "n": 3591,
+            "error": 0.05235310498468393
+          },
+          {
+            "threshold": 0.6,
+            "coverage": 0.9682324192234592,
+            "n": 3566,
+            "error": 0.04991587212563096
+          },
+          {
+            "threshold": 0.65,
+            "coverage": 0.9571001900624491,
+            "n": 3525,
+            "error": 0.04680851063829787
+          },
+          {
+            "threshold": 0.7,
+            "coverage": 0.9451534075481944,
+            "n": 3481,
+            "error": 0.042803792013789144
+          },
+          {
+            "threshold": 0.75,
+            "coverage": 0.9318490361118653,
+            "n": 3432,
+            "error": 0.04079254079254079
+          },
+          {
+            "threshold": 0.8,
+            "coverage": 0.905511811023622,
+            "n": 3335,
+            "error": 0.035982008995502246
+          },
+          {
+            "threshold": 0.85,
+            "coverage": 0.8704860168341026,
+            "n": 3206,
+            "error": 0.03056768558951965
+          },
+          {
+            "threshold": 0.9,
+            "coverage": 0.8007059462394787,
+            "n": 2949,
+            "error": 0.025771447948457104
+          },
+          {
+            "threshold": 0.95,
+            "coverage": 0.5959815367906598,
+            "n": 2195,
+            "error": 0.01776765375854214
+          }
+        ],
+        "confusion": {
+          "black": {
+            "black": 804,
+            "east asian": 3,
+            "south asian": 24,
+            "white": 18
+          },
+          "east asian": {
+            "black": 9,
+            "east asian": 469,
+            "south asian": 7,
+            "white": 15
+          },
+          "south asian": {
+            "black": 14,
+            "east asian": 3,
+            "south asian": 647,
+            "white": 23
+          },
+          "white": {
+            "black": 45,
+            "east asian": 13,
+            "south asian": 54,
+            "white": 1535
+          }
+        }
+      },
+      "gen": {
+        "n": 80,
+        "accuracy": 1.0,
+        "table": [
+          {
+            "threshold": 0.3,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.35,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.4,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.45,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.5,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.55,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.6,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.65,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.7,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.75,
+            "coverage": 1.0,
+            "n": 80,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.8,
+            "coverage": 0.9875,
+            "n": 79,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.85,
+            "coverage": 0.9625,
+            "n": 77,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.9,
+            "coverage": 0.9125,
+            "n": 73,
+            "error": 0.0
+          },
+          {
+            "threshold": 0.95,
+            "coverage": 0.8125,
+            "n": 65,
+            "error": 0.0
+          }
+        ],
+        "confusion": {
+          "black": {
+            "black": 12,
+            "east asian": 0,
+            "south asian": 0,
+            "white": 0
+          },
+          "east asian": {
+            "black": 0,
+            "east asian": 44,
+            "south asian": 0,
+            "white": 0
+          },
+          "south asian": {
+            "black": 0,
+            "east asian": 0,
+            "south asian": 12,
+            "white": 0
+          },
+          "white": {
+            "black": 0,
+            "east asian": 0,
+            "south asian": 0,
+            "white": 12
+          }
+        }
+      },
+      "gen_by_source": {
+        "text-only": {
+          "n": 48,
+          "accuracy": 1.0,
+          "table": [
+            {
+              "threshold": 0.3,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.35,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.4,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.45,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.5,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.55,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.6,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.65,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.7,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.75,
+              "coverage": 1.0,
+              "n": 48,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.8,
+              "coverage": 0.9791666666666666,
+              "n": 47,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.85,
+              "coverage": 0.9375,
+              "n": 45,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.9,
+              "coverage": 0.8541666666666666,
+              "n": 41,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.95,
+              "coverage": 0.6875,
+              "n": 33,
+              "error": 0.0
+            }
+          ],
+          "confusion": {
+            "black": {
+              "black": 12,
+              "east asian": 0,
+              "south asian": 0,
+              "white": 0
+            },
+            "east asian": {
+              "black": 0,
+              "east asian": 12,
+              "south asian": 0,
+              "white": 0
+            },
+            "south asian": {
+              "black": 0,
+              "east asian": 0,
+              "south asian": 12,
+              "white": 0
+            },
+            "white": {
+              "black": 0,
+              "east asian": 0,
+              "south asian": 0,
+              "white": 12
+            }
+          }
+        },
+        "age-progressed (sd15)": {
+          "n": 8,
+          "accuracy": 1.0,
+          "table": [
+            {
+              "threshold": 0.3,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.35,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.4,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.45,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.5,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.55,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.6,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.65,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.7,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.75,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.8,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.85,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.9,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.95,
+              "coverage": 1.0,
+              "n": 8,
+              "error": 0.0
+            }
+          ],
+          "confusion": {
+            "east asian": {
+              "black": 0,
+              "east asian": 8,
+              "south asian": 0,
+              "white": 0
+            }
+          }
+        },
+        "age-progressed (sdxl)": {
+          "n": 24,
+          "accuracy": 1.0,
+          "table": [
+            {
+              "threshold": 0.3,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.35,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.4,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.45,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.5,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.55,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.6,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.65,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.7,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.75,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.8,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.85,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.9,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            },
+            {
+              "threshold": 0.95,
+              "coverage": 1.0,
+              "n": 24,
+              "error": 0.0
+            }
+          ],
+          "confusion": {
+            "east asian": {
+              "black": 0,
+              "east asian": 24,
+              "south asian": 0,
+              "white": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "summary_table": [
+    {
+      "checker": "arcface_probe",
+      "real acc": 0.834,
+      "gen acc": 0.263,
+      "gen acc (text-only)": 0.25,
+      "gen acc (age-progressed (sd15))": 0.375,
+      "gen acc (age-progressed (sdxl))": 0.25,
+      "cut-off": null,
+      "real: speaks on / wrong": "-",
+      "gen: speaks on / wrong": "-"
+    },
+    {
+      "checker": "clip_zeroshot",
+      "real acc": 0.833,
+      "gen acc": 1.0,
+      "gen acc (text-only)": 1.0,
+      "gen acc (age-progressed (sd15))": 1.0,
+      "gen acc (age-progressed (sdxl))": 1.0,
+      "cut-off": null,
+      "real: speaks on / wrong": "-",
+      "gen: speaks on / wrong": "-"
+    },
+    {
+      "checker": "clip_probe",
+      "real acc": 0.938,
+      "gen acc": 1.0,
+      "gen acc (text-only)": 1.0,
+      "gen acc (age-progressed (sd15))": 1.0,
+      "gen acc (age-progressed (sdxl))": 1.0,
+      "cut-off": 0.6,
+      "real: speaks on / wrong": "97% / 5.0%",
+      "gen: speaks on / wrong": "100% / 0.0%"
+    }
+  ]
+}
