@@ -932,6 +932,16 @@ lock, 3 of 10 kids got stuck young; with the attention-set lock, none did.
   families and UTKFace kids on Drive), then choosing them by eye, then the
   generation run. Leftovers: FMSD-101-D's age (bug T) and bug P (one
   confident parent + one "unknown").
+- **Evaluation that tests what's distinctive about the patent.** Prior art
+  already ages children's faces, and one paper already uses the parents, so
+  every evaluation should test the parts that are ours, each against a
+  version without it:
+  - **attention vs fixed weights:** already in run 2 (3/10 stuck young with
+    fixed 0.6, none with ours) and run 2b
+  - **with vs without context** (medical conditions, stated ethnicity):
+    Phase 4 and Phase 6
+  - **four probabilistic outputs vs one:** Phase 6 checks whether the real
+    later photo is closer to the *best* of four than to a single output
 - **Phase 4 (next):** show the four outputs are genuinely different
   scenarios, not four near-copies.
 - **Phase 5:** the demo app is built (`mvp/app.py`, `APP.md`) and was

@@ -708,6 +708,9 @@ by eye.
 ### Phase 4: the four probabilistic outputs
 *Not run yet.* How different the four scenarios are from each other, and
 what that spread means.
+Planned comparisons, each against a version without the patent's part:
+with vs without context (medical conditions, stated ethnicity), so we can
+see what context changes in the face.
 
 ### Phase 5: the demo app
 *Not run yet.* What the app shows, and how to read it.
@@ -715,6 +718,10 @@ what that spread means.
 ### Phase 6: evaluation on FG-NET
 *Not run yet.* Generated face vs the real later photo: the closest thing we
 have to "did it get it right?"
+Planned comparisons: attention vs fixed weights, with vs without context,
+and **four outputs vs one** (is the real later photo closer to the best of
+four than to a single output?). These test what's distinctive about the
+patent, not just "does ageing work".
 
 ### Phase 7: guardrails
 *Not run yet.* Consent, labelling outputs as estimates, watermarking.
