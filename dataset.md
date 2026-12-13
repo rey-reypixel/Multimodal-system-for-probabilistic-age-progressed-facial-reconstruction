@@ -197,6 +197,10 @@ It's used for three things, and the guesser never writes the prompt:
    kids without guessing either. Their aged faces stay on Drive, like
    TSKinFace's; file names only go in the repo.
 
+**Labels aren't always right:** the run 2b pick sheet had an elderly man
+labelled "5, black", and some photos carry stock-photo watermarks. Pick
+inputs by eye, never by label alone.
+
 **Parsed by:** `faces.utkface_index()`.
 
 ---

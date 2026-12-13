@@ -563,6 +563,17 @@ All 7 checks passed. Then we looked properly, and two real problems (U, V) turne
   aged 2–6 with real ethnicity and age labels. Checks are per ethnicity now.
 - **Limit:** the CLIP check was tested on 200×200 UTKFace photos, not
   64×64 crops, so on TSKinFace it's only a shortlist.
+- **What the pick stage found (13 Dec):** among families with a young-ish
+  child, both parents read **white in 15, Black in 2, South Asian in 0**.
+  All 17 looked right by eye. So TSKinFace barely covers Black families and
+  doesn't cover South Asian ones at all: **South Asian is tested without
+  parents only** (UTKFace), and Black with parents on just 2 families.
+- **Picked:** TSKinFace FMD-182-D (white girl, 2), FMSD-209-D (white girl,
+  3), FMS-51-S (white boy, 5), FMD-203-D (Black girl, 2), FMSD-191-S (Black
+  boy, 7); UTKFace 2 white, 2 Black, 3 South Asian kids aged 2–6. 124 faces.
+- **Judgement call:** FMD-203-D's daughter is lighter-skinned than her
+  parents. We state "Black", as the family likely would; if outputs come
+  out darker than her, that's the prompt, not drift.
 
 #### Also seen in run 2 (no fix needed)
 - **Fixed 0.6 gets stuck young in 3/10 families** (132-D, 169-S, 146-S):
