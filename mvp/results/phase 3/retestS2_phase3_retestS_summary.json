@@ -1,0 +1,353 @@
+{
+  "run_at": "2026-12-13T10:18:49",
+  "run_id": "20261213-100818",
+  "gpu": "Tesla T4, 15360",
+  "families": {
+    "FMD-106-D": 3,
+    "FMSD-146-S": 2,
+    "FMSD-101-D": 10,
+    "FMS-216-S": 12
+  },
+  "gaps": [
+    2,
+    8,
+    14,
+    20
+  ],
+  "seed": 0,
+  "steps": 30,
+  "ethnicity_used": {
+    "FMD-106-D": [
+      "east asian",
+      "stated (set by eye)"
+    ],
+    "FMSD-146-S": [
+      "east asian",
+      "stated (set by eye)"
+    ],
+    "FMSD-101-D": [
+      "east asian",
+      "stated (set by eye)"
+    ],
+    "FMS-216-S": [
+      "east asian",
+      "stated (set by eye)"
+    ]
+  },
+  "seconds_per_face": {
+    "sdxl": 33.8569120913744
+  },
+  "checks": {
+    "sdxl": {
+      "face found in >= 95% (got 100%)": true,
+      "looks less like the child as the gap grows (0.554 -> 0.354)": true,
+      "identity kept at gaps <= 8 yrs (kept in 100%, want >= 80%)": true,
+      "ethnicity kept on adult outputs (50% of 2 judged, want >= 90%)": false
+    },
+    "bug S": {
+      "child targets: estimated age closer to the target (|error| 6.1 -> 6.1 yrs)": false,
+      "identity still kept with less structure (kept in 100%, want >= 80%)": true
+    }
+  },
+  "before_run_id": "20261213-090309",
+  "before_after": [
+    {
+      "family": "FMD-106-D",
+      "gap": 2,
+      "appearance_age": 5.0,
+      "faceid_scale_before": 0.7306349669,
+      "structure_scale_before": 0.66,
+      "est_age_before": 2.0,
+      "sim_child_before": 0.514,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.647,
+      "structure_scale_after": 0.66,
+      "est_age_after": 3.0,
+      "sim_child_after": 0.5,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMD-106-D",
+      "gap": 8,
+      "appearance_age": 11.0,
+      "faceid_scale_before": 0.6449205333,
+      "structure_scale_before": 0.335,
+      "est_age_before": 4.0,
+      "sim_child_before": 0.479,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.464,
+      "structure_scale_after": 0.335,
+      "est_age_after": 18.0,
+      "sim_child_after": 0.44,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMD-106-D",
+      "gap": 14,
+      "appearance_age": 17.0,
+      "faceid_scale_before": 0.5278422577,
+      "structure_scale_before": 0.198,
+      "est_age_before": 24.0,
+      "sim_child_before": 0.416,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.336,
+      "structure_scale_after": 0.198,
+      "est_age_after": 25.0,
+      "sim_child_after": 0.406,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMD-106-D",
+      "gap": 20,
+      "appearance_age": 23.0,
+      "faceid_scale_before": 0.4366013088,
+      "structure_scale_before": 0.157,
+      "est_age_before": 23.0,
+      "sim_child_before": 0.398,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.437,
+      "structure_scale_after": 0.157,
+      "est_age_after": 24.0,
+      "sim_child_after": 0.396,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMSD-146-S",
+      "gap": 2,
+      "appearance_age": 4.0,
+      "faceid_scale_before": 0.7260160912,
+      "structure_scale_before": 0.603,
+      "est_age_before": 4.0,
+      "sim_child_before": 0.58,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.623,
+      "structure_scale_after": 0.603,
+      "est_age_after": 4.0,
+      "sim_child_after": 0.575,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMSD-146-S",
+      "gap": 8,
+      "appearance_age": 10.0,
+      "faceid_scale_before": 0.6339742338,
+      "structure_scale_before": 0.28,
+      "est_age_before": 5.0,
+      "sim_child_before": 0.491,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.429,
+      "structure_scale_after": 0.28,
+      "est_age_after": 16.0,
+      "sim_child_after": 0.418,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMSD-146-S",
+      "gap": 14,
+      "appearance_age": 16.0,
+      "faceid_scale_before": 0.5121072065,
+      "structure_scale_before": 0.16,
+      "est_age_before": 12.0,
+      "sim_child_before": 0.509,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.304,
+      "structure_scale_after": 0.16,
+      "est_age_after": 20.0,
+      "sim_child_after": 0.327,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMSD-146-S",
+      "gap": 20,
+      "appearance_age": 22.0,
+      "faceid_scale_before": 0.4236265854,
+      "structure_scale_before": 0.15,
+      "est_age_before": 30.0,
+      "sim_child_before": 0.37,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.424,
+      "structure_scale_after": 0.15,
+      "est_age_after": 31.0,
+      "sim_child_after": 0.37,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMSD-101-D",
+      "gap": 2,
+      "appearance_age": 12.0,
+      "faceid_scale_before": 0.7499470334,
+      "structure_scale_before": 0.82,
+      "est_age_before": 23.0,
+      "sim_child_before": 0.488,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.713,
+      "structure_scale_after": 0.82,
+      "est_age_after": 23.0,
+      "sim_child_after": 0.476,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMSD-101-D",
+      "gap": 8,
+      "appearance_age": 18.0,
+      "faceid_scale_before": 0.6898165735,
+      "structure_scale_before": 0.557,
+      "est_age_before": 22.0,
+      "sim_child_before": 0.473,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.69,
+      "structure_scale_after": 0.557,
+      "est_age_after": 22.0,
+      "sim_child_after": 0.49,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMSD-101-D",
+      "gap": 14,
+      "appearance_age": 24.0,
+      "faceid_scale_before": 0.5965605633,
+      "structure_scale_before": 0.482,
+      "est_age_before": 24.0,
+      "sim_child_before": 0.397,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.597,
+      "structure_scale_after": 0.482,
+      "est_age_after": 24.0,
+      "sim_child_after": 0.399,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMSD-101-D",
+      "gap": 20,
+      "appearance_age": 30.0,
+      "faceid_scale_before": 0.5004253334,
+      "structure_scale_before": 0.404,
+      "est_age_before": 26.0,
+      "sim_child_before": 0.302,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.5,
+      "structure_scale_after": 0.404,
+      "est_age_after": 26.0,
+      "sim_child_after": 0.305,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMS-216-S",
+      "gap": 2,
+      "appearance_age": 14.0,
+      "faceid_scale_before": 0.7380393514,
+      "structure_scale_before": 0.823,
+      "est_age_before": 26.0,
+      "sim_child_before": 0.665,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.707,
+      "structure_scale_after": 0.823,
+      "est_age_after": 25.0,
+      "sim_child_after": 0.664,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMS-216-S",
+      "gap": 8,
+      "appearance_age": 20.0,
+      "faceid_scale_before": 0.6622986975,
+      "structure_scale_before": 0.611,
+      "est_age_before": 26.0,
+      "sim_child_before": 0.573,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.662,
+      "structure_scale_after": 0.611,
+      "est_age_after": 26.0,
+      "sim_child_after": 0.575,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMS-216-S",
+      "gap": 14,
+      "appearance_age": 26.0,
+      "faceid_scale_before": 0.553618493,
+      "structure_scale_before": 0.511,
+      "est_age_before": 48.0,
+      "sim_child_before": 0.458,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.554,
+      "structure_scale_after": 0.511,
+      "est_age_after": 48.0,
+      "sim_child_after": 0.459,
+      "verdict_after": "kept"
+    },
+    {
+      "family": "FMS-216-S",
+      "gap": 20,
+      "appearance_age": 32.0,
+      "faceid_scale_before": 0.4590962549,
+      "structure_scale_before": 0.424,
+      "est_age_before": 50.0,
+      "sim_child_before": 0.344,
+      "verdict_before": "kept",
+      "faceid_scale_after": 0.459,
+      "structure_scale_after": 0.424,
+      "est_age_after": 50.0,
+      "sim_child_after": 0.344,
+      "verdict_after": "kept"
+    }
+  ],
+  "table": [
+    {
+      "model": "sdxl",
+      "gap": 2,
+      "face_found": 1.0,
+      "sim_child": 0.554,
+      "expected_sim": 0.603,
+      "ip_scale": 0.736,
+      "sim_parent_best": 0.174,
+      "appearance_age": 8.75,
+      "est_age": 13.75,
+      "kept": 1.0,
+      "eth_judged": 0,
+      "eth_kept": null
+    },
+    {
+      "model": "sdxl",
+      "gap": 8,
+      "face_found": 1.0,
+      "sim_child": 0.481,
+      "expected_sim": 0.477,
+      "ip_scale": 0.658,
+      "sim_parent_best": 0.214,
+      "appearance_age": 14.75,
+      "est_age": 20.5,
+      "kept": 1.0,
+      "eth_judged": 0,
+      "eth_kept": null
+    },
+    {
+      "model": "sdxl",
+      "gap": 14,
+      "face_found": 1.0,
+      "sim_child": 0.398,
+      "expected_sim": 0.327,
+      "ip_scale": 0.548,
+      "sim_parent_best": 0.246,
+      "appearance_age": 20.75,
+      "est_age": 29.25,
+      "kept": 1.0,
+      "eth_judged": 0,
+      "eth_kept": null
+    },
+    {
+      "model": "sdxl",
+      "gap": 20,
+      "face_found": 1.0,
+      "sim_child": 0.354,
+      "expected_sim": 0.177,
+      "ip_scale": 0.455,
+      "sim_parent_best": 0.286,
+      "appearance_age": 26.75,
+      "est_age": 32.75,
+      "kept": 1.0,
+      "eth_judged": 2,
+      "eth_kept": 0.5
+    }
+  ]
+}

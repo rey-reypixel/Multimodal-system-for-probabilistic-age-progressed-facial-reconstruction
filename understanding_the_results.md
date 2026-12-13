@@ -576,7 +576,14 @@ T4's GPU with no offload.
     - The rest of the hold-back comes from the face lock itself, not the
       structure.
     - Part 2 eases the FaceID strength too, for child targets with a lot of
-      growing to do. The re-test is pending.
+      growing to do.
+  - **Part 2 re-test (13 Dec): fixed, near enough.**
+    - The toddler boy now looks about 7–9 at 10 and about 13–15 at 16.
+    - The toddler girl looks about 8–9 at 11.
+    - Identity kept in all 16 faces.
+    - Adult targets are unchanged, as designed.
+    - Ignore the face model's age guesses for kids (it says 16–18 for the
+      10-year-olds). Judge on the sheet.
 - **Identity:**
   - Every face kept the child's identity on both models.
   - SDXL is a bit looser at short gaps (0.56 vs 0.65) and the same at 20
@@ -660,7 +667,7 @@ And in `mvp/results/phase 3/`:
 | `run1_phase3_scores.csv` | Every generated face: family, variant, gap, face lock, scores, verdict, file name on Drive |
 | `run1_phase3_scores_lora.csv` | Same, for the LoRA repeat |
 
-The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`.
+The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1).
 
 The generated images themselves stay on Drive; they're derived from
 TSKinFace children.

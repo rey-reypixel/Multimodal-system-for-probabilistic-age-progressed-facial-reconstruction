@@ -314,7 +314,7 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
   ethnicity model for checking outputs, or drop the automatic check and
   keep the visual one.
 
-#### S. Young children don't age until the adult column 🟡 partly fixed (re-tested 13 Dec)
+#### S. Young children don't age until the adult column ✅ fixed (two parts, re-tested 13 Dec)
 - **What:** on SDXL, FMSD-146-S asked for ages 4, 10 and 16, and all three
   look about 3–5. Then age 22 jumps to an adult man. FMD-106-D at 11 still
   looks about 5. SD1.5 does the same, but less.
@@ -399,6 +399,30 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
     (`retestS-20261213-090309`).
   - **Risk:** less identity for toddlers' child-age faces. Watch the
     "kept" rate and sim_child at gaps 8 and 14.
+- **Part 2 re-test** (run `20261213-100818`, T4, 34 s per face; "before" is
+  part 1; ages judged by eye):
+  | Family, target age | Part 1 | Part 2 |
+  |---|---|---|
+  | FMSD-146-S, 10 | about 5 | about 7–9 ✅ |
+  | FMSD-146-S, 16 | about 9–10 | about 13–15 ✅ |
+  | FMD-106-D, 11 | about 6–7 | about 8–9 ✅ |
+  | FMD-106-D, 17 | about 17–19 | about 16–18 (same) |
+  | Adult targets, FMSD-101-D, FMS-216-S | | identical (as designed) |
+  - **Identity:** kept in 16 of 16 faces. FMSD-146-S at 16 dropped to
+    sim 0.33. That's exactly the real-person curve for a 14-year gap
+    (0.327), and he still reads as the same boy.
+  - **The notebook's "age closer to target" check FAILED (6.1 → 6.1),
+    falsely.** The face model now guesses 16–18 for the 10–11-year-olds.
+    On the sheet they look 7–9. It's the same estimator that read a toddler
+    as 13 in run 1, so it can't judge children. Ages are judged by eye.
+  - **What's left:** the 10-year-olds still look a year or two young. Good
+    enough for the MVP. If it matters later, the decay (0.3) can go up a
+    little.
+- **Lesson from the run that failed (`KeyError: faceid_scale`):** the
+  notebook was new but Colab cloned the code from GitHub before part 2 was
+  pushed, so 16 faces were made with old code. The notebook now stops
+  right after the tests if the cloned code is older than it. Notebook and
+  code have to be pushed together.
 - **Watch:** target age 12 now gets the child negatives (no "adult,
   mature"). FMSD-101-D at 12 looks about 16 both before and after, so this
   didn't make it worse, but the face model's guess went up from 14 to 23.

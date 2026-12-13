@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Young-kids-don't-age: part 1 half-worked, part 2 (FaceID growth prior) in code, re-test next |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Young kids now age (bug S fixed in two parts). Next: ethnicity check (R), then full run 2 |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -733,6 +733,20 @@ about 10 min on a T4), with before/after contact sheets.
   remaining pull toward "toddler" comes from the FaceID identity embedding
   itself. That's the next thing to tune.
 
+**Part 2: easing the identity a little, for kids only.** For child targets
+with a lot of growing to do, the FaceID strength now gets a gentle "growth
+prior" on top of the attention's face lock. The attention's value is still
+recorded; the eased one is saved next to it. Adult targets are untouched,
+because they already looked right.
+
+**Result:** the toddler boy's 10-year-old went from looking 5 to looking
+about 8, and his 16-year-old from about 10 to about 14. Identity held in
+every face. So bug S is done for the MVP.
+
+Side lesson: one run made 16 faces with *old* code, because the notebook
+was updated but the code wasn't pushed yet. The notebook now refuses to
+run if the code it cloned is older than it is.
+
 ---
 
 ## Git & repo state
@@ -754,9 +768,6 @@ about 10 min on a T4), with before/after contact sheets.
 ## What's next
 
 - **Phase 3:**
-  - Bug S, part 2: the FaceID growth prior is now in code (targets under
-    18 only). Re-run `phase3_retest_bugS.ipynb`; its "before" row is now
-    part 1's run.
   - Decide how to check ethnicity on SDXL outputs (bug R).
   - Then a full run 2 on SDXL (10 families, with and without parents,
     fixed 0.6).

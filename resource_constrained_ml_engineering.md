@@ -179,6 +179,7 @@ result.
 | Token prompt crashed: `'dict' object has no attribute 'strip'` | The secret's "Notebook access" toggle was off, and the `getpass` fallback returned a dict on this Colab version | Stop with an exact instruction instead of falling back; the fallback also accepts dicts |
 | Colab Enterprise kept failing to import the notebook | Project-level setup, not the code | Time-boxed and dropped; stayed on Colab + Drive, with the Cloud Storage mode kept for later |
 | Scary numpy "overflow in matmul" warnings locally | Reproduced with plain random matrices: a known macOS Accelerate quirk, with correct results | No code change; documented and filtered in local runs |
+| A re-test failed at the end with `KeyError: 'faceid_scale'` after 16 faces (~10 GPU-minutes) | The notebook was the new version, but it clones its code from GitHub, and the matching code change wasn't pushed yet. The faces were made with old code, so the run was worthless. | A version guard right after the tests: the notebook checks the cloned code has the function it needs and stops before any GPU work, with the fix in the message. Rule since: push the notebook and the code together. |
 
 ### 7. Spending compute only where it teaches something
 
@@ -242,5 +243,6 @@ Pick and trim. All of these are backed by the logs above.
 | SD1.5 generation and scoring | ✅ verified (Phase 3 run 1) |
 | SDXL on a T4 without offload | ✅ verified: 16 faces at 34.5 s each, no crash |
 | Checkpoint/resume | ✅ used for real: SD1.5 results reused after the diffusers API error |
+| Notebook/code version guard | ✅ added after one wasted run; later runs pass it |
 
 Update this file as the SDXL pilot finishes.
