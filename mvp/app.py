@@ -7,6 +7,9 @@ What it shows, in the order an examiner would ask about it:
      count, and the face-lock strength that follows from it.
   3. Per-output scores: similarity to the child and to each parent.
   4. The AI label, on screen and inside every saved file.
+  5. The Phase 7 guardrails (guardrails.py): authorised-use tick box,
+     optional password, audit log, invisible watermark, all four outputs
+     always together, input checks, retention, no medical info on outputs.
 
 The pipeline logic (run_case) is plain Python so it's testable without
 Gradio; the UI is built in build_app(). Models live behind a Backend
@@ -33,6 +36,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import backend as be  # noqa: E402
 import core  # noqa: E402
+import guardrails as grd  # noqa: E402
 
 AI_LABEL = be.AI_LABEL
 N_OUTPUTS = 4
@@ -102,6 +106,7 @@ class CaseInput:
     ethnicity: str = "unknown"
     conditions: tuple = ()
     seed: int = 0
+    authorised: bool = False           # the authorised-use tick box: required
 
     def photos(self) -> dict:
         return {s: getattr(self, s) for s in be.PHOTO_SLOTS}
@@ -130,10 +135,13 @@ class CaseResult:
     nominal: core.Conditioning
     scenarios: list
     warnings: list
-    files: list
+    files: list                        # everything saved
     backend_name: str
     is_placeholder: bool
     slot_status: dict = field(default_factory=dict)
+    sheet: str = ""                    # all four on one labelled PNG
+    downloads: list = field(default_factory=list)   # what the UI offers: sheet + summary only
+    audit_entry: Optional[dict] = None
 
 
 def scenario_text(i: int, sc: core.Scenario, base: core.Scenario) -> tuple:
@@ -177,10 +185,40 @@ def _clean_meta(meta: dict) -> dict:
     return {k: v for k, v in meta.items() if not k.startswith("_")}
 
 
-def run_case(backend, inp: CaseInput, out_dir: str) -> CaseResult:
+def contact_sheet(results: list, cid: str):
+    """All four labelled outputs on one image, 2x2, with the AI label under
+    them: the one picture to download, so no single estimate travels alone."""
+    from PIL import Image
+
+    if len(results) != N_OUTPUTS:
+        raise ValueError(f"the sheet needs all {N_OUTPUTS} outputs")
+    tw = max(r.image.size[0] for r in results)
+    th = max(r.image.size[1] for r in results)
+    gap = max(4, tw // 64)
+    sheet = Image.new("RGB", (2 * tw + 3 * gap, 2 * th + 3 * gap), (20, 20, 24))
+    for i, r in enumerate(results):
+        sheet.paste(r.image.convert("RGB"), (gap + (i % 2) * (tw + gap), gap + (i // 2) * (th + gap)))
+    return be.stamp_label(sheet, title=f"Case {cid} | all four estimates together: "
+                                       "none of them is the answer on its own")
+
+
+def display_outputs(res: "CaseResult") -> tuple:
+    """(image paths, captions) for the four slots. All four or nothing."""
+    if len(res.scenarios) != N_OUTPUTS:
+        raise ValueError(f"expected {N_OUTPUTS} outputs, got {len(res.scenarios)}: "
+                         "outputs are only ever shown all together")
+    return [r.path for r in res.scenarios], [slot_caption(r) for r in res.scenarios]
+
+
+def run_case(backend, inp: CaseInput, out_dir: str, audit: Optional[grd.AuditLog] = None,
+             operator: Optional[str] = None, allow_drive: bool = False) -> CaseResult:
     """Photos + context in -> attention + four labelled, scored outputs.
-    Raises ValueError with a plain-English message on bad input."""
+    Raises ValueError with a plain-English message on bad input.
+    With `audit`, appends one hashed record per completed run."""
     cid = validate_case_id(inp.case_id)
+    if not inp.authorised:
+        raise ValueError("Tick the authorised-use box first.")
+    grd.refuse_drive(out_dir, allow_drive)
     if inp.child is None:
         raise ValueError("A photo of the child is required.")
     elapsed = resolve_elapsed(inp.current_age, inp.mode, inp.years, inp.target_age)
@@ -191,7 +229,11 @@ def run_case(backend, inp: CaseInput, out_dir: str) -> CaseResult:
     cal = getattr(backend, "cal", None)
 
     enc = backend.encode(inp.photos(), current_age=float(inp.current_age))
+    errors, input_warnings = grd.input_checks(inp.photos(), enc.faces)
+    if errors:
+        raise ValueError(errors[0])
     status, warnings = _slot_status(enc)
+    warnings = input_warnings + warnings
     face_slots = core.null_detect_faces(enc.embeddings())
     if not face_slots["child"].present and not any(face_slots[s].present for s in be.PARENT_SLOTS):
         raise ValueError("No face could be found in any photo. Try a clearer, front-facing photo.")
@@ -207,9 +249,10 @@ def run_case(backend, inp: CaseInput, out_dir: str) -> CaseResult:
     child_emb = enc.faces["child"].emb
     parent_embs = {s: enc.faces[s].emb for s in be.PARENT_SLOTS if enc.faces[s].emb is not None}
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    results, files = [], []
+    results, files, tags = [], [], []
     for i, (sc, cond) in enumerate(zip(scens, sconds)):
         title, sub = scenario_text(i, sc, scens[0])
+        grd.assert_no_medical(title, conds)
         out = backend.generate(cond, ctx, sc.seed)
         scores = backend.score(out, child_emb, parent_embs, elapsed)
         if out.nsfw_flagged:
@@ -220,14 +263,29 @@ def run_case(backend, inp: CaseInput, out_dir: str) -> CaseResult:
                 "heritability": cond.heritability,
                 "ip_adapter_scale": round(cond.ip_adapter_scale, 3),
                 "appearance_age": round(cond.target_age, 2), "scores": scores,
-                "backend": backend.name, "generation": _clean_meta(out.metadata)}
-        path = be.save_labelled(labelled, meta, out_dir,
-                                f"{cid}_{stamp}_scenario{i + 1}_age{round(cond.target_age)}")
+                "backend": backend.name, "generation": _clean_meta(out.metadata),
+                "shown_with": f"all {N_OUTPUTS} scenarios of this run"}
+        tag = grd.watermark_tag(cid, stamp, int(inp.seed), i)
+        tags.append(tag)
+        path = be.save_labelled(labelled, grd.scrub_medical(meta, conds), out_dir,
+                                f"{cid}_{stamp}_scenario{i + 1}_age{round(cond.target_age)}",
+                                watermark_tag=tag, allow_drive=allow_drive)
         files += [path, path[:-4] + ".json"]
         results.append(ScenarioResult(i, title, sub, sc, cond, labelled, path, scores))
 
+    if len(results) != N_OUTPUTS:   # never hand back a partial set
+        raise RuntimeError(f"expected {N_OUTPUTS} outputs, got {len(results)}")
+    sheet_tag = grd.watermark_tag(cid, stamp, int(inp.seed), "sheet")
+    sheet = be.save_labelled(contact_sheet(results, cid),
+                             {"case_id": cid, "contents": f"all {N_OUTPUTS} scenarios",
+                              "files": [os.path.basename(r.path) for r in results]},
+                             out_dir, f"{cid}_{stamp}_all-four", watermark_tag=sheet_tag,
+                             allow_drive=allow_drive)
+    files += [sheet, sheet[:-4] + ".json"]
+
     summary = {
         "label": AI_LABEL, "case_id": cid, "backend": backend.name,
+        "medical_disclaimer": grd.MEDICAL_DISCLAIMER,
         "placeholder_images": bool(backend.is_placeholder),
         "inputs": {"current_age": ctx.current_age, "elapsed_years": elapsed,
                    "gender": ctx.gender, "ethnicity": ctx.ethnicity, "conditions": list(conds),
@@ -236,14 +294,26 @@ def run_case(backend, inp: CaseInput, out_dir: str) -> CaseResult:
         "face_lock": round(nominal.ip_adapter_scale, 3),
         "appearance_age": round(nominal.target_age, 2), "warnings": warnings,
         "outputs": [{"scenario": r.title, "detail": r.subtitle, "scores": r.scores,
-                     "file": os.path.basename(r.path)} for r in results],
+                     "file": os.path.basename(r.path), "watermark_tag": t}
+                    for r, t in zip(results, tags)],
+        "all_four": {"file": os.path.basename(sheet), "watermark_tag": sheet_tag},
     }
     sp = os.path.join(out_dir, f"{cid}_{stamp}_summary.json")
     with open(sp, "w") as fh:
-        json.dump(summary, fh, indent=2, default=str)
+        json.dump(grd.scrub_medical(summary, conds), fh, indent=2, default=str)
     files.append(sp)
+
+    entry = None
+    if audit is not None:
+        entry = audit.append(grd.audit_record(
+            cid, int(inp.seed), inp.photos(),
+            {"current_age": ctx.current_age, "elapsed_years": elapsed, "gender": ctx.gender,
+             "ethnicity": ctx.ethnicity, "conditions": sorted(conds)},
+            backend.name, bool(backend.is_placeholder), [sc.seed for sc in scens],
+            tags + [sheet_tag], operator=operator))
     return CaseResult(cid, ctx, nominal, results, warnings, files, backend.name,
-                      bool(backend.is_placeholder), status)
+                      bool(backend.is_placeholder), status, sheet=sheet,
+                      downloads=[sheet, sp], audit_entry=entry)
 
 
 # ---------------------------------------------------------------------------
@@ -374,19 +444,38 @@ fast someone develops.
 1. **Faces to fingerprints.** Every photo becomes a 512-number face fingerprint (ArcFace). Missing
    photos become zeros and are masked out, never guessed (patent claims 4 and 11).
 2. **Medical and time adjustment.** The years are adjusted for conditions that slow or speed up
-   development, so "8 years" might look more like 7 (claim 5). These values are illustrative, not clinical.
+   development, so "8 years" might look more like 7 (claim 5). {grd.MEDICAL_DISCLAIMER}
 3. **Who does the child look like?** The child is compared with each parent, and the parent they
    resemble more counts more (heritability, claim 8).
 4. **Attention.** The system decides how much to trust each source. Short gap: mostly the child's own
    photo. Long gap: parents and context matter more. That decision also sets the **face lock**: how
    tightly the generator sticks to the child's face. Loose lock = room to age (claims 1 and 7).
 5. **Four outputs.** It reruns with slightly different family weights and development speeds, giving
-   four plausible faces (claims 10 and 12). Each one is scored: does it still look like the child, about as much
-   as a real person does after that many years?
+   four plausible faces (claims 10 and 12), always shown together: none of them is the answer on its
+   own. Each one is scored: does it still resemble the child's photo, about as much as a real person
+   does after that many years?
 
-**What it isn't.** {AI_LABEL} Not evidence, not an identification. Similarity scores come from a face
-model that ignores age, so they say "same person, plausibly", not "right age".
+**What it isn't.** {AI_LABEL} Not evidence, and not an identification of anyone. Similarity scores come
+from a face model that ignores age, so they measure resemblance to the child's photo, not age, and a
+high score does not mean an output is the child.
+
+**Guardrails.** Authorised use only (tick box), every run goes in an audit log as hashes (no photos,
+no names), every image carries the visible AI label plus an invisible watermark, and medical
+conditions are never written on an image or into a saved file.
 """
+
+
+def banner_text(keep_days: Optional[float] = None) -> str:
+    kept = ("Uploads and outputs are deleted when you close this tab." if not keep_days else
+            f"Outputs are kept on this machine for {keep_days:g} days, then deleted. "
+            "Nothing goes to Google Drive.")
+    return (f"<b>Every face here is an AI estimate.</b> {AI_LABEL} The four outputs are possibilities, "
+            f"always shown together, and none of them identifies anyone. Cases are referred to by "
+            f"case ID only, never by name. {kept}")
+
+
+DOWNLOAD_LABEL = ("Download: all four together on one sheet + the summary "
+                  "(every file carries the AI label and an invisible watermark)")
 
 CSS = """
 .ai-banner {border-left: 4px solid #e0a100; padding: 8px 12px; background: rgba(224,161,0,0.10); border-radius: 6px;}
@@ -416,23 +505,30 @@ def _session_dir(root: str, request) -> str:
     return os.path.join(root, re.sub(r"[^A-Za-z0-9]", "", sid) or "local")
 
 
-def build_app(backend, out_root: Optional[str] = None):
-    """The gr.Blocks app. Outputs go to a per-browser-session temp folder
-    that's deleted when the tab closes; Gradio's own upload cache is swept
-    every few minutes and wiped on restart."""
+def build_app(backend, out_root: Optional[str] = None, keep_days: Optional[float] = None,
+              audit: Optional[grd.AuditLog] = None, allow_drive: bool = False):
+    """The gr.Blocks app. By default outputs go to a per-browser-session temp
+    folder that's deleted when the tab closes; Gradio's own upload cache is
+    swept every few minutes and wiped on restart.
+    keep_days: keep outputs under out_root for that many days instead (purged
+    at start and before every run). audit: where runs are logged (default
+    guardrails.DEFAULT_AUDIT_PATH, never Drive unless allow_drive)."""
     import gradio as gr
 
     if out_root is None:
         out_root = tempfile.mkdtemp(prefix="agedemo-out-")
         atexit.register(shutil.rmtree, out_root, True)
+    grd.refuse_drive(out_root, allow_drive)
+    if keep_days is not None:
+        grd.purge_old_outputs(out_root, keep_days)
+    if audit is None:
+        audit = grd.AuditLog(allow_drive=allow_drive)
 
     with gr.Blocks(title="Age progression demo", css=CSS, theme=gr.themes.Soft(),
                    delete_cache=(300, 900)) as demo:
         gr.Markdown("# Multimodal probabilistic age progression\n"
                     "Patent MVP demo (Graphic Era University). Closed academic demo.")
-        gr.HTML(f'<div class="ai-banner"><b>Every face here is an AI estimate.</b> {AI_LABEL} '
-                "Cases are referred to by case ID only, never by name. Uploads and outputs are "
-                "deleted when you close this tab.</div>")
+        gr.HTML(f'<div class="ai-banner">{banner_text(keep_days)}</div>')
         if backend.is_placeholder:
             gr.HTML('<div class="placeholder-banner"><b>Rehearsal mode:</b> running on '
                     f"{_esc(backend.name)}. Images are drawn placeholders; the attention and "
@@ -467,8 +563,9 @@ def build_app(backend, out_root: Optional[str] = None):
                     ethnicity = gr.Dropdown(list(core.ETHNICITIES), value="unknown", label="Ethnicity",
                                             info="'unknown' is fine: the photos carry this better than a dropdown.")
                     conditions = gr.CheckboxGroup(CONDITION_CHOICES, label="Medical conditions",
-                                                  info="Illustrative growth modifiers, not clinical values.")
+                                                  info=grd.MEDICAL_DISCLAIMER)
                     seed = gr.Number(label="Seed (same seed = same four outputs)", value=0, precision=0)
+                authorised = gr.Checkbox(value=False, label=grd.AUTHORISED_USE_TEXT)
                 run = gr.Button("Generate four estimates", variant="primary")
                 if backend.is_placeholder:
                     sample = gr.Button("Fill with drawn sample faces", variant="secondary")
@@ -477,7 +574,7 @@ def build_app(backend, out_root: Optional[str] = None):
             with gr.Column(scale=6, min_width=420):
                 gr.Markdown("### What the system decided")
                 att = gr.HTML('<div class="muted">Run a case to see how much each input counts.</div>')
-                gr.Markdown("### Four possible faces")
+                gr.Markdown("### Four possible faces (always shown together)")
                 imgs, caps = [], []
                 for row in range(2):
                     with gr.Row():
@@ -487,36 +584,41 @@ def build_app(backend, out_root: Optional[str] = None):
                                 # caption below names the slot; a label badge would cover the image
                                 imgs.append(gr.Image(label=f"Scenario {i + 1}", show_label=False,
                                                      type="filepath", interactive=False, height=300,
-                                                     format="png"))
+                                                     format="png", show_download_button=False,
+                                                     show_share_button=False))
                                 caps.append(gr.Markdown(empty_caption(i)))
                 gr.Markdown("### Scores")
                 table = gr.Dataframe(headers=SCORE_HEADERS, interactive=False, wrap=True)
                 gr.Markdown("<span class='muted'>Similarity runs 0 (strangers ~0.05) to 1. "
                             "'Real people keep' is how similar a real person stays to their own photo "
                             "after this many years (FG-NET). Close to it = aged believably.</span>")
-                files = gr.File(label="Download (every file carries the AI label)",
-                                file_count="multiple", interactive=False)
+                files = gr.File(label=DOWNLOAD_LABEL, file_count="multiple", interactive=False)
 
         mode.change(lambda m: (gr.update(visible=m == "years"), gr.update(visible=m == "target")),
                     mode, [years, target_age])
 
-        def on_run(cid, c, age, m, yrs, tgt, mo, fa, moc, fac, gen_, eth, conds, sd,
+        def on_run(cid, c, age, m, yrs, tgt, mo, fa, moc, fac, gen_, eth, conds, sd, ok,
                    request: gr.Request):
             sdir = _session_dir(out_root, request)
-            shutil.rmtree(sdir, ignore_errors=True)   # only the latest run is kept
+            if keep_days is None:
+                shutil.rmtree(sdir, ignore_errors=True)   # only the latest run is kept
+            else:
+                grd.purge_old_outputs(out_root, keep_days)
             inp = CaseInput(cid, c, age, m, yrs, tgt, mo, fa, moc, fac, gen_, eth,
-                            tuple(conds or ()), int(sd or 0))
+                            tuple(conds or ()), int(sd or 0), authorised=bool(ok))
             try:
-                res = run_case(backend, inp, sdir)
+                res = run_case(backend, inp, sdir, audit=audit,
+                               operator=getattr(request, "username", None), allow_drive=allow_drive)
             except ValueError as e:
                 raise gr.Error(str(e))
-            note = (f"Done: case **{res.case_id}**, {len(res.scenarios)} estimates "
-                    f"({'placeholders' if res.is_placeholder else res.backend_name}).")
-            return ([note, attention_html(res)] + [r.path for r in res.scenarios]
-                    + [slot_caption(r) for r in res.scenarios] + [score_rows(res), res.files])
+            paths, captions = display_outputs(res)
+            note = (f"Done: case **{res.case_id}**, all {len(paths)} estimates shown together "
+                    f"({'placeholders' if res.is_placeholder else res.backend_name}). Logged to "
+                    "the audit log.")
+            return ([note, attention_html(res)] + paths + captions + [score_rows(res), res.downloads])
 
         run.click(on_run, [case_id, child, current_age, mode, years, target_age, mother, father,
-                           mother_c, father_c, gender, ethnicity, conditions, seed],
+                           mother_c, father_c, gender, ethnicity, conditions, seed, authorised],
                   [status, att] + imgs + caps + [table, files])
 
         if backend.is_placeholder:
@@ -528,21 +630,44 @@ def build_app(backend, out_root: Optional[str] = None):
         def on_unload(request: gr.Request):
             shutil.rmtree(_session_dir(out_root, request), ignore_errors=True)
 
-        demo.unload(on_unload)
+        if keep_days is None:   # with a retention period, the purge does the deleting
+            demo.unload(on_unload)
     return demo
 
 
-def launch(backend, share: bool = False, auth: Optional[tuple] = None,
-           server_name: str = "127.0.0.1", server_port: int = 7860, **kw):
-    """Start the app. No public link unless share=True, and then a password
-    (auth=(user, password)) is required."""
+def check_auth(auth: Optional[tuple], share: bool = False) -> Optional[tuple]:
+    """auth is optional locally, required with share=True. If given it must
+    be (user, password) with a password of 8+ characters."""
     if share and not auth:
         raise ValueError("A public link needs a password: pass auth=(user, password).")
+    if auth is None:
+        return None
+    if not (isinstance(auth, (tuple, list)) and len(auth) == 2 and all(auth)):
+        raise ValueError("auth must be (user, password).")
+    if len(str(auth[1])) < 8:
+        raise ValueError("Use a password of at least 8 characters.")
+    return tuple(auth)
+
+
+def launch(backend, share: bool = False, auth: Optional[tuple] = None,
+           server_name: str = "127.0.0.1", server_port: int = 7860,
+           out_dir: Optional[str] = None, keep_days: Optional[float] = None,
+           audit_path: Optional[str] = None, allow_drive: bool = False, **kw):
+    """Start the app. Password optional (auth=(user, password)), required for
+    a public link (share=True). out_dir + keep_days keep outputs for that many
+    days; by default they're temporary. Nothing goes to Drive unless
+    allow_drive=True."""
+    auth = check_auth(auth, share)
+    if out_dir is not None:
+        grd.refuse_drive(out_dir, allow_drive)
+        os.makedirs(out_dir, exist_ok=True)
+    audit = grd.AuditLog(audit_path or grd.DEFAULT_AUDIT_PATH, allow_drive=allow_drive)
     if not os.environ.get("GRADIO_TEMP_DIR"):
         tmp = tempfile.mkdtemp(prefix="agedemo-uploads-")
         os.environ["GRADIO_TEMP_DIR"] = tmp
         atexit.register(shutil.rmtree, tmp, True)
-    demo = build_app(backend)
+    demo = build_app(backend, out_root=out_dir, keep_days=keep_days, audit=audit,
+                     allow_drive=allow_drive)
     return demo.launch(share=share, auth=auth, server_name=server_name,
                        server_port=server_port, **kw)
 
@@ -553,12 +678,22 @@ def main(argv=None):
     p.add_argument("--port", type=int, default=7860)
     p.add_argument("--share", action="store_true", help="public link (needs --password)")
     p.add_argument("--user", default="demo")
-    p.add_argument("--password", default=os.environ.get("DEMO_PASSWORD"))
+    p.add_argument("--password", default=os.environ.get("DEMO_PASSWORD"),
+                   help="ask for a login (optional locally, required with --share)")
+    p.add_argument("--out-dir", default=None,
+                   help="keep outputs here (default: a temp folder wiped when the tab closes)")
+    p.add_argument("--keep-days", type=float, default=None,
+                   help="with --out-dir: delete outputs older than this many days (default 7)")
+    p.add_argument("--audit-log", default=grd.DEFAULT_AUDIT_PATH)
     a = p.parse_args(argv)
     if a.share and not a.password:
         p.error("--share needs --password (or DEMO_PASSWORD): no open public links.")
+    if a.keep_days is not None and not a.out_dir:
+        p.error("--keep-days needs --out-dir (otherwise outputs are deleted when the tab closes).")
+    keep = (7.0 if a.keep_days is None else a.keep_days) if a.out_dir else None
     bk = be.FakeBackend() if a.backend == "fake" else be.RealBackend()
-    launch(bk, share=a.share, auth=(a.user, a.password) if a.share else None, server_port=a.port)
+    return launch(bk, share=a.share, auth=(a.user, a.password) if a.password else None,
+                  server_port=a.port, out_dir=a.out_dir, keep_days=keep, audit_path=a.audit_log)
 
 
 if __name__ == "__main__":

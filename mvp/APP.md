@@ -193,3 +193,115 @@ mode (red banner): same logic, placeholder pictures. On Colab: yes.
   named from what changed in each (mum/dad lean, faster/slower development).
   No analysis of the spread between them yet.
 - The medical modifiers are illustrative, not clinical. The app says so.
+
+---
+
+## Guardrails (Phase 7)
+
+Added on top of what was already there (AI label in pixels/PNG/sidecar, case
+ID not names, no `share=True` without a password, safety checker, reproducible
+seeds). The rules live in `mvp/guardrails.py` (numpy + PIL only), are wired
+into `app.py`, `backend.py`, `faces.py` and `generate.save_generated`, and
+are tested in `mvp/tests/test_guardrails.py` (no GPU).
+
+### 1. Who can run it, and the audit log
+
+- **Password: optional locally, required for a public link.**
+  `python mvp/app.py --password '...'` (or `DEMO_PASSWORD`) puts a login in
+  front of the app even without `--share`. Any password must be 8+ characters.
+  User name defaults to `demo` (`--user`).
+- **Authorised-use tick box, required.** Nothing runs until it's ticked
+  (`guardrails.AUTHORISED_USE_TEXT`). `run_case` enforces it too
+  (`CaseInput.authorised`), so code paths can't skip it.
+- **Append-only audit log**, one JSON line per completed run, default
+  `~/.agedemo/audit.jsonl` (`--audit-log` to move it, never Drive). Each line
+  has: case ID, UTC time, seed and the four scenario seeds, a SHA-256 of
+  each photo's pixels, a SHA-256 of the context (ages, gender, ethnicity,
+  conditions), the backend, the watermark tags, and a SHA-256 of the login
+  name. **No images, no names, no medical conditions in plain text.**
+  `AuditLog` only appends (`O_APPEND`) and refuses any other field or raw
+  data. Every line carries the hash of the line before it, so
+  `AuditLog(path).verify()` is `False` if a line was edited or deleted.
+
+### 2. Invisible watermark
+
+Every saved PNG (the four outputs, the all-four sheet, and anything saved
+with `generate.save_generated` in the research notebooks) gets an invisible
+watermark *and* keeps the visible label. It carries a 32-bit tag that's also
+in the PNG metadata, the summary JSON and the audit log, so a found image
+leads back to its run.
+
+```python
+from PIL import Image
+import guardrails
+guardrails.detect_watermark(Image.open("found.png"))
+# WatermarkResult(found=True, magic_bits=32, confidence=0.99, tag='3f2a9c01')
+```
+
+How: two mid-frequency DCT coefficients per 8x8 block, quantised (QIM),
+payload repeated across the image. Changes pixels by a few grey levels
+(~45 dB PSNR). Tested to survive the label strip being cut off and JPEG down
+to quality 75; unmarked images match at most ~24 of the 32 check bits
+(threshold 30). **It does not survive resizing, rotating or cropping from
+the top/left.** It's one layer next to the visible label and PNG text, not
+proof against a determined person.
+
+### 3. All four together, no identification claims
+
+- The four outputs always appear together. `app.display_outputs()` refuses
+  anything but four, and a safety-blocked output still takes its slot.
+- The download is **one sheet with all four** (2x2, labelled, watermarked)
+  plus the summary JSON. The single images have no download/share buttons.
+- Wording: `guardrails.claims_identification(text)` flags phrases like
+  "identified as", "this is the child", "same person", "confirmed match",
+  "will look like". A test runs it over every on-screen text and every saved
+  JSON. "Identification" is only allowed negated ("not an identification").
+  The old "same person, plausibly" line in *How it works* is gone.
+
+### 4. Input checks
+
+- The child's photo **must show a face**. Before, a faceless child photo
+  still generated from the parents alone; now it's refused.
+- Warnings (the run goes ahead): more than one face in a photo (the largest is
+  used, crop to one person), a photo under 128 px on its short side, or a face
+  under 128 px. Face count and size come from `faces.run_ladder`
+  (`FaceResult.n_faces`, `.face_px`, mapped back to the photo's own pixels).
+  FakeBackend always reports one face.
+
+### 5. Retention and Drive
+
+- Default unchanged: outputs live in a temp folder per tab, wiped on each run
+  and when the tab closes.
+- To keep them: `--out-dir PATH` (optionally `--keep-days N`, default 7).
+  Files older than N days are deleted at start and before every run
+  (`guardrails.purge_old_outputs`). The purge only runs while the app runs.
+- **Nothing goes to Google Drive by default.** Output folders and the audit
+  log are refused if the path looks like Drive (`/content/drive`,
+  `MyDrive`, `Google Drive`, `CloudStorage/GoogleDrive...`) unless
+  `allow_drive=True` is passed in code. On Colab the audit log is at
+  `/root/.agedemo/audit.jsonl` and is lost when the runtime ends; download it
+  first if you need it.
+
+### 6. Medical conditions
+
+- **Never on an output.** `stamp_label` refuses a title containing one, and
+  every saved JSON/PNG text has `conditions` replaced by
+  `medical_conditions_given: <count>`, with condition names (including
+  made-up ones the user typed) redacted from warnings. The app still shows
+  warnings on screen to the person who typed them, and the conditions still
+  change the appearance age.
+- **Disclaimer** (`guardrails.MEDICAL_DISCLAIMER`): the modifiers are
+  placeholder values, not clinical, not validated. Shown under the
+  conditions box, in *How it works*, and in every summary JSON.
+
+### Known limits
+
+- The photo hashes are plain SHA-256: anyone holding the log and a photo can
+  check whether that photo was used. That's the point of an audit log, but
+  keep the log as private as the case.
+- The audit chain shows tampering; it doesn't prevent it (deleting the
+  whole file is still possible). Copy it somewhere safe if it matters.
+- The identification checker is a phrase list, not an understanding of
+  language. New wording needs a look by a person too.
+- The Drive check goes by path name; a Drive folder mounted somewhere unusual
+  won't be caught.

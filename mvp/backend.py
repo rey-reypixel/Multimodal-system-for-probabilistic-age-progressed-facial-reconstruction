@@ -36,6 +36,7 @@ from typing import Optional, Protocol, runtime_checkable
 import numpy as np
 
 import core
+import guardrails
 
 try:  # generate.py imports only numpy + core at module level (torch is lazy)
     import generate as _generate
@@ -54,7 +55,7 @@ PARENT_SLOTS = tuple(s for s in PHOTO_SLOTS if s != "child")
 REAL_BACKEND_CALLS = (
     "faces.FaceEncoder()                              -> encoder (ArcFace, loaded once)",
     "encoder.embed(bgr_ndarray, allow_precropped_fallback=False) -> FaceResult",
-    "FaceResult.emb / .warnings / .age / .gender / .path_used",
+    "FaceResult.emb / .warnings / .age / .gender / .path_used (+ .n_faces / .face_px if present)",
     "faces.predict_demographics(result, guard, age=current_age)  (only if a guard is given)",
     "encoder.aligned_face(bgr_ndarray) -> PIL or None (child only, when generator.needs_face_image)",
     "generate.make_generator(model, **generator_kwargs) -> generator (loaded once; 'sdxl' or 'sd15')",
@@ -79,6 +80,8 @@ class FaceInfo:
     warnings: list = field(default_factory=list)
     est_age: Optional[float] = None
     est_gender: Optional[str] = None
+    n_faces: Optional[int] = None      # faces detected in the photo (None = backend can't tell)
+    face_px: Optional[float] = None    # short side of the used face box, in photo pixels
 
 
 @dataclass
@@ -138,8 +141,11 @@ def _font(size: int):
 
 def stamp_label(image, label: str = AI_LABEL, title: Optional[str] = None):
     """Return a copy of `image` with a dark strip underneath carrying the AI
-    label (and an optional title line), so even a screenshot stays labelled."""
+    label (and an optional title line), so even a screenshot stays labelled.
+    Medical conditions are never printed (raises if the title has one)."""
     from PIL import Image, ImageDraw
+
+    guardrails.assert_no_medical(title or "")
 
     img = image.convert("RGB")
     w, h = img.size
@@ -158,14 +164,15 @@ def stamp_label(image, label: str = AI_LABEL, title: Optional[str] = None):
                 cur = wd
         return lines + ([cur] if cur else [])
 
-    lines = ([title] if title else []) + wrap(label)
+    title_lines = wrap(title) if title else []
+    lines = title_lines + wrap(label)
     strip_h = int(len(lines) * fs * 1.35 + fs)
     out = Image.new("RGB", (w, h + strip_h), (20, 20, 24))
     out.paste(img, (0, 0))
     d = ImageDraw.Draw(out)
     y = h + fs // 2
     for i, line in enumerate(lines):
-        d.text((fs, y), line, fill=(255, 214, 102) if (title and i == 0) else (235, 235, 235), font=font)
+        d.text((fs, y), line, fill=(255, 214, 102) if i < len(title_lines) else (235, 235, 235), font=font)
         y += int(fs * 1.35)
     return out
 
@@ -173,21 +180,27 @@ def stamp_label(image, label: str = AI_LABEL, title: Optional[str] = None):
 _SAFE = re.compile(r"[^A-Za-z0-9_-]+")
 
 
-def save_labelled(image, meta: dict, out_dir: str, stem: str) -> str:
+def save_labelled(image, meta: dict, out_dir: str, stem: str,
+                  watermark_tag: Optional[str] = None, allow_drive: bool = False) -> str:
     """PNG with the AI label inside the file (PNG text chunks) plus a JSON
     sidecar. Same idea as generate.save_generated, but takes any image +
-    metadata so it doesn't depend on generate.Generated's fields."""
+    metadata so it doesn't depend on generate.Generated's fields.
+    Every PNG also gets the invisible watermark (guardrails.embed_watermark),
+    and medical conditions are scrubbed from the metadata."""
     from PIL.PngImagePlugin import PngInfo
 
+    guardrails.refuse_drive(out_dir, allow_drive)
     os.makedirs(out_dir, exist_ok=True)
     stem = _SAFE.sub("_", stem).strip("_") or "output"
-    meta = dict(meta, label=AI_LABEL, ai_generated=True)
+    tag = watermark_tag or guardrails.watermark_tag(stem)
+    meta = guardrails.scrub_medical(dict(meta, label=AI_LABEL, ai_generated=True,
+                                         watermark={"scheme": "dct-qim-v1", "tag": tag}))
     info = PngInfo()
     info.add_text("ai_generated", "true")
     info.add_text("Description", AI_LABEL)
     info.add_text("generation", json.dumps(meta, default=str))
     png = os.path.join(out_dir, stem + ".png")
-    image.save(png, pnginfo=info)
+    guardrails.embed_watermark(image, tag).save(png, pnginfo=info)
     with open(os.path.join(out_dir, stem + ".json"), "w") as fh:
         json.dump(meta, fh, indent=2, default=str)
     return png
@@ -248,7 +261,7 @@ class FakeBackend:
         if child_img is not None:
             rng = np.random.default_rng(self._digest(child_img))
             child = _unit(rng.normal(size=core.EMB_DIM).astype(np.float32))
-            out["child"] = FaceInfo(child, provided=True, est_age=current_age)
+            out["child"] = FaceInfo(child, provided=True, est_age=current_age, n_faces=1)
         for slot in PARENT_SLOTS:
             img = photos.get(slot)
             if img is None:
@@ -262,7 +275,7 @@ class FakeBackend:
                 # more like the kid than others, like in TSKinFace.
                 kin = float(np.clip(rng.normal(self.cal.kin_mean, 0.07), 0.0, 0.45))
                 emb = self._toward(child, kin, rng)
-            out[slot] = FaceInfo(emb, provided=True)
+            out[slot] = FaceInfo(emb, provided=True, n_faces=1)
         return Encoded(out, predicted_demographics=None)
 
     # -- generate -------------------------------------------------------------
@@ -402,8 +415,13 @@ class RealBackend:
             # No "precropped" fallback for uploads: a photo with no detectable
             # face should be flagged, not embedded as if it were one.
             r = self.encoder.embed(bgr, allow_precropped_fallback=False)
-            out[slot] = FaceInfo(r.emb, provided=True, warnings=list(r.warnings),
-                                 est_age=r.age, est_gender=r.gender)
+            n_faces = getattr(r, "n_faces", None)
+            warns = list(r.warnings)
+            if n_faces is not None:   # the app's input checks report multiple faces themselves
+                warns = [w for w in warns if "faces found" not in w]
+            out[slot] = FaceInfo(r.emb, provided=True, warnings=warns,
+                                 est_age=r.age, est_gender=r.gender, n_faces=n_faces,
+                                 face_px=getattr(r, "face_px", None))
             if slot == "child":
                 if self.guard is not None:
                     predicted = faces.predict_demographics(r, self.guard, age=current_age)
