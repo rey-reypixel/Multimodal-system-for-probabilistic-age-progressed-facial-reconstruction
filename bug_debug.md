@@ -735,6 +735,34 @@ at full size. What the review found:
 
 ---
 
+### Phase 5: first real demo on Colab (14 Dec 2026)
+
+#### AA. Scores showed, images didn't ✅ worked around
+- **What:** the app ran a case, the scores and verdicts appeared, but all
+  four images were broken icons.
+- **Why:** the app was shown inside the notebook, and Colab's in-page proxy
+  doesn't serve Gradio's image files. The generation itself was fine.
+- **Fix:** the notebook always opens a `gradio.live` link with a password.
+  Images load there.
+
+#### AB. `CUBLAS failure 3: the resource allocation failed` ✅
+- **What:** re-running "load the models" crashed.
+- **Why:** SDXL was already on the GPU; the cell tried to load a second copy
+  on top. It's GPU out-of-memory with a scarier name.
+- **Fix:** the cell only loads if `bk` doesn't exist yet. The working models
+  survive a failed re-run, so the app can still be started.
+
+#### AC. `Cannot find empty port in range: 7860-7860` ✅
+- **Why:** the first (inline) app was still running on that port.
+- **Fix:** the launch cell calls `gr.close_all()` first.
+
+#### AD. "Incorrect credentials" on the password link ✅
+- **Why:** most likely the hidden password prompt caught a typo or stray
+  characters; nobody can see what was typed.
+- **Fix:** the password is generated (`secrets.token_urlsafe`) and printed,
+  so it's copied, not retyped. It dies with the cell; clear the output
+  before saving the notebook.
+
 ### 0. Colab couldn't clone the repo (exit status 128) ✅
 - **What:** the notebook's `git clone` failed on Colab.
 - **Debugging:** first we checked the branch really was on GitHub (it was).

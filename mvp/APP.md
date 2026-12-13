@@ -11,7 +11,8 @@ Files:
 |---|---|
 | `mvp/app.py` | The app. `run_case()` is the pipeline (no Gradio inside), `build_app()` is the UI. |
 | `mvp/backend.py` | The seam to the models: `Backend` protocol, `FakeBackend`, `RealBackend`. |
-| `mvp/phase5_app.ipynb` | Colab launcher: Drive, clone, tests, models, app. |
+| `mvp/phase5_app.ipynb` | Colab launcher, 7 cells: install, clone, optional Drive calibration, models (once), app. |
+| `mvp/requirements.txt` | What the laptop rehearsal and the tests need. |
 | `mvp/tests/test_app.py` | Tests for all of the above, no GPU needed. |
 
 ---
@@ -23,7 +24,7 @@ attention, scenarios, warnings and labelling are the real code.
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install numpy pillow pytest "gradio>=4.44,<6" opencv-python-headless scikit-learn
+.venv/bin/pip install -r mvp/requirements.txt
 .venv/bin/python mvp/app.py
 ```
 
@@ -42,14 +43,35 @@ Tests (whole suite, including the app):
 
 ## Run it on Colab (real models)
 
-Open `mvp/phase5_app.ipynb`, pick a GPU runtime, run all. It needs:
-- the `GITHUB_TOKEN` secret in the key-icon Secrets panel, **Notebook access ON**
-  (the token is never typed into a cell)
-- optionally Phase 2's `phase2_summary.json` and `demographic_guard.joblib` in
-  `MyDrive/age-progression-data/phase2_cache/`. Without them it falls back to
-  core's default calibration and no "stated vs photo" warning.
+First run with the real models: 14 Dec 2026, on a free T4. About 8–10 min
+to start, then about 2 min per case (four faces at ~31 s each).
 
-The app shows up inside the notebook. Nothing is written to Drive.
+1. Open `mvp/phase5_app.ipynb` from GitHub, **Runtime → T4 GPU**.
+2. Secrets (key icon): `GITHUB_TOKEN` with read access to this repo,
+   **Notebook access ON**. The token is never typed into a cell.
+3. **Run all.** The last cell prints a `gradio.live` link and a random
+   password. Copy the password (don't retype it), log in as `demo`.
+4. When you're done: **Runtime → Disconnect and delete runtime**, so the GPU
+   stops eating quota. Closing the tab doesn't stop it.
+
+Things that bit us on the first real run (all handled in the notebook now):
+- **Images don't show when the app runs inside the notebook.** Scores came
+  through, images were broken icons: Colab's in-page proxy doesn't serve the
+  image files. So the notebook always uses the password link.
+- **Re-running "load the models" crashed** (`CUBLAS failure 3`): it loaded a
+  second SDXL on top of the first. The cell now loads only once.
+- **"Cannot find empty port 7860"**: the old app was still running. The
+  launch cell calls `gr.close_all()` first.
+- **"Incorrect credentials"** with a typed password. The password is now
+  generated and printed.
+
+**For a teammate cloning the repo:** they need access to the private repo
+(added as a collaborator) and their own token in Colab Secrets. Your Drive is
+optional: without `phase2_cache/` the app uses the calibration already in
+`core.py` (Phase 2's measured numbers); only the "stated vs photo" warning is
+off, because its model is trained on UTKFace and can't live in the repo.
+
+Nothing is written to Drive.
 
 ## Privacy and safety, the short version
 
@@ -62,15 +84,17 @@ The app shows up inside the notebook. Nothing is written to Drive.
 - **No public link by default.** `share=False`. A public link only happens if
   you ask for one, and then it needs a password:
   - laptop: `python mvp/app.py --share --password '...'` (or set `DEMO_PASSWORD`)
-  - Colab: `PUBLIC_LINK = True` in the first cell, then type the password in the hidden prompt
+  - Colab: always a link with a random password (printed once; dies with the cell), because images don't display inside the notebook
   - code: `app.launch(backend, share=True, auth=("demo", password))`; `share=True` without `auth` raises an error
 - **Uploads don't stick around.** Photos are only turned into fingerprints in
   memory. Outputs go to a temp folder per browser tab, wiped on each new run
   and when the tab closes. Gradio's own upload cache lives in a temp folder
   that's swept every 5 minutes (anything older than 15 minutes goes) and
   deleted when the app stops.
-- **No TSKinFace photos as examples.** The sample button draws cartoon faces,
-  and it only exists in rehearsal mode.
+- **No TSKinFace photos as built-in examples.** The sample button draws
+  cartoon faces, and it only exists in rehearsal mode. Dataset photos can be
+  uploaded by hand in a closed, on-screen academic demo (they stay on your
+  machine, outside the repo); never bundle, send or post them.
 - The safety filter stays on. A blocked image shows up as a failed output with a warning.
 
 ---

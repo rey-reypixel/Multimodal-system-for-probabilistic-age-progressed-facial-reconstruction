@@ -15,8 +15,11 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ✅ Runs 2 and 2b passed every check (244 faces; white, Black, South Asian, East Asian). Open: skin drifting darker within a group (X); fixes W, Y to confirm on the next GPU run |
-| 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ✅ Runs 2 and 2b passed every check (244 faces; white, Black, South Asian, East Asian). W fixed; Y half fixed; X open. Fix-check 2 (Y and X) built, not run yet |
+| 4 | Four-output loop (claims 10, 12) + medical growth test | 🟡 Four outputs run in the app; the proper test run isn't done |
+| 5 | Gradio app | ✅ Ran with the real models on a Colab T4 (14 Dec 2026), live demo done |
+| 6 | Evaluation (FG-NET, four vs one, attention vs fixed, context) | ⏳ Not started (attention vs fixed already shows in runs 2 and 2b) |
+| 7 | Guardrails | 🟡 Drafted on branch `phase7-guardrails`; review and merge after the demo |
 
 ---
 
@@ -1097,6 +1100,36 @@ lock, 3 of 10 kids got stuck young; with the attention-set lock, none did.
 
 ---
 
+## Phase 5: the first real demo (14 Dec 2026)
+
+Had about an hour to get a working demo. The app was already built
+(`mvp/app.py`, `mvp/backend.py`), so this was about running it for real.
+
+**What happened:**
+- Ran `mvp/phase5_app.ipynb` on a free T4 with the real models. Four faces
+  per case, about 2 min a case, each scored ("kept", similarity next to the
+  real-life curve), with the attention split and face lock shown.
+- Demo inputs: dataset photos uploaded by hand from a local folder
+  (`demo_inputs/` next to the dataset zips, outside the repo), picked from
+  cases that aged well in run 2b: 4 TSKinFace families with parents, 2
+  UTKFace kids without, and 2 FG-NET people whose real later photo can be
+  shown next to the estimate. Closed, on-screen academic demo only;
+  nothing sent or posted.
+- Four Colab snags on the way (images not showing inside the notebook,
+  re-loading the models ran out of GPU memory, port in use, a password
+  that didn't match). All four are now handled in the notebook; details in
+  `bug_debug.md` and `mvp/APP.md`.
+
+**Then:** `mvp/phase5_app.ipynb` was cut down to the 7 cells needed to run
+the app (no tests, no repeated loading, password link by default), and
+`mvp/requirements.txt` was added for the laptop rehearsal. A teammate who
+clones the repo needs repo access and their own token; your Drive is
+optional.
+
+**Also updated:** the Industrial Interaction Report (a Word file, not in the
+repo) now covers runs 2 and 2b, bugs R to Y, the fix-checks and the demo,
+with the claims table moved to six of seven modules verified.
+
 ## Git & repo state
 
 - All MVP work is on **`main`**. The `mvp-phase1` branch was merged in
@@ -1127,6 +1160,9 @@ lock, 3 of 10 kids got stuck young; with the attention-set lock, none did.
   prompt half with and half without the word, a family-stated skin tone,
   and both. Also
   FMSD-101-D's age (T) and bug P (one confident parent + one "unknown").
+- **After the demo:** review and merge `phase7-guardrails` into `main`, then
+  run fix-check 2 (`mvp/phase3_fixcheck2.ipynb`; set `SKIN_TONE` by eye
+  first).
 - **Evaluation that tests what's distinctive about the patent.** Prior art
   already ages children's faces, and one paper already uses the parents, so
   every evaluation should test the parts that are ours, each against a

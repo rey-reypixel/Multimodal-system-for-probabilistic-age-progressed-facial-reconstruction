@@ -181,6 +181,8 @@ result.
 | Scary numpy "overflow in matmul" warnings locally | Reproduced with plain random matrices: a known macOS Accelerate quirk, with correct results | No code change; documented and filtered in local runs |
 | A re-test failed at the end with `KeyError: 'faceid_scale'` after 16 faces (~10 GPU-minutes) | The notebook was the new version, but it clones its code from GitHub, and the matching code change wasn't pushed yet. The faces were made with old code, so the run was worthless. | A version guard right after the tests: the notebook checks the cloned code has the function it needs and stops before any GPU work, with the fix in the message. Rule since: push the notebook and the code together. |
 | CLIP embedding crashed: `'BaseModelOutputWithPooling' object has no attribute 'float'` | Colab's newer `transformers` changed `get_image_features` to return an output object instead of a tensor (same kind of drift as diffusers dropping `enable_vae_tiling`) | Called the model's stable building blocks directly (tower → pooled output → projection), so the code works on old and new versions; added a fake-model test |
+| Demo app: scores showed but images were broken | The app was displayed inside the notebook; Colab's in-page proxy doesn't serve Gradio's files | Serve through a password-protected `gradio.live` link instead (the notebook's default now) |
+| Demo app: `CUBLAS failure 3` after re-running the model cell | A second SDXL copy loaded on top of the first on a 15 GB T4 | Load once (`if "bk" not in globals()`); the loaded models survive the failed re-run, so the demo kept going |
 | Run 2 stopped at the GPU check: `FileNotFoundError: 'nvidia-smi'` | The runtime was a TPU ("v5e1"), not a GPU. Colab offers both, and the whole stack (diffusers, insightface, CLIP) needs CUDA | Switched the runtime to a GPU; caught in the first cell, so no compute was wasted. The GPU cell fails loudly before any model loads |
 
 ### 7. Spending compute only where it teaches something
@@ -247,6 +249,7 @@ Pick and trim. All of these are backed by the logs above.
 | Checkpoint/resume | ✅ used for real: SD1.5 results reused after the diffusers API error |
 | Notebook/code version guard | ✅ added after one wasted run; later runs pass it |
 | Full SDXL run on a free-tier T4 | ✅ verified: 120 faces at 33.6 s each (~67 min), checkpointed per family, all 7 checks passed; run 2b 124 faces at 36.5 s |
+| Live demo on a free-tier T4 | ✅ the app ran with the real models: ~8–10 min to start, ~2 min per case (four faces) |
 | Tiled VAE decoding (the T4 memory saver) | ⚠️ left a seam in some faces (bug W): now decode whole, tile only on out-of-memory. ✅ On a T4, 0 of 33 faces ran out of memory, and whole decoding was faster (31.3 s vs 36.5 s a face) |
 
 Update this file as Phases 4–7 run.

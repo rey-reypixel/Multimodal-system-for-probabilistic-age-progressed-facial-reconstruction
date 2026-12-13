@@ -1,0 +1,15 @@
+# Laptop rehearsal of the demo app (no GPU): python mvp/app.py
+# and the test suite: python -m pytest -q mvp/tests
+numpy
+pillow
+pytest
+opencv-python-headless
+scikit-learn
+joblib
+gradio>=4.44,<6
+# On Python 3.9 (macOS system Python) gradio 4.44 needs these pins:
+#   pydantic<2.11  huggingface_hub<0.26
+#
+# The real models (GPU, e.g. Colab T4) also need the following.
+# mvp/phase5_app.ipynb installs them for you:
+#   insightface==0.7.3 onnxruntime-gpu diffusers>=0.30 transformers accelerate peft
