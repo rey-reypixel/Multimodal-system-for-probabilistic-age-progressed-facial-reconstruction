@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Young-kids-don't-age fix in code, re-test next |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | 🟡 Pilot done: **SDXL wins**, framing and ethnicity fixed. Young-kids-don't-age fix half-worked (re-tested), one more lever to try |
 | 4–7 | Four-output loop, Gradio app, FG-NET eval, guardrails | ⏳ Not started |
 
 ---
@@ -724,6 +724,15 @@ short. Two changes:
 `mvp/phase3_retest_bugS.ipynb` checks it on the same 4 families (16 faces,
 about 10 min on a T4), with before/after contact sheets.
 
+**Re-test result:** a real improvement, but not a full fix.
+- FMD-106-D's 17-year-old finally looks 17.
+- FMSD-146-S's 16-year-old went from looking 4 to looking about 10.
+- His 10-year-old still looks about 5.
+- Identity held in every face.
+- The crop's structure is already at its floor for those faces, so the
+  remaining pull toward "toddler" comes from the FaceID identity embedding
+  itself. That's the next thing to tune.
+
 ---
 
 ## Git & repo state
@@ -745,7 +754,8 @@ about 10 min on a T4), with before/after contact sheets.
 ## What's next
 
 - **Phase 3:**
-  - Run the bug S re-test and read its before/after sheets.
+  - Bug S, part 2: ease the FaceID strength for big growth, as a documented
+    growth prior on top of the attention. Re-test on the same families.
   - Decide how to check ethnicity on SDXL outputs (bug R).
   - Then a full run 2 on SDXL (10 families, with and without parents,
     fixed 0.6).

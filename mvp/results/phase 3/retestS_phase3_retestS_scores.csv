@@ -1,0 +1,17 @@
+model,family,gap,current_age,face_found,nsfw_flagged,elapsed_years,appearance_age,ip_scale,structure_scale,expected_sim,sim_child,est_age,est_gender,age_error,asked_ethnicity,est_ethnicity,ethnicity_kept,sim_mother,sim_father,verdict,file,sim_parent_best
+sdxl,FMD-106-D,2,3,True,False,2.0,5.0,0.7306349668628522,0.66,0.603,0.514,2.0,male,,east asian,unknown,,0.109,0.096,kept,FMD-106-D/20261213-091033-753_sdxl_gap2_age5_seed0.png,0.109
+sdxl,FMD-106-D,8,3,True,False,8.0,11.0,0.6449205332974499,0.335,0.477,0.479,4.0,male,,east asian,unknown,,0.168,0.097,kept,FMD-106-D/20261213-091112-361_sdxl_gap8_age11_seed0.png,0.168
+sdxl,FMD-106-D,14,3,True,False,14.0,17.0,0.5278422577454646,0.198,0.327,0.416,24.0,female,,east asian,unknown,,0.166,0.086,kept,FMD-106-D/20261213-091147-926_sdxl_gap14_age17_seed0.png,0.166
+sdxl,FMD-106-D,20,3,True,False,20.0,23.0,0.4366013088191187,0.157,0.177,0.398,23.0,female,0.0,east asian,east asian,True,0.171,0.131,kept,FMD-106-D/20261213-091224-850_sdxl_gap20_age23_seed0.png,0.171
+sdxl,FMSD-146-S,2,2,True,False,2.0,4.0,0.7260160912452776,0.603,0.603,0.58,4.0,male,,east asian,unknown,,0.013,0.045,kept,FMSD-146-S/20261213-091301-140_sdxl_gap2_age4_seed0.png,0.045
+sdxl,FMSD-146-S,8,2,True,False,8.0,10.0,0.6339742337798293,0.28,0.477,0.491,5.0,female,,east asian,unknown,,0.057,0.118,kept,FMSD-146-S/20261213-091337-532_sdxl_gap8_age10_seed0.png,0.118
+sdxl,FMSD-146-S,14,2,True,False,14.0,16.0,0.5121072065197865,0.16,0.327,0.509,12.0,male,,east asian,unknown,,0.037,0.174,kept,FMSD-146-S/20261213-091414-130_sdxl_gap14_age16_seed0.png,0.174
+sdxl,FMSD-146-S,20,2,True,False,20.0,22.0,0.4236265853517614,0.15,0.177,0.37,30.0,male,8.0,east asian,unknown,,0.075,0.18,kept,FMSD-146-S/20261213-091450-643_sdxl_gap20_age22_seed0.png,0.18
+sdxl,FMSD-101-D,2,10,True,False,2.0,12.0,0.7499470333686423,0.82,0.603,0.488,23.0,female,,east asian,unknown,,0.237,0.195,kept,FMSD-101-D/20261213-091526-933_sdxl_gap2_age12_seed0.png,0.237
+sdxl,FMSD-101-D,8,10,True,False,8.0,18.0,0.6898165735231855,0.557,0.477,0.473,22.0,female,4.0,east asian,unknown,,0.295,0.246,kept,FMSD-101-D/20261213-091603-573_sdxl_gap8_age18_seed0.png,0.295
+sdxl,FMSD-101-D,14,10,True,False,14.0,24.0,0.5965605633283184,0.482,0.327,0.397,24.0,female,0.0,east asian,unknown,,0.313,0.257,kept,FMSD-101-D/20261213-091640-067_sdxl_gap14_age24_seed0.png,0.313
+sdxl,FMSD-101-D,20,10,True,False,20.0,30.0,0.5004253334112105,0.404,0.177,0.302,26.0,female,-4.0,east asian,unknown,,0.343,0.236,kept,FMSD-101-D/20261213-091716-500_sdxl_gap20_age30_seed0.png,0.343
+sdxl,FMS-216-S,2,12,True,False,2.0,14.0,0.7380393513681158,0.823,0.603,0.665,26.0,male,,east asian,unknown,,-0.038,0.306,kept,FMS-216-S/20261213-091752-791_sdxl_gap2_age14_seed0.png,0.306
+sdxl,FMS-216-S,8,12,True,False,8.0,20.0,0.6622986974615781,0.611,0.477,0.573,26.0,male,6.0,east asian,unknown,,-0.026,0.301,kept,FMS-216-S/20261213-091829-566_sdxl_gap8_age20_seed0.png,0.301
+sdxl,FMS-216-S,14,12,True,False,14.0,26.0,0.5536184930448272,0.511,0.327,0.458,48.0,male,22.0,east asian,unknown,,-0.015,0.443,kept,FMS-216-S/20261213-091905-686_sdxl_gap14_age26_seed0.png,0.443
+sdxl,FMS-216-S,20,12,True,False,20.0,32.0,0.4590962549035574,0.424,0.177,0.344,50.0,male,18.0,east asian,black,False,0.018,0.45,kept,FMS-216-S/20261213-091942-042_sdxl_gap20_age32_seed0.png,0.45

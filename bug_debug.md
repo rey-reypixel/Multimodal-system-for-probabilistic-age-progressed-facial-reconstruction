@@ -314,7 +314,7 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
   ethnicity model for checking outputs, or drop the automatic check and
   keep the visual one.
 
-#### S. Young children don't age until the adult column ✅ fix in code (re-test pending)
+#### S. Young children don't age until the adult column 🟡 partly fixed (re-tested 13 Dec)
 - **What:** on SDXL, FMSD-146-S asked for ages 4, 10 and 16, and all three
   look about 3–5. Then age 22 jumps to an adult man. FMD-106-D at 11 still
   looks about 5. SD1.5 does the same, but less.
@@ -358,6 +358,31 @@ What the numbers mean: [`understanding_the_results.md`](understanding_the_result
 - **Risk to watch:** less structure could loosen identity for toddlers. The
   re-test checks identity is still "kept" in at least 80% of faces. If it
   isn't, the next lever is the decay rate (0.8), not the face lock.
+- **Re-test result** (run `20261213-090309`, T4, 36 s per face; ages judged
+  by eye on the contact sheets):
+  | Family, target age | Before | After |
+  |---|---|---|
+  | FMD-106-D, 11 | about 4–5 | about 6–7 |
+  | FMD-106-D, 17 | about 13–14 | about 17–19 ✅ |
+  | FMSD-146-S, 10 | about 4 | about 5 ❌ |
+  | FMSD-146-S, 16 | about 4 | about 9–10 (better, still short) |
+  | FMSD-101-D, FMS-216-S | | about the same (expected: small growth) |
+  - Identity was kept in 16 of 16 faces, so loosening the structure didn't
+    cost identity.
+  - Bonus: FMSD-101-D's 18-year face is a proper head-and-shoulders shot
+    now. The pilot's was a mid-shot.
+- **What's still holding the toddlers back:** at age 16, FMSD-146-S's
+  structure is already at the 0.15 floor, so the crop isn't the reason any
+  more. What's left is the **FaceID embedding**: its strength (the face lock)
+  is still about 0.63 at an 8-year gap, and a toddler's ArcFace embedding
+  carries "toddler".
+- **Next lever (not done yet):** for large growth, also lower the FaceID
+  strength, or add an age-specific prompt boost. The face lock comes from
+  the patent's attention, so any change has to be a documented "growth
+  prior" on top of the attention, not a replacement for it.
+- **Watch:** target age 12 now gets the child negatives (no "adult,
+  mature"). FMSD-101-D at 12 looks about 16 both before and after, so this
+  didn't make it worse, but the face model's guess went up from 14 to 23.
 
 #### Also seen (no fix needed)
 - **The variants look almost the same at a given gap:** same seed, same
