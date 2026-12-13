@@ -1115,14 +1115,16 @@ lock, 3 of 10 kids got stuck young; with the attention-set lock, none did.
 
 ## What's next
 
-- **Phase 3:** done, with leftovers: `mvp/phase3_fixcheck.ipynb` checks
-  fixes W and Y on a GPU (24 new faces, same seed as run 2b) and tests the
-  bug X ideas: does the skin-tone number flag exactly the faces we called
-  darker by eye, and does dropping the ethnicity word keep skin closer
-  without whitewashing; bug X is now measured (a skin-tone number,
-  ITA°, input vs output) but its 15° limit needs checking on run 2b's faces
-  and the prompt fix still needs trying; FMSD-101-D's age (T), bug P (one
-  confident parent + one "unknown").
+- **Phase 3:** done, with leftovers. The fix-check run (13 Dec,
+  `mvp/phase3_fixcheck.ipynb`) confirmed W. Y helped but toddlers still
+  look too young as adults (the face is over-held; adult negatives next).
+  Bug X is still open: the
+  skin-tone number can't be trusted against the child's photo (photo
+  lighting varies), and dropping the ethnicity word brings whitewashing
+  back for South Asian kids (it worked for the light-skinned Black boy).
+  Next try: blend the prompt with and without the word, and a stated
+  skin-tone field. Also
+  FMSD-101-D's age (T) and bug P (one confident parent + one "unknown").
 - **Evaluation that tests what's distinctive about the patent.** Prior art
   already ages children's faces, and one paper already uses the parents, so
   every evaluation should test the parts that are ours, each against a

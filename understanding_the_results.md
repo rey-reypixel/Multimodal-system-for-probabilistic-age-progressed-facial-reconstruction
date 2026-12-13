@@ -733,7 +733,17 @@ two seeds, fixed 0.6 on the families. **All 12 checks passed.**
 - **The new negatives worked:** the scowl, doll eyes and bald patch from
   run 2 are gone in the redo.
 
-**New from the next run on: `skin_ita`, `ita_shift`, `skin_shift`.** Skin
+**Fix-check run (`fixcheck_phase3_fixcheck_*`, 33 faces, T4).** W fixed
+(0 of 33 tiled decodes). Y only half: FaceID is lower at adult targets and
+all 12 are still the same person, but by eye toddlers still look too young
+as adults (an "18" looks 10–11). The tell is in the numbers: 0.47 like the
+child at 20 years, where real life is about 0.18. For X, the skin-tone number turned out to mostly
+measure the *input photo's lighting*, so `skin_shift` against the child is a
+hint, not a check (details in `bug_debug.md` X). Dropping the ethnicity word
+brought skin closer but made South Asian adults read East Asian, so that
+idea is out.
+
+**From the fix-check run on: `skin_ita`, `ita_shift`, `skin_shift`.** Skin
 tone as an angle (ITA°): roughly above 55 very light, 41–55 light, 28–41
 intermediate, 10–28 tan, −30–10 brown, below −30 dark. `ita_shift` is the
 output minus the child; "darker"/"lighter" means it moved by 15° or more,
@@ -795,7 +805,7 @@ And in `mvp/results/phase 3/`:
 | `run1_phase3_scores.csv` | Every generated face: family, variant, gap, face lock, scores, verdict, file name on Drive |
 | `run1_phase3_scores_lora.csv` | Same, for the LoRA repeat |
 
-The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). Run 2 is `run2_phase3_run2_summary.json` (settings, the 7 checks, the variant × gap table) and `run2_phase3_run2_scores.csv` (all 120 faces; file names only). Run 2b is `run2b_phase3_run2b_summary.json` (cases, negative prompt, the 12 checks, the table) and `run2b_phase3_run2b_scores.csv` (all 124 faces, incl. seed, saturation and the monochrome flag; file names only). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
+The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). Run 2 is `run2_phase3_run2_summary.json` (settings, the 7 checks, the variant × gap table) and `run2_phase3_run2_scores.csv` (all 120 faces; file names only). The fix-check run is `fixcheck_phase3_fixcheck_summary.json` (the 5 checks, the skin-tone sweep vs our eyes, the with/without ethnicity word table) and `fixcheck_phase3_fixcheck_scores.csv` (33 faces, incl. the exact prompt). Run 2b is `run2b_phase3_run2b_summary.json` (cases, negative prompt, the 12 checks, the table) and `run2b_phase3_run2b_scores.csv` (all 124 faces, incl. seed, saturation and the monochrome flag; file names only). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
 
 The generated images themselves stay on Drive; they're derived from
 TSKinFace children.

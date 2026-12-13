@@ -594,7 +594,7 @@ at full size. What the review found:
 - One side effect: dropping "hat" from the negatives let a UTKFace girl's
   knitted hat carry over into her age-6 face (both seeds). See Z.
 
-#### W. A vertical seam down the middle of some faces ✅ fixed in code, to confirm
+#### W. A vertical seam down the middle of some faces ✅ fixed, confirmed on a T4
 - **What:** a straight light/dark line splitting the face (and background)
   down the centre, in maybe 1 in 10 faces (FMD-182-D, FMD-203-D, a UTKFace
   boy), in both seeds. Run 2's thumbnails hid it.
@@ -605,8 +605,11 @@ at full size. What the review found:
 - **Fix:** `decode_latents()` decodes the whole image at once; only if the
   GPU runs out of memory does it retry with tiles (and counts how often).
   An L4 never tiled. Test with fake objects; real check on the next GPU run.
+- **Confirmed (fix-check run, 13 Dec):** 0 of 33 faces needed tiles on a
+  T4, so no seam is possible. Whole decoding fit in memory after all, and
+  it was faster: 31.3 s a face vs 36.5 s in run 2b.
 
-#### X. Some faces come out darker-skinned than the child 🟡 now measured, not yet fixed
+#### X. Some faces come out darker-skinned than the child ⚠️ open, cause now clear
 - **What:** all 3 South Asian UTKFace kids and the Black boy FMSD-191-S
   aged into noticeably darker skin than their input photo, with heavier
   brows. Some dark skin also looks orange-red and plasticky, or ashy grey.
@@ -629,11 +632,41 @@ at full size. What the review found:
   lighter shift (whitewashing of tone) gets flagged too. To get the
   child's number, the face encoder now reports where it found the face
   (`FaceResult.bbox`, mapped back through the padding ladder).
-- **Still to do:** check the 15° limit against run 2b's faces (the ones we
-  called darker by eye should be flagged, the rest not), then try the
-  prompt fix and compare.
+- **Fix-check run (13 Dec): the skin-tone number vs our eyes. It doesn't
+  work against the child's photo.** No limit from 5° to 30° matched the
+  cases we called darker by eye. At 15° it caught 3 of 4 but also flagged
+  4 that looked fine. The reason: the *input photos* are lit every which
+  way. FMD-182-D (a white toddler in a dim 64 px crop) reads 17°, which is
+  "tan", and a UTKFace Black girl's photo reads −52°. The outputs are all
+  studio-lit, so output minus photo mostly measures the photo's lighting.
+  `skin_shift` stays in the scores as a hint only, not as a check.
+- **What the numbers did show, clearly:** the output's skin tone is set by
+  the *ethnicity word*, not by the child. Every white output sits near 50°
+  (spread ±7) whatever the child's photo, South Asian near 21°, Black near
+  −11°. That's bug X: SDXL draws its average skin for the word. FMSD-191-S
+  even gets darker with every gap (−16° at +2 → −27° at +20).
+- **Tried: dropping the ethnicity word** for the 3 South Asian kids and
+  FMSD-191-S. Skin moved closer to the child (13° off on average vs 27°),
+  but the South Asian kids' adult faces read as *East Asian* in 4 of 6
+  judged, and one boy went 31° lighter. That's run 1's whitewashing (N)
+  coming back, so **no**: the word stays.
+- **By eye (FMSD-191-S's sheet):** the row without the word looks *most*
+  like him. He's a light-skinned boy, and "Black" pulled him to SDXL's
+  average dark skin, darker at every gap. The checker still read the
+  no-word adults as Black. So dropping the word failed for the South Asian
+  kids but worked for him.
+- **Part of this is ours:** we picked "Black" by eye. One word can't hold
+  a light-skinned Black or mixed child. A fairer input: let the family
+  *state* a skin tone too (e.g. "light brown skin"), as one more context
+  field next to ethnicity. It's stated, not guessed from the photo, which
+  fits the rule that demographics never come from the child's photo.
+- **Next idea:** a middle setting. Encode the prompt with and without the
+  word and blend the two (e.g. 50/50), so the word pulls less hard. And
+  judge skin by eye on the sheets, not with the number against the photo.
+  A fairer number would compare outputs *to each other* (all lit the same),
+  e.g. "skin shouldn't drift darker as the gap grows".
 
-#### Y. The growth easing switched off at 18 ✅ fixed in code, to confirm
+#### Y. The growth easing switched off at 18 🟡 code fixed, faces still too young
 - **What:** two kids looked years too young as adults: FMSD-191-S at "21"
   looked 14–18, the UTKFace white girl at "18" looked 10–12.
 - **Cause:** bug S's growth easing of the FaceID strength only applied to
@@ -646,6 +679,23 @@ at full size. What the review found:
 - **Risk:** adult faces of toddlers now get a looser identity hold.
   FMD-49-D's "22" was already near the "lost" line (0.19 vs 0.17), so the
   next run must check identity at adult targets.
+- **Confirmed (fix-check run, same seed):** FaceID is lower at every adult
+  target (FMSD-191-S "21": 0.50 → 0.39; the UTKFace girl's "18": 0.47 →
+  0.32), and all 12 faces are still the same person. FMD-49-D's "22" is
+  actually a bit further from the line now (0.23). Under-18 cells changed
+  slightly too, only because "hat" is back in the negatives.
+- **But by eye it's only half fixed.** The UTKFace girl's "18" went from
+  looking 8–9 to 10–11, and her "24" from ~15 to ~17. FMSD-191-S's "21"
+  still looks 15–16. FMD-182-D ages fine.
+- **Why:** the numbers say it too. Her "24" is 0.47 like the child, where
+  real people 20 years on are about 0.18. The face is *over-held*: FaceID is
+  already at its floor (0.30), and the toddler's round cheeks and big eyes
+  carry through. Nothing in the prompt says "not a child" for adult
+  targets, because the age-band negatives (M, S) stop at 17.
+- **Next to try:** adult-only negatives ("child, teenager, baby face, chubby
+  cheeks"; adults have token room), and/or dropping the structure adapter
+  (the toddler-crop proportions) at adult targets. Only lower FaceID's floor
+  if those aren't enough: FMD-49-D is 0.23, close to the "lost" line.
 
 #### Z. Smaller things
 - **One safety-filter false alarm:** FMSD-209-D's "17" (a plain portrait)

@@ -1,0 +1,227 @@
+{
+  "run_at": "2026-12-13T18:23:57",
+  "run_id": "20261213-175620",
+  "gpu": "Tesla T4, 15360",
+  "seconds_per_face": 31.279110540043224,
+  "tiled_decodes": 0,
+  "faces": 33,
+  "skin_shift_limit": 15.0,
+  "by_eye_darker": [
+    "FMSD-191-S",
+    "UTK-2_0_3_20161219224928327",
+    "UTK-3_0_3_20161220145012367",
+    "UTK-4_1_3_20161219230102512"
+  ],
+  "ita_sweep": [
+    {
+      "limit \u00b0": 5,
+      "flagged": 10,
+      "missed (eye said darker)": [
+        "UTK-3_0_3_20161220145012367"
+      ],
+      "extra (eye said fine)": [
+        "FMD-203-D",
+        "FMD-49-D",
+        "FMS-51-S",
+        "FMSD-146-S",
+        "FMSD-209-D",
+        "UTK-2_0_1_20170110205407227",
+        "UTK-4_1_0_20170109191412927"
+      ],
+      "agrees": false
+    },
+    {
+      "limit \u00b0": 10,
+      "flagged": 8,
+      "missed (eye said darker)": [
+        "UTK-3_0_3_20161220145012367"
+      ],
+      "extra (eye said fine)": [
+        "FMD-203-D",
+        "FMS-51-S",
+        "FMSD-209-D",
+        "UTK-2_0_1_20170110205407227",
+        "UTK-4_1_0_20170109191412927"
+      ],
+      "agrees": false
+    },
+    {
+      "limit \u00b0": 15,
+      "flagged": 7,
+      "missed (eye said darker)": [
+        "UTK-3_0_3_20161220145012367"
+      ],
+      "extra (eye said fine)": [
+        "FMD-203-D",
+        "FMS-51-S",
+        "FMSD-209-D",
+        "UTK-4_1_0_20170109191412927"
+      ],
+      "agrees": false
+    },
+    {
+      "limit \u00b0": 20,
+      "flagged": 6,
+      "missed (eye said darker)": [
+        "UTK-3_0_3_20161220145012367"
+      ],
+      "extra (eye said fine)": [
+        "FMD-203-D",
+        "FMS-51-S",
+        "UTK-4_1_0_20170109191412927"
+      ],
+      "agrees": false
+    },
+    {
+      "limit \u00b0": 25,
+      "flagged": 3,
+      "missed (eye said darker)": [
+        "UTK-3_0_3_20161220145012367",
+        "UTK-4_1_3_20161219230102512"
+      ],
+      "extra (eye said fine)": [
+        "FMS-51-S"
+      ],
+      "agrees": false
+    },
+    {
+      "limit \u00b0": 30,
+      "flagged": 2,
+      "missed (eye said darker)": [
+        "UTK-3_0_3_20161220145012367",
+        "UTK-4_1_3_20161219230102512"
+      ],
+      "extra (eye said fine)": [],
+      "agrees": false
+    }
+  ],
+  "ita_run2b_per_case": [
+    {
+      "case": "FMD-182-D",
+      "ethnicity": "white",
+      "attention (ours)": 27.1,
+      "fixed 0.6 (prior trials)": 29.8,
+      "by eye": ""
+    },
+    {
+      "case": "FMD-203-D",
+      "ethnicity": "black",
+      "attention (ours)": -20.5,
+      "fixed 0.6 (prior trials)": -17.7,
+      "by eye": ""
+    },
+    {
+      "case": "FMD-49-D",
+      "ethnicity": "east asian",
+      "attention (ours)": -8.4,
+      "fixed 0.6 (prior trials)": null,
+      "by eye": ""
+    },
+    {
+      "case": "FMS-51-S",
+      "ethnicity": "white",
+      "attention (ours)": -27.0,
+      "fixed 0.6 (prior trials)": -22.4,
+      "by eye": ""
+    },
+    {
+      "case": "FMSD-146-S",
+      "ethnicity": "east asian",
+      "attention (ours)": -5.7,
+      "fixed 0.6 (prior trials)": null,
+      "by eye": ""
+    },
+    {
+      "case": "FMSD-191-S",
+      "ethnicity": "black",
+      "attention (ours)": -48.6,
+      "fixed 0.6 (prior trials)": -35.6,
+      "by eye": "darker"
+    },
+    {
+      "case": "FMSD-209-D",
+      "ethnicity": "white",
+      "attention (ours)": -17.3,
+      "fixed 0.6 (prior trials)": -7.1,
+      "by eye": ""
+    },
+    {
+      "case": "UTK-2_0_0_20170109193359075",
+      "ethnicity": "white",
+      "attention (ours)": -1.1,
+      "fixed 0.6 (prior trials)": null,
+      "by eye": ""
+    },
+    {
+      "case": "UTK-2_0_1_20170110205407227",
+      "ethnicity": "black",
+      "attention (ours)": -14.2,
+      "fixed 0.6 (prior trials)": null,
+      "by eye": ""
+    },
+    {
+      "case": "UTK-2_0_3_20161219224928327",
+      "ethnicity": "south asian",
+      "attention (ours)": -43.7,
+      "fixed 0.6 (prior trials)": null,
+      "by eye": "darker"
+    },
+    {
+      "case": "UTK-3_0_3_20161220145012367",
+      "ethnicity": "south asian",
+      "attention (ours)": 2.7,
+      "fixed 0.6 (prior trials)": null,
+      "by eye": "darker"
+    },
+    {
+      "case": "UTK-4_1_0_20170109191412927",
+      "ethnicity": "white",
+      "attention (ours)": -23.7,
+      "fixed 0.6 (prior trials)": null,
+      "by eye": ""
+    },
+    {
+      "case": "UTK-4_1_3_20161219230102512",
+      "ethnicity": "south asian",
+      "attention (ours)": -22.5,
+      "fixed 0.6 (prior trials)": null,
+      "by eye": "darker"
+    },
+    {
+      "case": "UTK-6_1_1_20170114024747282",
+      "ethnicity": "black",
+      "attention (ours)": 27.3,
+      "fixed 0.6 (prior trials)": null,
+      "by eye": ""
+    }
+  ],
+  "x_summary": [
+    {
+      "variant": "ours",
+      "mean_abs_shift": 26.9,
+      "darker": 9,
+      "lighter": 0,
+      "eth_judged": 6,
+      "eth_kept": 6,
+      "kept": 12,
+      "n": 12
+    },
+    {
+      "variant": "ours, no ethnicity word",
+      "mean_abs_shift": 13.4,
+      "darker": 2,
+      "lighter": 3,
+      "eth_judged": 6,
+      "eth_kept": 2,
+      "kept": 12,
+      "n": 12
+    }
+  ],
+  "checks": {
+    "W: no face needed tiled decoding (0 of 33)": true,
+    "Y: FaceID lower than run 2b at every adult target (6 faces)": true,
+    "Y: still the same person at every Y face (12 of 12 kept)": true,
+    "X: no ethnicity word keeps skin closer (13.4\u00b0 vs 26.9\u00b0 off)": true,
+    "X: ...without whitewashing (2 of 6 judged kept)": false
+  }
+}

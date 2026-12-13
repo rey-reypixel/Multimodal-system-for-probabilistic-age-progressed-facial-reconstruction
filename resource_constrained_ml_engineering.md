@@ -247,6 +247,6 @@ Pick and trim. All of these are backed by the logs above.
 | Checkpoint/resume | ✅ used for real: SD1.5 results reused after the diffusers API error |
 | Notebook/code version guard | ✅ added after one wasted run; later runs pass it |
 | Full SDXL run on a free-tier T4 | ✅ verified: 120 faces at 33.6 s each (~67 min), checkpointed per family, all 7 checks passed; run 2b 124 faces at 36.5 s |
-| Tiled VAE decoding (the T4 memory saver) | ⚠️ left a seam in some faces (bug W): now decode whole, tile only on out-of-memory |
+| Tiled VAE decoding (the T4 memory saver) | ⚠️ left a seam in some faces (bug W): now decode whole, tile only on out-of-memory. ✅ On a T4, 0 of 33 faces ran out of memory, and whole decoding was faster (31.3 s vs 36.5 s a face) |
 
 Update this file as Phases 4–7 run.
