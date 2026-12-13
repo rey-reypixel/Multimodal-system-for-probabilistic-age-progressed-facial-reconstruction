@@ -844,6 +844,70 @@ Asian kids, which is exactly where run 1's whitewashing (bug N) showed up.
 - Contact sheets at 384 px, and this time every face gets a full-size look
   before anything is called done.
 
+### Do we need a better model? (13 Dec 2026)
+
+Short answer: **not yet.** Most of run 2's weirdness isn't SDXL's fault, so
+swapping the model first would spend GPU time without learning why.
+
+**Why a bigger or newer model alone won't fix it:**
+- **The input is the bottleneck.** TSKinFace crops are 64×64. No model can
+  recover eye or skin detail that isn't in the photo; it invents it. Run 2b
+  tests this directly: UTKFace kids are 200×200. If they come out clearly
+  better, the input was the problem.
+- **The copied scowl comes from our setup, not the base model.** PlusV2's
+  structure branch takes a crop of the child's photo, and that crop carries
+  the expression. Lowering structure strength, or plain FaceID without the
+  crop, is a knob we already have.
+- **Stronger identity tools fight ageing.** Published comparisons found
+  InstantID and PhotoMaker kept the same facial details when the prompt
+  asked for a different age ([2403.17008](https://arxiv.org/html/2403.17008v1)),
+  and InstantID tends to paste the reference face. A stronger identity
+  adapter would likely make the "stuck young" problem worse. That's exactly
+  what our growth-aware face lock (bug S) is for.
+
+**What we'd try, cheapest first:**
+1. **Run 2b** (input vs model).
+2. **A photorealistic SDXL fine-tune** (e.g. RealVisXL) in place of SDXL
+   base: same pipeline, same T4, could fix doll eyes and CG skin. Check its
+   licence first (should inherit SDXL's OpenRAIL++).
+3. **A small adapter A/B on 4 cases:** PlusV2 as now vs plain FaceID (no
+   crop) vs PuLID. PuLID with care: one paper found its outputs look CG-like
+   with odd lighting ([2504.14202](https://arxiv.org/pdf/2504.14202)).
+   About 30 GPU-minutes.
+4. **Dedicated ageing models as Phase 6 baselines, not replacements:**
+   [Cradle2Cane](https://arxiv.org/html/2506.20977v2) (two-pass, SDXL-Turbo),
+   [FaceTT](https://arxiv.org/abs/2602.22819) (CVPR 2026) and
+   [AgeBooth](https://arxiv.org/html/2510.05715v1). They age a single photo;
+   none uses parents or a per-modality attention, which is what the patent
+   is about, and none targets children. As baselines they make our
+   evaluation stronger.
+
+**Skipped: FLUX.** Too big for a T4, non-commercial licence, and a
+paid-GPU bill for an uncertain gain.
+
+### Prior art we know about (and why it matters)
+
+Not legal advice; the examiner and the patent agent decide. But we should
+know the neighbours:
+- **Child age progression for missing children, without parents:** Deb,
+  Aggarwal & Jain (MSU) age the face *features* rather than drawing a face
+  ([2003.08788](https://arxiv.org/pdf/2003.08788)); ChildGAN ages and
+  rejuvenates child faces by age and gender
+  ([ScienceDirect](https://www.sciencedirect.com/science/article/abs/pii/S0031320322002424)).
+- **Child + parents → aged face:** a cGAN paper uses the child's and both
+  parents' photos and heritable features to make aged candidates
+  ([ResearchGate](https://www.researchgate.net/publication/354402566_Facial_Age_Progression_using_Conditional_Generative_Adversarial_Network_with_Heritable_Visual_Features)).
+  **This is the closest one.** "Use the parents" on its own is not new.
+- **Predicting a child's face from parents** (not ageing):
+  ChildPredictor ([2204.09962](https://arxiv.org/pdf/2204.09962)).
+
+So the patent's distinct ground is the **combination** in its claims: a
+per-modality attention that weighs child photo, each parent and context
+(claim 7), context like medical conditions and ethnicity, and several
+probabilistic outputs instead of one face. The MVP's job is to show those
+parts *do something measurable*. Run 2 already has one: with a fixed face
+lock, 3 of 10 kids got stuck young; with the attention-set lock, none did.
+
 ---
 
 ## Git & repo state
