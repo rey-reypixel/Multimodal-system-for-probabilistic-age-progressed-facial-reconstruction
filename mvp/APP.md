@@ -49,8 +49,19 @@ to start, then about 2 min per case (four faces at ~31 s each).
 1. Open `mvp/phase5_app.ipynb` from GitHub, **Runtime → T4 GPU**.
 2. Secrets (key icon): `GITHUB_TOKEN` with read access to this repo,
    **Notebook access ON**. The token is never typed into a cell.
-3. **Run all.** The last cell prints a `gradio.live` link and a random
+3. **Run all.** It asks to connect Google Drive: allow it (that's where the
+   models are kept). The last cell prints a `gradio.live` link and a random
    password. Copy the password (don't retype it), log in as `demo`.
+   - **First time:** the models (about 10 GB: SDXL, the face adapter, CLIP,
+     the safety checker, ArcFace) download into
+     `MyDrive/age-progression-data/model_cache/`.
+   - **After that, even on a brand-new runtime:** they're read from Drive
+     instead of downloaded again. Only the package install and model loading
+     are left. Delete that folder to get the space back; the next run just
+     downloads again.
+   - If the cache cell says Hugging Face is already imported: **Runtime →
+     Restart session**, then Run all (the cache location can only be set
+     before that import).
 4. When you're done: **Runtime → Disconnect and delete runtime**, so the GPU
    stops eating quota. Closing the tab doesn't stop it.
 
@@ -71,7 +82,8 @@ optional: without `phase2_cache/` the app uses the calibration already in
 `core.py` (Phase 2's measured numbers); only the "stated vs photo" warning is
 off, because its model is trained on UTKFace and can't live in the repo.
 
-Nothing is written to Drive.
+Nothing about a case is written to Drive: no photos, no outputs. The only thing
+kept there is the model cache (`USE_MODEL_CACHE = False` turns it off).
 
 ## Privacy and safety, the short version
 
