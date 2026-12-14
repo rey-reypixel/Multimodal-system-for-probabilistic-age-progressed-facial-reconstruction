@@ -763,6 +763,24 @@ at full size. What the review found:
   so it's copied, not retyped. It dies with the cell; clear the output
   before saving the notebook.
 
+#### AE. Keeping the models on Drive broke the app start ✅ reverted (14 Dec)
+- **What:** to skip re-downloading models on every new runtime, the app
+  notebook pointed Hugging Face's cache at Google Drive (commit fcb62ec).
+  On the first run, the files downloaded, then SDXL failed to load:
+  `SafetensorError: Error while deserializing header: header too large`.
+- **Why:** that error means the file being read looked corrupt. Big model
+  files written to and read straight off the Drive mount aren't reliable
+  (Drive syncs in the background, so a file can be read before it's fully
+  there).
+- **The bigger finding:** the download was never the slow part. The same log
+  shows Hugging Face at about 100–140 MB/s: SDXL's 6.94 GB in 57 s, CLIP-H's
+  3.94 GB in about 30 s. Caching would have saved about 2 minutes, for
+  10 GB of Drive and this risk.
+- **Fix:** reverted. Models download to the runtime's own disk again.
+- **Lesson:** measure where the time goes before optimising it. The setup
+  minutes are mostly package install and loading onto the GPU, not the
+  download.
+
 ### 0. Colab couldn't clone the repo (exit status 128) ✅
 - **What:** the notebook's `git clone` failed on Colab.
 - **Debugging:** first we checked the branch really was on GitHub (it was).

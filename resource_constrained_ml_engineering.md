@@ -111,6 +111,10 @@ result.
   - **Fail-fast hardware check:** the first cell reads the GPU (nvidia-smi)
     and system RAM (`/proc/meminfo`). It stops with a clear instruction if
     the machine can't run the job, instead of failing 15 minutes in.
+  - **Tried and dropped: models cached on Drive.** It broke loading (bug AE:
+    a corrupt-looking SDXL file read off the Drive mount), and the log showed
+    the download was only ~2 minutes anyway (Hugging Face at 100–140 MB/s
+    on Colab). Downloading fresh each runtime is faster and safer.
   - **Never overwrite outputs:** every image is saved under a timestamp,
     with a collision check, alongside a JSON sidecar of its settings.
 
