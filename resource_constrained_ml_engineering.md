@@ -111,12 +111,6 @@ result.
   - **Fail-fast hardware check:** the first cell reads the GPU (nvidia-smi)
     and system RAM (`/proc/meminfo`). It stops with a clear instruction if
     the machine can't run the job, instead of failing 15 minutes in.
-  - **Model cache on Drive (Phase 5 app):** a lost runtime used to mean
-    re-downloading ~10 GB of models every time. The app notebook now points
-    Hugging Face's cache (`HF_HOME`) and ArcFace's model folder at Drive,
-    set before anything imports Hugging Face (it reads the location once,
-    at import). Models download once; every new runtime reads them from
-    Drive.
   - **Never overwrite outputs:** every image is saved under a timestamp,
     with a collision check, alongside a JSON sidecar of its settings.
 
@@ -256,7 +250,6 @@ Pick and trim. All of these are backed by the logs above.
 | Notebook/code version guard | ✅ added after one wasted run; later runs pass it |
 | Full SDXL run on a free-tier T4 | ✅ verified: 120 faces at 33.6 s each (~67 min), checkpointed per family, all 7 checks passed; run 2b 124 faces at 36.5 s |
 | Live demo on a free-tier T4 | ✅ the app ran with the real models: ~8–10 min to start, ~2 min per case (four faces) |
-| Model cache on Drive (app notebook) | 🟡 built and dry-run tested locally; first real Colab run pending (expect the second start to skip the ~10 GB download) |
 | Tiled VAE decoding (the T4 memory saver) | ⚠️ left a seam in some faces (bug W): now decode whole, tile only on out-of-memory. ✅ On a T4, 0 of 33 faces ran out of memory, and whole decoding was faster (31.3 s vs 36.5 s a face) |
 
 Update this file as Phases 4–7 run.
