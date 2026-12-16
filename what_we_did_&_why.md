@@ -19,7 +19,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 4 | Four-output loop (claims 10, 12) + medical growth test | 🟡 Four outputs run in the app; the proper test run isn't done |
 | 5 | Gradio app | ✅ Ran with the real models on a Colab T4 (14 Dec 2026), live demo done |
 | 6 | Evaluation (FG-NET, four vs one, attention vs fixed, context) | ⏳ Not started (attention vs fixed already shows in runs 2 and 2b) |
-| 7 | Guardrails | 🟡 Drafted on branch `phase7-guardrails`; review and merge after the demo |
+| 7 | Guardrails | 🟡 Merged into `main` (16 Dec): audit log, invisible watermark, input checks, medical scrubbing, retention; 190 tests pass. Not yet run on Colab |
 
 ---
 
@@ -1148,34 +1148,31 @@ with the claims table moved to six of seven modules verified.
 
 ## What's next
 
-- **Phase 3:** done, with leftovers. The fix-check run (13 Dec,
-  `mvp/phase3_fixcheck.ipynb`) confirmed W. Y helped but toddlers still
-  look too young as adults (the face is over-held; adult negatives next).
-  Bug X is still open: the
-  skin-tone number can't be trusted against the child's photo (photo
-  lighting varies), and dropping the ethnicity word brings whitewashing
-  back for South Asian kids (it worked for the light-skinned Black boy).
-  Next try, built as `mvp/phase3_fixcheck2.ipynb` (48 faces): adult-only
-  negatives (with and without the structure adapter) for Y; for X, the
-  prompt half with and half without the word, a family-stated skin tone,
-  and both. Also
-  FMSD-101-D's age (T) and bug P (one confident parent + one "unknown").
-- **After the demo:** review and merge `phase7-guardrails` into `main`, then
-  run fix-check 2 (`mvp/phase3_fixcheck2.ipynb`; set `SKIN_TONE` by eye
-  first).
-- **Evaluation that tests what's distinctive about the patent.** Prior art
-  already ages children's faces, and one paper already uses the parents, so
-  every evaluation should test the parts that are ours, each against a
-  version without it:
+- **Phase 7, merged 16 Dec.** The guardrails branch is in `main`: an
+  authorised-use tick box, a tamper-evident audit log (hashes only, never
+  photos, names or conditions), an invisible watermark on every saved image,
+  a refusal when the child's photo has no face, warnings for small or
+  multi-face photos, medical conditions kept out of every file and image, and
+  outputs deleted after a set time. Full list in `mvp/APP.md` ("Guardrails").
+  One merge conflict (both sides added fields to `faces.FaceResult`): kept
+  both. Still to do: run the app on Colab with the guardrails on, and the
+  bias check across ethnicities.
+- **Phase 3 leftovers:** run fix-check 2 (`mvp/phase3_fixcheck2.ipynb`, 48
+  faces; set `SKIN_TONE` by eye first) for Y (toddlers too young as adults)
+  and X (skin darker than the child). Then FMSD-101-D's age (T) and bug P
+  (one confident parent + one "unknown").
+- **Phase 4:** show the four outputs are genuinely different scenarios, not
+  four near-copies, plus the medical with/without test (3 kids, 8-year gap,
+  none / growth hormone deficiency / precocious puberty).
+- **Phase 5:** fold the final Y and X fixes into the app once fix-check 2
+  settles them.
+- **Phase 6, the evaluation that tests what's distinctive about the
+  patent.** Prior art already ages children's faces, and one paper already
+  uses the parents, so every evaluation tests the parts that are ours, each
+  against a version without it:
   - **attention vs fixed weights:** already in run 2 (3/10 stuck young with
     fixed 0.6, none with ours) and run 2b
-  - **with vs without context** (medical conditions, stated ethnicity):
-    Phase 4 and Phase 6
-  - **four probabilistic outputs vs one:** Phase 6 checks whether the real
-    later photo is closer to the *best* of four than to a single output
-- **Phase 4 (next):** show the four outputs are genuinely different
-  scenarios, not four near-copies.
-- **Phase 5:** the demo app is built (`mvp/app.py`, `APP.md`) and was
-  shown to the mentor. It needs a proper run on a GPU with SDXL, the bug S
-  fixes and the CLIP checker.
-- **Phase 6–7:** a sanity eval on FG-NET, and guardrails.
+  - **with vs without context** (medical conditions, stated ethnicity)
+  - **four probabilistic outputs vs one:** on FG-NET, is the real later
+    photo closer to the *best* of four than to a single output?
+- **Waiting on outside input:** the missing-children dataset's name and terms.

@@ -51,6 +51,7 @@ to start, then about 2 min per case (four faces at ~31 s each).
    **Notebook access ON**. The token is never typed into a cell.
 3. **Run all.** The last cell prints a `gradio.live` link and a random
    password. Copy the password (don't retype it), log in as `demo`.
+   Tick the authorised-use box before generating: nothing runs without it.
 4. When you're done: **Runtime → Disconnect and delete runtime**, so the GPU
    stops eating quota. Closing the tab doesn't stop it.
 
