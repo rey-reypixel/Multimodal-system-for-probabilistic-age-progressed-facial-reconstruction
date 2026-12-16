@@ -99,7 +99,16 @@ def utkface_index(root: str) -> list:
 # ---------------------------------------------------------------------------
 
 
-def upscale_and_pad(img: np.ndarray, min_side: int = 320, pad_frac: float = 0.3) -> np.ndarray:
+UPSCALE_MIN_SIDE = 320
+
+
+def _upscale_factor(img: np.ndarray, min_side: int = UPSCALE_MIN_SIDE) -> float:
+    """How much upscale_and_pad enlarges `img` (so face boxes map back)."""
+    h, w = img.shape[:2]
+    return max(1.0, min_side / min(h, w))
+
+
+def upscale_and_pad(img: np.ndarray, min_side: int = UPSCALE_MIN_SIDE, pad_frac: float = 0.3) -> np.ndarray:
     """Tight, tiny crops (TSKinFace is 64x64) defeat the face detector: it needs
     resolution AND some context around the face. Upscale so the short side is
     >= min_side, then pad each side by pad_frac with replicated border.
@@ -170,6 +179,8 @@ class FaceResult:
     warnings: list = field(default_factory=list)
     ladder_version: int = LADDER_VERSION
     bbox: Optional[tuple] = None       # (x1, y1, x2, y2) in the ORIGINAL image's pixels
+    n_faces: Optional[int] = None      # faces the detector saw (the largest is used)
+    face_px: Optional[float] = None    # short side of the used face box, in the input's own pixels
 
 
 def unpad_bbox(bbox, orig_shape, pad_frac: Optional[float], min_side: int = 320) -> tuple:
@@ -209,6 +220,8 @@ def run_ladder(img: np.ndarray, detect, rec_feat, allow_precropped_fallback: boo
         faces = detect(candidate, window)
         best = _best(faces)
         if best is not None:
+            x1, y1, x2, y2 = (float(v) for v in best.bbox[:4])
+            face_px = min(x2 - x1, y2 - y1) / (1.0 if pad is None else _upscale_factor(img))
             warnings = [f"{len(faces)} faces found; using the largest"] if len(faces) > 1 else []
             gender = None
             if getattr(best, "gender", None) is not None:
@@ -218,7 +231,8 @@ def run_ladder(img: np.ndarray, detect, rec_feat, allow_precropped_fallback: boo
             if getattr(best, "bbox", None) is not None:
                 bbox = unpad_bbox(best.bbox, img.shape, pad)
             return FaceResult(_l2(best.normed_embedding), name, gender, age,
-                              float(best.det_score), warnings, bbox=bbox)
+                              float(best.det_score), warnings, bbox=bbox, n_faces=len(faces),
+                              face_px=round(face_px, 1))
 
     if allow_precropped_fallback:
         crop = cv2.resize(img, (112, 112), interpolation=cv2.INTER_AREA)

@@ -243,9 +243,13 @@ _SAFE_TAG = re.compile(r"[^A-Za-z0-9_-]+")
 
 def save_generated(g: Generated, out_dir: str, tag: str = "") -> str:
     """Save as a timestamped PNG, labelled as AI-generated inside the file
-    (PNG text chunks) and in a JSON sidecar next to it. Returns the PNG path.
+    (PNG text chunks) and in a JSON sidecar next to it, with the invisible
+    watermark in the pixels. Medical conditions are left out of the metadata
+    (only their count is kept). Returns the PNG path.
     Keep tags to case IDs: never a child's name."""
     from PIL.PngImagePlugin import PngInfo
+
+    import guardrails
 
     os.makedirs(out_dir, exist_ok=True)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
@@ -255,14 +259,16 @@ def save_generated(g: Generated, out_dir: str, tag: str = "") -> str:
     while os.path.exists(os.path.join(out_dir, name + ".png")):   # never overwrite
         n += 1
         name = f"{base}_{n}"
-    meta = g.metadata()
+    wm_tag = guardrails.watermark_tag(name, g.seed)
+    meta = guardrails.scrub_medical(dict(g.metadata(),
+                                         watermark={"scheme": "dct-qim-v1", "tag": wm_tag}))
 
     info = PngInfo()
     info.add_text("ai_generated", "true")
     info.add_text("Description", AI_LABEL)
     info.add_text("generation", json.dumps(meta))
     png = os.path.join(out_dir, name + ".png")
-    g.image.save(png, pnginfo=info)
+    guardrails.embed_watermark(g.image, wm_tag).save(png, pnginfo=info)
     with open(os.path.join(out_dir, name + ".json"), "w") as fh:
         json.dump(meta, fh, indent=2)
     return png

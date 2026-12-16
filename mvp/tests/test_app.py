@@ -19,7 +19,8 @@ def fake():
 
 
 def case(**kw):
-    base = dict(case_id="CASE-0412", child=app.sample_face("child"), current_age=7, years=8)
+    base = dict(case_id="CASE-0412", child=app.sample_face("child"), current_age=7, years=8,
+                authorised=True)
     base.update(kw)
     return app.CaseInput(**base)
 
