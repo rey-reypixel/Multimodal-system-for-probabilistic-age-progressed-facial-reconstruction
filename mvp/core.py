@@ -120,6 +120,8 @@ def target_age(current_age: float, chrono_years: float, conditions: Sequence[str
 ETHNICITIES = ("unknown", "white", "black", "east asian", "south asian",
                "southeast asian", "middle eastern", "latino/hispanic", "other")
 GENDERS = ("unknown", "female", "male")
+# Bug X: stated by the family, never measured from the photo.
+SKIN_TONES = ("unknown", "fair", "light", "light brown", "medium brown", "dark brown", "deep brown")
 MAX_AGE = 100.0
 
 

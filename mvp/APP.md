@@ -181,6 +181,12 @@ ethnicity on `unknown` and say why.
 > carry that better than a dropdown, and if someone picks one that the photo
 > disagrees with, the system warns instead of obeying."
 
+If the family has described the child's skin tone, set **Skin tone** too
+(e.g. `light` for a light-skinned Black or mixed-heritage child). It's
+optional and stated, never guessed from the photo. Without it SDXL draws
+its average skin for the ethnicity word, which came out darker than these
+kids in our runs (bug X).
+
 **1:20, generate.** Click **Generate four estimates**.
 
 **1:30, the attention panel.** Point at the four bars, the face lock and the family split.
@@ -241,7 +247,7 @@ are tested in `mvp/tests/test_guardrails.py` (no GPU).
 - **Append-only audit log**, one JSON line per completed run, default
   `~/.agedemo/audit.jsonl` (`--audit-log` to move it, never Drive). Each line
   has: case ID, UTC time, seed and the four scenario seeds, a SHA-256 of
-  each photo's pixels, a SHA-256 of the context (ages, gender, ethnicity,
+  each photo's pixels, a SHA-256 of the context (ages, gender, ethnicity, skin tone,
   conditions), the backend, the watermark tags, and a SHA-256 of the login
   name. **No images, no names, no medical conditions in plain text.**
   `AuditLog` only appends (`O_APPEND`) and refuses any other field or raw

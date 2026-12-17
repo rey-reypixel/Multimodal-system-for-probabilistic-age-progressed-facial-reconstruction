@@ -175,6 +175,33 @@ def test_blank_seed_runs_as_seed_zero(fake, tmp_path):
     assert [s.scenario.seed for s in a.scenarios] == [s.scenario.seed for s in b.scenarios]
 
 
+def test_stated_skin_tone_reaches_the_generator_and_the_record(fake, tmp_path):
+    seen = []
+    real_generate = fake.generate
+    fake.generate = lambda cond, ctx, seed: seen.append(ctx.skin_tone) or real_generate(cond, ctx, seed)
+    audit = app.grd.AuditLog(str(tmp_path / "audit.jsonl"))
+    res = app.run_case(fake, case(skin_tone="Light Brown"), str(tmp_path / "out"), audit=audit)
+    assert seen == ["light brown"] * app.N_OUTPUTS
+    summary = json.load(open([f for f in res.files if f.endswith("_summary.json")][0]))
+    assert summary["inputs"]["skin_tone"] == "light brown"
+
+
+def test_skin_tone_defaults_to_unknown_and_rejects_made_up_values(fake, tmp_path):
+    res = app.run_case(fake, case(), str(tmp_path / "a"))
+    assert res.ctx.skin_tone == "unknown"
+    with pytest.raises(ValueError, match="Skin tone should be one of"):
+        app.run_case(fake, case(skin_tone="olive"), str(tmp_path / "b"))
+
+
+def test_skin_tone_is_said_in_the_prompt_never_guessed():
+    import generate as gen
+    ctx = app.core.Context(current_age=4, elapsed_years=14, ethnicity="south asian",
+                           gender="female", skin_tone="light")
+    assert gen.subject_phrase(18, "female", "south asian", ctx.skin_tone).endswith("with light skin")
+    assert "skin" not in gen.subject_phrase(18, "female", "south asian")
+    assert gen.SKIN_TONES == app.core.SKIN_TONES
+
+
 def test_target_age_mode(fake, tmp_path):
     res = app.run_case(fake, family(mode="target", years=None, target_age=17), str(tmp_path))
     assert res.ctx.elapsed_years == 10

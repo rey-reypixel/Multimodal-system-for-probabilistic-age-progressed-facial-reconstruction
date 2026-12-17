@@ -15,7 +15,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 0 | Read the patent, pick the stack, pick the data | ✅ Done |
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
-| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ✅ Runs 2 and 2b passed every check (244 faces; white, Black, South Asian, East Asian). W fixed. Fix-check 2 (17 Dec): adult negative now default (Y mostly fixed); stated skin tone fixes X's darkening, needs an app input |
+| 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ✅ Runs 2 and 2b passed every check (244 faces; white, Black, South Asian, East Asian). W fixed. Fix-check 2 (17 Dec): adult negative now default (Y mostly fixed); stated skin tone fixes X's darkening and is now an app input |
 | 4 | Four-output loop (claims 10, 12) + medical growth test | 🟡 Four outputs run in the app; the proper test run isn't done |
 | 5 | Gradio app | ✅ Ran with the real models on a Colab T4 (14 Dec 2026), live demo done |
 | 6 | Evaluation (FG-NET, four vs one, attention vs fixed, context) | ⏳ Not started (attention vs fixed already shows in runs 2 and 2b) |
@@ -1160,8 +1160,8 @@ with the claims table moved to six of seven modules verified.
   bias check across ethnicities.
 - **Phase 3 leftovers:** fix-check 2 ran on 17 Dec. Y: the adult negative
   is now on by default. X: a family-stated skin tone works (ethnicity kept,
-  no darkening with age), so the app needs a "skin tone" field next to
-  ethnicity. Then FMSD-101-D's age (T), bug P (one confident parent + one
+  no darkening with age), and the app now has an optional "skin tone (as the
+  family describes it)" field next to ethnicity. Then FMSD-101-D's age (T), bug P (one confident parent + one
   "unknown"), and the face-only black-and-white check (AH).
 - **Phase 4:** show the four outputs are genuinely different scenarios, not
   four near-copies, plus the medical with/without test (3 kids, 8-year gap,

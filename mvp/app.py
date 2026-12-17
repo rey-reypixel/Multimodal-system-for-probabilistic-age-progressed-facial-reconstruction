@@ -124,6 +124,7 @@ class CaseInput:
     conditions: tuple = ()
     seed: int = 0
     authorised: bool = False           # the authorised-use tick box: required
+    skin_tone: str = "unknown"         # as the family describes it (bug X); never from the photo
 
     def photos(self) -> dict:
         return {s: getattr(self, s) for s in be.PHOTO_SLOTS}
@@ -241,9 +242,12 @@ def run_case(backend, inp: CaseInput, out_dir: str, audit: Optional[grd.AuditLog
         raise ValueError("A photo of the child is required.")
     elapsed = resolve_elapsed(inp.current_age, inp.mode, inp.years, inp.target_age)
     conds = tuple(c for c in (inp.conditions or ()) if c and c != "none")
+    tone = (inp.skin_tone or "unknown").strip().lower()
+    if tone not in core.SKIN_TONES:
+        raise ValueError(f"Skin tone should be one of: {', '.join(core.SKIN_TONES)}.")
     ctx = core.Context(current_age=float(inp.current_age), elapsed_years=elapsed,
                        conditions=conds, ethnicity=inp.ethnicity or "unknown",
-                       gender=inp.gender or "unknown")
+                       gender=inp.gender or "unknown", skin_tone=tone)
     cal = getattr(backend, "cal", None)
 
     enc = backend.encode(inp.photos(), current_age=float(inp.current_age))
@@ -306,8 +310,8 @@ def run_case(backend, inp: CaseInput, out_dir: str, audit: Optional[grd.AuditLog
         "medical_disclaimer": grd.MEDICAL_DISCLAIMER,
         "placeholder_images": bool(backend.is_placeholder),
         "inputs": {"current_age": ctx.current_age, "elapsed_years": elapsed,
-                   "gender": ctx.gender, "ethnicity": ctx.ethnicity, "conditions": list(conds),
-                   "photos": status},
+                   "gender": ctx.gender, "ethnicity": ctx.ethnicity, "skin_tone": ctx.skin_tone,
+                   "conditions": list(conds), "photos": status},
         "attention": nominal.attention, "heritability": nominal.heritability,
         "face_lock": round(nominal.ip_adapter_scale, 3),
         "appearance_age": round(nominal.target_age, 2), "warnings": warnings,
@@ -326,7 +330,7 @@ def run_case(backend, inp: CaseInput, out_dir: str, audit: Optional[grd.AuditLog
         entry = audit.append(grd.audit_record(
             cid, seed, inp.photos(),
             {"current_age": ctx.current_age, "elapsed_years": elapsed, "gender": ctx.gender,
-             "ethnicity": ctx.ethnicity, "conditions": sorted(conds)},
+             "ethnicity": ctx.ethnicity, "skin_tone": ctx.skin_tone, "conditions": sorted(conds)},
             backend.name, bool(backend.is_placeholder), [sc.seed for sc in scens],
             tags + [sheet_tag], operator=operator))
     return CaseResult(cid, ctx, nominal, results, warnings, files, backend.name,
@@ -455,7 +459,8 @@ they look like now? Nobody knows for sure, so this system gives **four** plausib
 confident guess.
 
 **What goes in.** The child's photo (required), optionally both parents now and as kids, and context:
-the child's age, how many years have passed, gender, ethnicity, and medical conditions that change how
+the child's age, how many years have passed, gender, ethnicity, skin tone as the family describes it, and
+medical conditions that change how
 fast someone develops.
 
 **What happens.**
@@ -598,6 +603,11 @@ def build_app(backend, out_root: Optional[str] = None, keep_days: Optional[float
                     gender = gr.Dropdown(list(core.GENDERS), value="unknown", label="Gender")
                     ethnicity = gr.Dropdown(list(core.ETHNICITIES), value="unknown", label="Ethnicity",
                                             info="'unknown' is fine: the photos carry this better than a dropdown.")
+                    skin_tone = gr.Dropdown(list(core.SKIN_TONES), value="unknown",
+                                            label="Skin tone (as the family describes it)",
+                                            info="Optional, never guessed from the photo. Helps when one "
+                                                 "ethnicity word doesn't fit, e.g. a light-skinned Black "
+                                                 "or mixed-heritage child.")
                     conditions = gr.CheckboxGroup(CONDITION_CHOICES, label="Medical conditions",
                                                   info=grd.MEDICAL_DISCLAIMER)
                     seed = gr.Number(label=f"Seed, 0 to {SEED_MAX:,} (same seed = same four outputs)", value=0,
@@ -633,7 +643,7 @@ def build_app(backend, out_root: Optional[str] = None, keep_days: Optional[float
         mode.change(lambda m: (gr.update(visible=m == "years"), gr.update(visible=m == "target")),
                     mode, [years, target_age])
 
-        def on_run(cid, c, age, m, yrs, tgt, mo, fa, moc, fac, gen_, eth, conds, sd, ok,
+        def on_run(cid, c, age, m, yrs, tgt, mo, fa, moc, fac, gen_, eth, tone, conds, sd, ok,
                    request: gr.Request):
             sdir = _session_dir(out_root, request)
             if keep_days is None:
@@ -641,7 +651,7 @@ def build_app(backend, out_root: Optional[str] = None, keep_days: Optional[float
             else:
                 grd.purge_old_outputs(out_root, keep_days)
             inp = CaseInput(cid, c, age, m, yrs, tgt, mo, fa, moc, fac, gen_, eth,
-                            tuple(conds or ()), sd, authorised=bool(ok))
+                            tuple(conds or ()), sd, authorised=bool(ok), skin_tone=tone or "unknown")
             try:
                 res = run_case(backend, inp, sdir, audit=audit,
                                operator=getattr(request, "username", None), allow_drive=allow_drive)
@@ -654,7 +664,8 @@ def build_app(backend, out_root: Optional[str] = None, keep_days: Optional[float
             return ([note, attention_html(res)] + paths + captions + [score_rows(res), res.downloads])
 
         run.click(on_run, [case_id, child, current_age, mode, years, target_age, mother, father,
-                           mother_c, father_c, gender, ethnicity, conditions, seed, authorised],
+                           mother_c, father_c, gender, ethnicity, skin_tone, conditions, seed,
+                           authorised],
                   [status, att] + imgs + caps + [table, files])
 
         if backend.is_placeholder:

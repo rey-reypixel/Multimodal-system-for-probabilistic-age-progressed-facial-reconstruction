@@ -609,7 +609,7 @@ at full size. What the review found:
   T4, so no seam is possible. Whole decoding fit in memory after all, and
   it was faster: 31.3 s a face vs 36.5 s in run 2b.
 
-#### X. Some faces come out darker-skinned than the child 🟡 stated skin tone works; app input next
+#### X. Some faces come out darker-skinned than the child 🟡 stated skin tone in the app; base tone to recheck
 - **What:** all 3 South Asian UTKFace kids and the Black boy FMSD-191-S
   aged into noticeably darker skin than their input photo, with heavier
   brows. Some dark skin also looks orange-red and plasticky, or ashy grey.
@@ -692,9 +692,13 @@ at full size. What the review found:
   and for FMSD-191-S and the South Asian girl "light" would likely be
   closer. The tone has to come from the family, and the app doesn't ask
   for it yet.
-- **Next:** add "skin tone (as the family describes it)" to the app's
-  context section, next to ethnicity, optional, never guessed from the
-  photo. Then re-run the four cases with the tone picked by eye.
+- **Done (18 Dec):** the app has "Skin tone (as the family describes it)"
+  next to ethnicity: optional, never guessed from the photo, said in the
+  prompt as "with light skin". It goes into the summary JSON and (hashed)
+  the audit log. The list lives in `core.SKIN_TONES`, shared with
+  `generate.py`. 3 tests.
+- **Still to check:** re-run the four cases with the tone picked by eye
+  (e.g. "light" for FMSD-191-S) to see whether the base tone then matches.
 
 #### Y. The growth easing switched off at 18 🟡 adult negative on by default; adults still a bit young
 - **What:** two kids looked years too young as adults: FMSD-191-S at "21"

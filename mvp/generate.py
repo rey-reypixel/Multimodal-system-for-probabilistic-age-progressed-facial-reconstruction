@@ -74,7 +74,7 @@ ETHNICITY_WORDS = {
 }
 
 # Bug X: a stated skin tone, said in the prompt as "with <tone> skin".
-SKIN_TONES = ("unknown", "fair", "light", "light brown", "medium brown", "dark brown", "deep brown")
+SKIN_TONES = core.SKIN_TONES
 
 # "headshot" made SD draw the face filling the frame (run 1, bug K): ask for
 # head and shoulders with the whole head in frame instead.
