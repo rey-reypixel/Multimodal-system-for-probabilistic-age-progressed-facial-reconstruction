@@ -1,0 +1,124 @@
+{
+  "run_at": "2026-12-17T19:15:53",
+  "run_id": "20261217-183745",
+  "gpu": "Tesla T4, 15360",
+  "seconds_per_face": 36.675828874111176,
+  "faces": 48,
+  "blend": 0.5,
+  "skin_tone": {
+    "FMSD-191-S": "light brown",
+    "UTK-2_0_3_20161219224928327": "light brown",
+    "UTK-3_0_3_20161220145012367": "light brown",
+    "UTK-4_1_3_20161219230102512": "light brown"
+  },
+  "adult_negative": "child, teenager, baby face, chubby cheeks, ",
+  "y_table": [
+    {
+      "case": "FMD-182-D",
+      "gap": 20,
+      "adult negative": 0.431,
+      "adult negative, no structure": 0.444,
+      "ours (fix-check 1)": 0.451,
+      "real-life": 0.177
+    },
+    {
+      "case": "FMD-49-D",
+      "gap": 20,
+      "adult negative": 0.158,
+      "adult negative, no structure": 0.172,
+      "ours (fix-check 1)": 0.231,
+      "real-life": 0.177
+    },
+    {
+      "case": "FMSD-191-S",
+      "gap": 14,
+      "adult negative": 0.417,
+      "adult negative, no structure": 0.426,
+      "ours (fix-check 1)": 0.449,
+      "real-life": 0.327
+    },
+    {
+      "case": "FMSD-191-S",
+      "gap": 20,
+      "adult negative": 0.304,
+      "adult negative, no structure": 0.283,
+      "ours (fix-check 1)": 0.39,
+      "real-life": 0.177
+    },
+    {
+      "case": "UTK-4_1_0_20170109191412927",
+      "gap": 14,
+      "adult negative": 0.521,
+      "adult negative, no structure": 0.512,
+      "ours (fix-check 1)": 0.535,
+      "real-life": 0.327
+    },
+    {
+      "case": "UTK-4_1_0_20170109191412927",
+      "gap": 20,
+      "adult negative": 0.471,
+      "adult negative, no structure": 0.462,
+      "ours (fix-check 1)": 0.473,
+      "real-life": 0.177
+    }
+  ],
+  "x_table": [
+    {
+      "variant": "blend 0.5",
+      "faces": 12.0,
+      "skin vs photo (hint), mean |\u00b0|": 25.7,
+      "drift +8\u2192+20 \u00b0": -6.8,
+      "eth judged": 5.0,
+      "eth kept": 2.0,
+      "same person": 12.0
+    },
+    {
+      "variant": "blend 0.5 + skin tone",
+      "faces": 12.0,
+      "skin vs photo (hint), mean |\u00b0|": 18.0,
+      "drift +8\u2192+20 \u00b0": 8.9,
+      "eth judged": 6.0,
+      "eth kept": 3.0,
+      "same person": 12.0
+    },
+    {
+      "variant": "no ethnicity word (fix-check 1)",
+      "faces": 12.0,
+      "skin vs photo (hint), mean |\u00b0|": 13.4,
+      "drift +8\u2192+20 \u00b0": 12.0,
+      "eth judged": 6.0,
+      "eth kept": 2.0,
+      "same person": 12.0
+    },
+    {
+      "variant": "ours (fix-check 1)",
+      "faces": 12.0,
+      "skin vs photo (hint), mean |\u00b0|": 26.9,
+      "drift +8\u2192+20 \u00b0": -5.4,
+      "eth judged": 6.0,
+      "eth kept": 6.0,
+      "same person": 12.0
+    },
+    {
+      "variant": "stated skin tone",
+      "faces": 12.0,
+      "skin vs photo (hint), mean |\u00b0|": 22.5,
+      "drift +8\u2192+20 \u00b0": 4.9,
+      "eth judged": 6.0,
+      "eth kept": 6.0,
+      "same person": 12.0
+    }
+  ],
+  "checks": {
+    "Y adult negative: less over-held than before in 100% of adult faces": true,
+    "Y adult negative: still the same person (5 of 6)": false,
+    "Y adult negative, no structure: less over-held than before in 100% of adult faces": true,
+    "Y adult negative, no structure: still the same person (6 of 6)": true,
+    "X blend 0.5: no whitewashing (2 of 5 judged kept)": false,
+    "X blend 0.5: less darkening with age (-6.8\u00b0 vs -5.4\u00b0)": false,
+    "X stated skin tone: no whitewashing (6 of 6 judged kept)": true,
+    "X stated skin tone: less darkening with age (4.9\u00b0 vs -5.4\u00b0)": true,
+    "X blend 0.5 + skin tone: no whitewashing (3 of 6 judged kept)": false,
+    "X blend 0.5 + skin tone: less darkening with age (8.9\u00b0 vs -5.4\u00b0)": true
+  }
+}

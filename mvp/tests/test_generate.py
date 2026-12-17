@@ -94,7 +94,7 @@ def test_colour_saturation_flags_black_and_white():
     (12.9, False, True),    # ... but no "adult, mature" pushing it younger
     (13, True, True),       # teens: neither adult (bug M) nor toddler
     (17.9, True, True),
-    (18, False, False),
+    (18, False, False),     # adults: "child, teenager" out, but no stubble ban
     (40, False, False),
 ])
 def test_age_band_negatives(age, adult_words, toddler_words):
@@ -496,10 +496,13 @@ def test_stated_skin_tone_goes_in_the_prompt():
     assert gen.context_record(ctx)["skin_tone"] == "light brown"
 
 
-def test_adult_negative_is_opt_in_and_adult_only():
-    assert gen.negative_prompt_for(24) == gen.NEGATIVE_PROMPT
-    assert gen.negative_prompt_for(24, adult_negative=True).startswith("child, teenager, baby face")
-    assert gen.negative_prompt_for(16, adult_negative=True) == gen.MINOR_NEGATIVE + gen.NEGATIVE_PROMPT
+def test_adult_negative_is_on_by_default_and_adult_only():
+    # bug Y, fix-check 2: on by default for 18+, can still be turned off
+    assert gen.negative_prompt_for(24).startswith("child, teenager, baby face")
+    assert gen.negative_prompt_for(18) == gen.ADULT_NEGATIVE + gen.NEGATIVE_PROMPT
+    assert gen.negative_prompt_for(24, adult_negative=False) == gen.NEGATIVE_PROMPT
+    assert gen.negative_prompt_for(16) == gen.MINOR_NEGATIVE + gen.NEGATIVE_PROMPT
+    assert gen.negative_prompt_for(4) == gen.NEGATIVE_PROMPT
 
 
 def test_real_clip_token_budget_with_skin_tones():

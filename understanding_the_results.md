@@ -743,6 +743,31 @@ hint, not a check (details in `bug_debug.md` X). Dropping the ethnicity word
 brought skin closer but made South Asian adults read East Asian, so that
 idea is out.
 
+**Fix-check 2 (`fixcheck2_phase3_fixcheck2_*`, 48 faces, T4, 17 Dec).**
+Same cases and seed as fix-check 1, so its faces are the "before" rows.
+
+*Y, adult faces of toddlers.* The adult negative ("child, teenager, baby
+face, chubby cheeks") makes 18+ faces look adult by eye (the UTKFace girl's
+"18" no longer reads as 14). Like-the-child drops a little (UTKFace girl at
+20 years: 0.47; FMSD-191-S: 0.39 → 0.30), still above real life's 0.18 for
+most. Turning off the structure adapter changed nothing. It's now on by
+default for 18+.
+
+*X, skin darker than the child.* Stated skin tone ("with light brown skin"
+added, ethnicity word kept): ethnicity kept 6 of 6, and skin no longer gets
+darker with age (+4.9° from +8 to +20, against −5.4° before). The 50/50
+blend whitewashed (2 of 5 kept) and greyed one girl out. Outputs are still
+a shade darker than these light kids: they were all run as "light brown"
+without picking by eye, and the app doesn't ask for a tone yet.
+
+| X variant | eth kept | skin drift +8→+20 |
+|---|---|---|
+| before | 6/6 | −5.4° |
+| no ethnicity word | 2/6 | +12.0° |
+| blend 0.5 | 2/5 | −6.8° |
+| **stated skin tone** | **6/6** | **+4.9°** |
+| blend 0.5 + tone | 3/6 | +8.9° |
+
 **From the fix-check run on: `skin_ita`, `ita_shift`, `skin_shift`.** Skin
 tone as an angle (ITA°): roughly above 55 very light, 41–55 light, 28–41
 intermediate, 10–28 tan, −30–10 brown, below −30 dark. `ita_shift` is the
@@ -805,7 +830,7 @@ And in `mvp/results/phase 3/`:
 | `run1_phase3_scores.csv` | Every generated face: family, variant, gap, face lock, scores, verdict, file name on Drive |
 | `run1_phase3_scores_lora.csv` | Same, for the LoRA repeat |
 
-The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). Run 2 is `run2_phase3_run2_summary.json` (settings, the 7 checks, the variant × gap table) and `run2_phase3_run2_scores.csv` (all 120 faces; file names only). The fix-check run is `fixcheck_phase3_fixcheck_summary.json` (the 5 checks, the skin-tone sweep vs our eyes, the with/without ethnicity word table) and `fixcheck_phase3_fixcheck_scores.csv` (33 faces, incl. the exact prompt). Run 2b is `run2b_phase3_run2b_summary.json` (cases, negative prompt, the 12 checks, the table) and `run2b_phase3_run2b_scores.csv` (all 124 faces, incl. seed, saturation and the monochrome flag; file names only). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
+The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). Run 2 is `run2_phase3_run2_summary.json` (settings, the 7 checks, the variant × gap table) and `run2_phase3_run2_scores.csv` (all 120 faces; file names only). Fix-check 2 is `fixcheck2_phase3_fixcheck2_summary.json` (the 10 checks, the Y and X tables, the skin tones used) and `fixcheck2_phase3_fixcheck2_scores.csv` (48 faces, incl. prompts; file names only). The fix-check run is `fixcheck_phase3_fixcheck_summary.json` (the 5 checks, the skin-tone sweep vs our eyes, the with/without ethnicity word table) and `fixcheck_phase3_fixcheck_scores.csv` (33 faces, incl. the exact prompt). Run 2b is `run2b_phase3_run2b_summary.json` (cases, negative prompt, the 12 checks, the table) and `run2b_phase3_run2b_scores.csv` (all 124 faces, incl. seed, saturation and the monochrome flag; file names only). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
 
 The generated images themselves stay on Drive; they're derived from
 TSKinFace children.

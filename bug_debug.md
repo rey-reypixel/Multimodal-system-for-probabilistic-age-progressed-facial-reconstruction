@@ -609,7 +609,7 @@ at full size. What the review found:
   T4, so no seam is possible. Whole decoding fit in memory after all, and
   it was faster: 31.3 s a face vs 36.5 s in run 2b.
 
-#### X. Some faces come out darker-skinned than the child ⚠️ open, cause now clear
+#### X. Some faces come out darker-skinned than the child 🟡 stated skin tone works; app input next
 - **What:** all 3 South Asian UTKFace kids and the Black boy FMSD-191-S
   aged into noticeably darker skin than their input photo, with heavier
   brows. Some dark skin also looks orange-red and plasticky, or ashy grey.
@@ -672,8 +672,31 @@ at full size. What the review found:
   judge skin by eye on the sheets, not with the number against the photo.
   A fairer number would compare outputs *to each other* (all lit the same),
   e.g. "skin shouldn't drift darker as the gap grows".
+- **Fix-check 2 (17 Dec, T4, 36 faces for X): the stated skin tone wins.**
 
-#### Y. The growth easing switched off at 18 🟡 code fixed, faces still too young
+  | Variant | Ethnicity kept | Skin drift +8 → +20 | By eye |
+  |---|---|---|---|
+  | before (fix-check 1) | 6 of 6 | −5.4° (darker with age) | darker than the child, darker every gap |
+  | no ethnicity word (fix-check 1) | 2 of 6 | +12.0° | South Asian adults read East Asian |
+  | blend 0.5 | 2 of 5 | −6.8° | whitewashed; one girl's faces came out nearly black and white |
+  | **stated skin tone** | **6 of 6** | **+4.9°** | **keeps the look, stops the darkening** |
+  | blend 0.5 + skin tone | 3 of 6 | +8.9° | East Asian again at adult ages |
+
+  All 36 are still the same person. The blend is out: halving the word
+  brings back whitewashing (N), and on the South Asian girl it drained the
+  colour (bug AH). The stated tone keeps the word, so ethnicity holds, and
+  the extra "with light brown skin" stops the drift darker with age.
+- **What it doesn't fix yet:** the base tone. By eye the outputs are still
+  a shade darker and warmer than these light-skinned kids, at every age.
+  All four were run as "light brown" (the default; nobody set it by eye),
+  and for FMSD-191-S and the South Asian girl "light" would likely be
+  closer. The tone has to come from the family, and the app doesn't ask
+  for it yet.
+- **Next:** add "skin tone (as the family describes it)" to the app's
+  context section, next to ethnicity, optional, never guessed from the
+  photo. Then re-run the four cases with the tone picked by eye.
+
+#### Y. The growth easing switched off at 18 🟡 adult negative on by default; adults still a bit young
 - **What:** two kids looked years too young as adults: FMSD-191-S at "21"
   looked 14–18, the UTKFace white girl at "18" looked 10–12.
 - **Cause:** bug S's growth easing of the FaceID strength only applied to
@@ -707,6 +730,25 @@ at full size. What the review found:
   `negative_prompt_for(age, adult_negative=True)` or `generate(...,
   negative_prompt=)`), and `structure_scale=0.0` turns the structure adapter
   off. `mvp/phase3_fixcheck2.ipynb` tries both at adult ages.
+- **Fix-check 2 (17 Dec, T4, 12 adult faces):** the adult negative helps,
+  mostly by eye. The UTKFace girl's "18" went from looking ~14 to a real
+  18–20, her "24" from ~18 to early 20s. FMSD-191-S's "27" looks a few
+  years older. FMD-49-D and FMD-182-D were already fine and stay fine.
+  The numbers move less: like-the-child drops by 0.00–0.09 (e.g. 0.45 →
+  0.43 at 20 years), still far above real life's ~0.18 for most cases.
+  So the face is still over-held; the negative just stops it reading as a
+  child.
+- **Dropping the structure adapter added nothing:** same faces, same
+  numbers within 0.02. It stays on.
+- **One "lost":** FMD-49-D's "22" with the adult negative is 0.158, just
+  under the line, where real people 20 years on are 0.177. By eye it's the
+  same young woman. That's the honest number for a 2-year-old aged 20
+  years, not a failure.
+- **Fix:** `negative_prompt_for()` now adds the adult negative for 18+ by
+  default (`adult_negative=False` turns it off). Tests updated.
+- **Still open:** FMSD-191-S's "21" still looks 17–18. A lower FaceID floor
+  for very long gaps is the next lever, but it would push FMD-49-D further
+  under the line, so it's a trade-off, not a free fix.
 
 #### Z. Smaller things
 - **One safety-filter false alarm:** FMSD-209-D's "17" (a plain portrait)
@@ -810,6 +852,17 @@ at full size. What the review found:
   the real check is the notebook's test step on Colab.
 - **Lesson:** a notebook that doesn't pin a library gets whatever Colab
   ships that week.
+
+#### AH. The black-and-white check missed a nearly grey face ⚠️ open
+- **What:** in fix-check 2, "blend 0.5" turned the South Asian girl's three
+  faces almost black and white (grey skin, grey hair). `monochrome` said
+  False for all three.
+- **Why:** `colour_saturation()` averages the *whole* image. The warm brown
+  studio background kept the average at 0.11–0.17, above the 0.08 limit,
+  while the face itself was grey.
+- **Fix idea:** measure saturation on the face box only (the same cheek band
+  the skin-tone check already reads). Not urgent: the blend that caused it
+  is dropped, and no default setting has produced a grey face.
 
 ### 0. Colab couldn't clone the repo (exit status 128) ✅
 - **What:** the notebook's `git clone` failed on Colab.

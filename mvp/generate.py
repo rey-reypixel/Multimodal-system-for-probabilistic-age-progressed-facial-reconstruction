@@ -107,7 +107,9 @@ NEGATIVE_PROMPT = (
 #  - under 6 and adults: nothing extra.
 MINOR_NEGATIVE = "toddler, adult, mature, stubble, beard, wrinkles, "
 # Fix-check (bug Y): toddlers aged to "18-24" still looked 10-17. Adults had
-# no age-band negative at all. Opt-in until a GPU run shows it helps.
+# no age-band negative at all. Fix-check 2 (17 Dec, T4) showed it helps by eye
+# (an 18-year-old no longer reads as 14) and keeps the same person, so it's on
+# by default for 18+.
 ADULT_NEGATIVE = "child, teenager, baby face, chubby cheeks, "
 CHILD_NEGATIVE = "baby, toddler, "
 ADULT_AGE = 18
@@ -153,7 +155,7 @@ def subject_phrase(age: float, gender: str = "unknown", ethnicity: str = "unknow
     return f"{head} {words}"
 
 
-def negative_prompt_for(age: float, adult_negative: bool = False) -> str:
+def negative_prompt_for(age: float, adult_negative: bool = True) -> str:
     if age >= ADULT_AGE and adult_negative:
         return ADULT_NEGATIVE + NEGATIVE_PROMPT
     if TEEN_AGE <= age < ADULT_AGE:
