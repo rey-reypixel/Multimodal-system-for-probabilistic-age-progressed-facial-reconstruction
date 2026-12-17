@@ -780,8 +780,25 @@ parents (TSKinFace has none), and the automatic ethnicity check is adults
 only.
 
 ### Phase 4: the four probabilistic outputs
-*Not run yet.* How different the four scenarios are from each other, and
-what that spread means.
+*Built, not run yet* (`mvp/phase4_scenarios.ipynb`). How different the four
+scenarios are from each other, and what that spread means.
+
+**How to read part A.** For each case, every pair of the four outputs is
+compared with ArcFace: 1 is the same photo, a real person 12 years apart is
+about 0.4, strangers about 0.05. Four near-copies would sit near 0.9, so
+"genuinely different" means every pair below 0.85 while each output is
+still "kept" (the same child). The *seed-only* row uses scenario 1's
+settings with the other scenarios' seeds: if ours isn't more varied than
+that, the scenario settings (parent weights, medical modifier) add nothing
+beyond random noise. Each sheet tile is labelled M/F (parent weights) and x
+(medical modifier).
+
+**How to read part B.** `appearance_age` is the age the face is drawn at:
+current age + years × modifier (0.85 for growth hormone deficiency, 1.15 for
+precocious puberty, both placeholders). At an 8-year gap that's ±1.2 years,
+so differences by eye will be small. A stated condition also adds context
+attention, which loosens the face lock a little (`ip_scale`): note it when
+comparing.
 Planned comparisons, each against a version without the patent's part:
 with vs without context (medical conditions, stated ethnicity), so we can
 see what context changes in the face.
