@@ -266,25 +266,31 @@ models.
 
 ---
 
-## Planned: real missing-children cases (demo only)
+## Demo "cases": our three research datasets, not real missing children
 
-**What:** 2–3 cases from a missing-children dataset, for the uni demo. All
-use stays between academics and researchers, for academic purposes.
+**Decided 17 Dec 2026:** no real missing-children dataset. The demo's
+"cases" come from the three datasets we already use: FG-NET, TSKinFace and
+UTKFace. Each is used under the same three conditions:
 
-**Status:** waiting on which dataset it is. Before any photo is used:
-- **Its terms:** who may use it, whether derived images may be shown, and
-  whether it can be redistributed.
-- **Ethics cover:** these are real, identifiable children whose families
-  haven't agreed to this. Confirm the uni's ethics committee or the
-  dataset's access agreement covers it; examiners are likely to ask.
+1. **Closed academic demo only:** shown to academics and researchers, for
+   academic purposes.
+2. **Case IDs, never names:** e.g. `FGNET-012`, `FMD-49-D`, a UTKFace file
+   name. None of these datasets names anyone anyway.
+3. **Never posted online:** no photos or generated faces on GitHub, slides
+   shared publicly, or social media. They stay on Drive.
 
-**How they'll be handled:**
-- Photos and generated faces stay on Drive. They're never committed, pushed,
-  or shown in a notebook that might get shared.
-- Cases go by ID, never by name.
-- Every output carries the "AI estimate, not a photograph" label. A made-up
-  face of a real missing child must never pass as a real lead.
-- Shown only in the closed academic demo, never posted online.
+**Best fit for a "missing child" demo: FG-NET.** It has the same person as
+a child *and* years later, so the demo can treat the child photo as the
+last known photo, generate the four estimates, then reveal the real later
+photo. That's exactly the patent's use case, without involving a real
+family. TSKinFace adds the parents; UTKFace adds ethnicities FG-NET lacks.
+
+**Why not real cases:** real missing children are identifiable, their
+families haven't agreed, and a confident wrong face could mislead a search.
+That needs a data agreement and ethics approval, which is beyond the MVP.
+
+**Every output still carries** the "AI estimate, not a photograph" label
+and the invisible watermark (Phase 7).
 
 ---
 
@@ -304,8 +310,8 @@ use stays between academics and researchers, for academic purposes.
    a different face model.
 6. **Testing and tuning use research datasets only**, never real missing or
    at-risk children.
-7. **Real missing-children cases are for the closed academic demo only**
-   (2–3 cases, see below), and only once the source's terms and ethics
-   cover are confirmed.
+7. **No real missing-children cases.** The demo's cases come from FG-NET,
+   TSKinFace and UTKFace, shown only in the closed academic demo, by case
+   ID, never posted online (see below).
 8. **Generated faces are never committed or posted.** They're saved on
    Drive, labelled as AI estimates inside the file.

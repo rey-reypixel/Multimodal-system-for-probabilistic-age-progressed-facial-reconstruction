@@ -600,8 +600,9 @@ age". The age guess and human eyes check that part.
   counted as a failure. The fake numbers prove nothing about quality; that's
   what the Colab run is for.
 - **Real missing-children cases for the uni demo:** planned for 2–3 cases,
-  for academic use. Waiting on which dataset it is and its terms; see
-  `dataset.md`.
+  for academic use. *Update 17 Dec: decided against real cases. The demo
+  uses FG-NET, TSKinFace and UTKFace instead (FG-NET's later photos make
+  the "reveal" possible); see `dataset.md`.*
 
 ### Run 1 on Colab: first real faces
 
@@ -1175,4 +1176,7 @@ with the claims table moved to six of seven modules verified.
   - **with vs without context** (medical conditions, stated ethnicity)
   - **four probabilistic outputs vs one:** on FG-NET, is the real later
     photo closer to the *best* of four than to a single output?
-- **Waiting on outside input:** the missing-children dataset's name and terms.
+- **Demo cases:** settled (17 Dec). No real missing-children data: the demo
+  uses FG-NET, TSKinFace and UTKFace under the same rules (closed academic
+  demo, case IDs, never online). FG-NET gives the "reveal": generate from
+  the child photo, then show the real later photo.
