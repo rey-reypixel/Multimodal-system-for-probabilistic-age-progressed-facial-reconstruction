@@ -441,5 +441,9 @@ def test_gradio_app_has_the_tick_box_and_no_single_image_download(fake, tmp_path
     assert any(b.label == grd.AUTHORISED_USE_TEXT and b.value is False for b in boxes)
     outs = [b for b in blocks if isinstance(b, gr.Image) and b.interactive is False]
     assert len(outs) == 4
-    assert all(b.show_download_button is False and b.show_share_button is False for b in outs)
+    if app._gradio_major(gr) >= 6:
+        assert all("download" not in (b.buttons or []) and "share" not in (b.buttons or [])
+                   for b in outs)
+    else:
+        assert all(b.show_download_button is False and b.show_share_button is False for b in outs)
     assert any(isinstance(b, gr.CheckboxGroup) and b.info == grd.MEDICAL_DISCLAIMER for b in blocks)

@@ -792,6 +792,25 @@ at full size. What the review found:
   equally random set of four faces, so small ones lose nothing and are easy
   to read out and retype. 13 tests.
 
+#### AG. Fix-check 2 stopped at its test step: Gradio 6 ✅ fixed (18 Dec)
+- **What:** the notebook runs the whole test suite before using the GPU.
+  3 of 208 tests failed: `Image.__init__() got an unexpected keyword argument
+  'show_download_button'`.
+- **Why:** the fix-check notebook doesn't install Gradio, so it used Colab's
+  preinstalled **Gradio 6**. Gradio 6 replaced `show_download_button` /
+  `show_share_button` with a `buttons=[...]` list, and moved `css`/`theme`
+  from `gr.Blocks` to `launch()`. The guardrails code (Phase 7) had used the
+  old names. The app notebook pins Gradio below 6, so the demo never hit it.
+- **Fix:** `app.py` checks the Gradio version: Gradio 6 gets
+  `buttons=["fullscreen"]` (still no download or share on single outputs)
+  and the look passed at launch; Gradio 5 keeps the old settings. The
+  guardrail test checks whichever applies.
+- **Checked:** Gradio 5 locally (208 pass). Gradio 6 needs Python 3.10+, which
+  this laptop doesn't have, so it was checked against Gradio 6.33's source;
+  the real check is the notebook's test step on Colab.
+- **Lesson:** a notebook that doesn't pin a library gets whatever Colab
+  ships that week.
+
 ### 0. Colab couldn't clone the repo (exit status 128) ✅
 - **What:** the notebook's `git clone` failed on Colab.
 - **Debugging:** first we checked the branch really was on GitHub (it was).

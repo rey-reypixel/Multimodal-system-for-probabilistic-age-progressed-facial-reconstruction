@@ -523,6 +523,22 @@ def _session_dir(root: str, request) -> str:
     return os.path.join(root, re.sub(r"[^A-Za-z0-9]", "", sid) or "local")
 
 
+def _gradio_major(gr) -> int:
+    try:
+        return int(str(gr.__version__).split(".")[0])
+    except ValueError:
+        return 0
+
+
+def _no_download_kwargs(gr6: bool) -> dict:
+    """Output images get no download/share buttons (only the all-four sheet
+    can be downloaded). Gradio 5: show_*_button=False; Gradio 6 replaced those
+    with a `buttons` list (bug AG)."""
+    if gr6:
+        return {"buttons": ["fullscreen"]}
+    return {"show_download_button": False, "show_share_button": False}
+
+
 def build_app(backend, out_root: Optional[str] = None, keep_days: Optional[float] = None,
               audit: Optional[grd.AuditLog] = None, allow_drive: bool = False):
     """The gr.Blocks app. By default outputs go to a per-browser-session temp
@@ -532,6 +548,7 @@ def build_app(backend, out_root: Optional[str] = None, keep_days: Optional[float
     at start and before every run). audit: where runs are logged (default
     guardrails.DEFAULT_AUDIT_PATH, never Drive unless allow_drive)."""
     import gradio as gr
+    gr6 = _gradio_major(gr) >= 6
 
     if out_root is None:
         out_root = tempfile.mkdtemp(prefix="agedemo-out-")
@@ -542,8 +559,9 @@ def build_app(backend, out_root: Optional[str] = None, keep_days: Optional[float
     if audit is None:
         audit = grd.AuditLog(allow_drive=allow_drive)
 
-    with gr.Blocks(title="Age progression demo", css=CSS, theme=gr.themes.Soft(),
-                   delete_cache=(300, 900)) as demo:
+    # Gradio 6 moved css/theme to launch() (bug AG); Gradio 5 wants them here.
+    look = {} if gr6 else {"css": CSS, "theme": gr.themes.Soft()}
+    with gr.Blocks(title="Age progression demo", delete_cache=(300, 900), **look) as demo:
         gr.Markdown("# Multimodal probabilistic age progression\n"
                     "Patent MVP demo (Graphic Era University). Closed academic demo.")
         gr.HTML(f'<div class="ai-banner">{banner_text(keep_days)}</div>')
@@ -603,8 +621,7 @@ def build_app(backend, out_root: Optional[str] = None, keep_days: Optional[float
                                 # caption below names the slot; a label badge would cover the image
                                 imgs.append(gr.Image(label=f"Scenario {i + 1}", show_label=False,
                                                      type="filepath", interactive=False, height=300,
-                                                     format="png", show_download_button=False,
-                                                     show_share_button=False))
+                                                     format="png", **_no_download_kwargs(gr6)))
                                 caps.append(gr.Markdown(empty_caption(i)))
                 gr.Markdown("### Scores")
                 table = gr.Dataframe(headers=SCORE_HEADERS, interactive=False, wrap=True)
@@ -687,6 +704,10 @@ def launch(backend, share: bool = False, auth: Optional[tuple] = None,
         atexit.register(shutil.rmtree, tmp, True)
     demo = build_app(backend, out_root=out_dir, keep_days=keep_days, audit=audit,
                      allow_drive=allow_drive)
+    import gradio as gr
+    if _gradio_major(gr) >= 6:   # Gradio 6 takes the look here, not in Blocks
+        kw.setdefault("css", CSS)
+        kw.setdefault("theme", gr.themes.Soft())
     return demo.launch(share=share, auth=auth, server_name=server_name,
                        server_port=server_port, **kw)
 
