@@ -781,6 +781,17 @@ at full size. What the review found:
   minutes are mostly package install and loading onto the GPU, not the
   download.
 
+#### AF. A negative seed would crash the app mid-demo ✅ fixed before it happened
+- **What:** the seed box took any number. NumPy refuses negative seeds
+  (`ValueError: expected non-negative integer`), and numbers past about 9
+  quadrillion get silently rounded by the browser, so two different seeds
+  could become the same one.
+- **Fix:** `app.validate_seed`: blank means 0, otherwise a whole number from
+  0 to 999,999, with a plain message for anything else. The box itself has
+  the same limits. Bigger seeds aren't "more random": every seed picks an
+  equally random set of four faces, so small ones lose nothing and are easy
+  to read out and retype. 13 tests.
+
 ### 0. Colab couldn't clone the repo (exit status 128) ✅
 - **What:** the notebook's `git clone` failed on Colab.
 - **Debugging:** first we checked the branch really was on GitHub (it was).

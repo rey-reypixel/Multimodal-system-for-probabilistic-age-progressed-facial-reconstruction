@@ -152,6 +152,29 @@ def test_medical_condition_and_unknown_condition_warning(fake, tmp_path):
     assert any("made-up syndrome" in w for w in odd.warnings)
 
 
+@pytest.mark.parametrize("raw, want", [(None, 0), ("", 0), ("  ", 0), (0, 0), (42, 42),
+                                       (7.0, 7), ("12", 12), (999_999, 999_999)])
+def test_validate_seed_accepts(raw, want):
+    assert app.validate_seed(raw) == want
+
+
+@pytest.mark.parametrize("raw", [-1, -0.5, 3.7, 1_000_000, 2 ** 64, "abc", float("nan"), float("inf")])
+def test_validate_seed_rejects(raw):
+    with pytest.raises(ValueError, match="Seed must be a whole number"):
+        app.validate_seed(raw)
+
+
+def test_negative_seed_is_a_plain_message_not_a_crash(fake, tmp_path):
+    with pytest.raises(ValueError, match="Seed must be a whole number"):
+        app.run_case(fake, case(seed=-1), str(tmp_path))
+
+
+def test_blank_seed_runs_as_seed_zero(fake, tmp_path):
+    a = app.run_case(fake, case(seed=None), str(tmp_path / "a"))
+    b = app.run_case(fake, case(seed=0), str(tmp_path / "b"))
+    assert [s.scenario.seed for s in a.scenarios] == [s.scenario.seed for s in b.scenarios]
+
+
 def test_target_age_mode(fake, tmp_path):
     res = app.run_case(fake, family(mode="target", years=None, target_age=17), str(tmp_path))
     assert res.ctx.elapsed_years == 10

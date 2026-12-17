@@ -71,6 +71,23 @@ def validate_case_id(case_id: Optional[str]) -> str:
     return cid
 
 
+SEED_MAX = 999_999   # small enough to read out and retype; any seed is equally random
+
+
+def validate_seed(seed) -> int:
+    """Blank -> 0. Otherwise a whole number from 0 to SEED_MAX: a negative seed
+    crashed numpy, and very long ones get rounded by the browser's number box."""
+    if seed is None or (isinstance(seed, str) and not seed.strip()):
+        return 0
+    try:
+        f = float(seed)
+    except (TypeError, ValueError):
+        raise ValueError(f"Seed must be a whole number from 0 to {SEED_MAX:,}.") from None
+    if f != f or not f.is_integer() or not 0 <= f <= SEED_MAX:
+        raise ValueError(f"Seed must be a whole number from 0 to {SEED_MAX:,}.")
+    return int(f)
+
+
 def resolve_elapsed(current_age, mode: str, years, target_age) -> float:
     """Years to progress by, from either 'years missing' or 'target age'."""
     if current_age is None:
@@ -216,6 +233,7 @@ def run_case(backend, inp: CaseInput, out_dir: str, audit: Optional[grd.AuditLog
     Raises ValueError with a plain-English message on bad input.
     With `audit`, appends one hashed record per completed run."""
     cid = validate_case_id(inp.case_id)
+    seed = validate_seed(inp.seed)
     if not inp.authorised:
         raise ValueError("Tick the authorised-use box first.")
     grd.refuse_drive(out_dir, allow_drive)
@@ -243,7 +261,7 @@ def run_case(backend, inp: CaseInput, out_dir: str, audit: Optional[grd.AuditLog
     warnings += nominal.warnings
 
     scens = core.sample_scenarios(N_OUTPUTS, nominal.heritability, ctx.current_age, elapsed,
-                                  conds, seed=int(inp.seed))
+                                  conds, seed=seed)
     sconds = core.scenario_conditionings(face_slots, ctx, scens, enc.predicted_demographics, cal)
 
     child_emb = enc.faces["child"].emb
@@ -265,7 +283,7 @@ def run_case(backend, inp: CaseInput, out_dir: str, audit: Optional[grd.AuditLog
                 "appearance_age": round(cond.target_age, 2), "scores": scores,
                 "backend": backend.name, "generation": _clean_meta(out.metadata),
                 "shown_with": f"all {N_OUTPUTS} scenarios of this run"}
-        tag = grd.watermark_tag(cid, stamp, int(inp.seed), i)
+        tag = grd.watermark_tag(cid, stamp, seed, i)
         tags.append(tag)
         path = be.save_labelled(labelled, grd.scrub_medical(meta, conds), out_dir,
                                 f"{cid}_{stamp}_scenario{i + 1}_age{round(cond.target_age)}",
@@ -275,7 +293,7 @@ def run_case(backend, inp: CaseInput, out_dir: str, audit: Optional[grd.AuditLog
 
     if len(results) != N_OUTPUTS:   # never hand back a partial set
         raise RuntimeError(f"expected {N_OUTPUTS} outputs, got {len(results)}")
-    sheet_tag = grd.watermark_tag(cid, stamp, int(inp.seed), "sheet")
+    sheet_tag = grd.watermark_tag(cid, stamp, seed, "sheet")
     sheet = be.save_labelled(contact_sheet(results, cid),
                              {"case_id": cid, "contents": f"all {N_OUTPUTS} scenarios",
                               "files": [os.path.basename(r.path) for r in results]},
@@ -306,7 +324,7 @@ def run_case(backend, inp: CaseInput, out_dir: str, audit: Optional[grd.AuditLog
     entry = None
     if audit is not None:
         entry = audit.append(grd.audit_record(
-            cid, int(inp.seed), inp.photos(),
+            cid, seed, inp.photos(),
             {"current_age": ctx.current_age, "elapsed_years": elapsed, "gender": ctx.gender,
              "ethnicity": ctx.ethnicity, "conditions": sorted(conds)},
             backend.name, bool(backend.is_placeholder), [sc.seed for sc in scens],
@@ -564,7 +582,8 @@ def build_app(backend, out_root: Optional[str] = None, keep_days: Optional[float
                                             info="'unknown' is fine: the photos carry this better than a dropdown.")
                     conditions = gr.CheckboxGroup(CONDITION_CHOICES, label="Medical conditions",
                                                   info=grd.MEDICAL_DISCLAIMER)
-                    seed = gr.Number(label="Seed (same seed = same four outputs)", value=0, precision=0)
+                    seed = gr.Number(label=f"Seed, 0 to {SEED_MAX:,} (same seed = same four outputs)", value=0,
+                                     precision=0, minimum=0, maximum=SEED_MAX)
                 authorised = gr.Checkbox(value=False, label=grd.AUTHORISED_USE_TEXT)
                 run = gr.Button("Generate four estimates", variant="primary")
                 if backend.is_placeholder:
@@ -605,7 +624,7 @@ def build_app(backend, out_root: Optional[str] = None, keep_days: Optional[float
             else:
                 grd.purge_old_outputs(out_root, keep_days)
             inp = CaseInput(cid, c, age, m, yrs, tgt, mo, fa, moc, fac, gen_, eth,
-                            tuple(conds or ()), int(sd or 0), authorised=bool(ok))
+                            tuple(conds or ()), sd, authorised=bool(ok))
             try:
                 res = run_case(backend, inp, sdir, audit=audit,
                                operator=getattr(request, "username", None), allow_drive=allow_drive)
