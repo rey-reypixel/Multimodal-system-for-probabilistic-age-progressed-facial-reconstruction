@@ -18,7 +18,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ✅ Runs 2 and 2b passed every check (244 faces; white, Black, South Asian, East Asian). W fixed. Fix-check 2 (17 Dec): adult negative now default (Y mostly fixed); stated skin tone fixes X's darkening and is now an app input |
 | 4 | Four-output loop (claims 10, 12) + medical growth test | ✅ Run 18 Dec (68 faces, all the same child). Four outputs genuinely different, mostly from the seed; medical wiring works but the effect is too small to see; skin tone still off (X) |
 | 5 | Gradio app | ✅ Ran with the real models on a Colab T4 (14 Dec 2026), live demo done |
-| 6 | Evaluation (FG-NET, four vs one, attention vs fixed, context) | 🟡 Run 18 Dec. The old photo beats our faces; a fixed 0.6 lock beats our attention; best of 4 helps. Needs a lock recalibration and correct gender labels, then a re-run |
+| 6 | Evaluation (FG-NET, four vs one, attention vs fixed, context) | 🟡 Run 18 Dec. The old photo beats our faces; a fixed 0.6 lock beats our attention; best of 4 helps. Lock calibration notebook built (`phase6b_lock_calibration.ipynb`), to run |
 | 7 | Guardrails | 🟡 Merged into `main` (16 Dec): audit log, invisible watermark, input checks, medical scrubbing, retention; 190 tests pass. Not yet run on Colab |
 
 ---
@@ -1196,6 +1196,15 @@ with the claims table moved to six of seven modules verified.
     not a fix.
   - ArcFace measures machine recognition. Posters are for people; a small
     human-rating test would measure what age progression is really for.
+- **Phase 6b (built 18 Dec, `mvp/phase6b_lock_calibration.ipynb`, ~120 faces,
+  ~70 min on a T4):** the fix for AL. Same 20 FG-NET people, gender and
+  ethnicity set by eye (AJ, AK). On every other person: our current lock,
+  the attention's lock +0, +0.1, +0.2, +0.3 (no extra growth easing) and
+  fixed 0.6; it picks the offset closest to the real later photos (with at
+  most 10% black-and-white faces). Then on the other 10, never used for
+  picking: calibrated vs current vs fixed 0.6 vs the old photo, plus the
+  four scenarios at the picked offset. Dry-run end to end with stand-in
+  models, including a crash after 40 faces and a resume.
 - **Phase 6, the evaluation that tests what's distinctive about the
   patent.** Prior art already ages children's faces, and one paper already
   uses the parents, so every evaluation tests the parts that are ours, each

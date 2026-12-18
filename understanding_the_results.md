@@ -927,6 +927,14 @@ old photo 15, fixed 15, best of 4 14, no gender 13, ours 12.
     judged adult faces) for people who look Mediterranean.
   - 3 of 120 faces blacked out by the safety checker (false positives).
 
+**Next: Phase 6b** (`mvp/phase6b_lock_calibration.ipynb`) learns how much
+to add to the attention's lock from 10 people's real later photos, then
+tests it on the other 10. How to read it: the *calibration* table only
+picks the offset, so don't quote it as a result. The *test* table is the
+result, and with 10 people, differences under about 0.03 will likely be
+"within noise". A higher lock can stop the face from ageing, which the
+similarity number rewards, so check the age by eye on the sheets.
+
 **Part S, the skin-tone wording.** "Light-skinned Black boy" (tone first)
 vs "Black boy with light skin" (tone last), same seed: 4.3° lighter on
 average, almost all of it FMSD-191-S (+12° and +17°), who is visibly a bit

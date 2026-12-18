@@ -931,7 +931,7 @@ at full size. What the review found:
   spends that room on a generic change, not the person's actual change.
 - **Fix:** calibrate the lock against real later photos instead: sweep the
   strength on half the FG-NET people, pick what matches best, test on the
-  other half.
+  other half. Built as `mvp/phase6b_lock_calibration.ipynb` (18 Dec), to run.
 
 ### 0. Colab couldn't clone the repo (exit status 128) ✅
 - **What:** the notebook's `git clone` failed on Colab.
