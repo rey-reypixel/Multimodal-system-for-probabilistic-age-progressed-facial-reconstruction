@@ -609,7 +609,7 @@ at full size. What the review found:
   T4, so no seam is possible. Whole decoding fit in memory after all, and
   it was faster: 31.3 s a face vs 36.5 s in run 2b.
 
-#### X. Some faces come out darker-skinned than the child ⚠️ open: tone moved first in the prompt, to test
+#### X. Some faces come out darker-skinned than the child ⚠️ open: tone first helps one child a little
 - **What:** all 3 South Asian UTKFace kids and the Black boy FMSD-191-S
   aged into noticeably darker skin than their input photo, with heavier
   brows. Some dark skin also looks orange-red and plasticky, or ashy grey.
@@ -890,13 +890,48 @@ at full size. What the review found:
   teenage boy" instead of "a 14-year-old Black teenage boy with light skin".
   CLIP weighs earlier words more and reads the adjective as part of who the
   person is. The longest prompt is 54 of CLIP's 77 tokens (checked with the
-  real tokenizer). Next GPU run (Phase 6's part S): the same 4 kids, +8 and +20, to see whether
-  it actually lightens them. If not, the next step is weighting the tone
-  word (needs prompt weighting, e.g. the Compel library).
+  real tokenizer).
+- **Phase 6, part S (18 Dec):** 4.3° lighter on average at the same seed,
+  but nearly all of it is FMSD-191-S (+12° at +8, +17° at +20, visibly a
+  bit lighter as an adult). The South Asian kids moved ±3°, and skin still
+  darkens with age (−6.1°). A small step. Next: weight the tone word
+  (prompt weighting, e.g. the Compel library), or correct the skin colour
+  toward the child's after generation.
 - **Y:** it's not only adults. FMSD-191-S at a target of 15 looks 10–11 (all
   six faces) and at 19 two of four look about 13. FMD-49-D goes the other
   way: a target of 14 looks 18–25. So the age in the prompt is only loosely
   followed, in both directions.
+
+#### AJ. FG-NET gender read off old adult photos was wrong for 4 of 7 women ⚠️ open
+- **What:** Phase 6 needed each person's gender (FG-NET has no labels), so
+  it took the face model's guess from the *adult* photo. FGNET-010, 021,
+  030 and 077 are women but were read as male, so "ours" and "fixed" drew
+  boys for them. "No stated gender" won on exactly those four.
+- **Why:** the guess is unreliable on old, low-quality scans (grain, colour
+  casts, black and white).
+- **Fix:** set gender by eye for the FG-NET people in the notebook config,
+  as we did for ages in run 2. Results with the 4 left out are in
+  `understanding_the_results.md`.
+
+#### AK. With no ethnicity stated, outputs drift East Asian ⚠️ open
+- **What:** FG-NET's people mostly look Mediterranean. With ethnicity
+  "unknown", 15 of 70 judged adult outputs read East Asian, and by eye
+  FGNET-021, 030, 033, 060 and 073 look East Asian or mixed.
+- **Why (likely):** without an ethnicity word, SDXL and the FaceID adapter
+  fall back on their own defaults, and the identity signal is weak at our
+  looser face lock.
+- **Fix ideas:** a stronger lock (see Phase 6), or in the app, ask for
+  ethnicity if the family knows it and say what happens if left blank.
+
+#### AL. Our attention loosens the face lock in the wrong way ⚠️ open (design)
+- **What:** on FG-NET, a fixed 0.6 lock beat our attention-set lock (about
+  0.51) in 19 of 20 people for likeness to the real later photo.
+- **Why:** the attention was calibrated so the generated face changes by as
+  much as real faces do over the gap (the FG-NET same-person curve). SDXL
+  spends that room on a generic change, not the person's actual change.
+- **Fix:** calibrate the lock against real later photos instead: sweep the
+  strength on half the FG-NET people, pick what matches best, test on the
+  other half.
 
 ### 0. Colab couldn't clone the repo (exit status 128) ✅
 - **What:** the notebook's `git clone` failed on Colab.

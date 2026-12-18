@@ -1,0 +1,815 @@
+{
+  "run_at": "2026-12-18T09:25:02",
+  "run_id": "20261218-080921",
+  "gpu": "Tesla T4, 15360",
+  "seconds_per_face": 32.556078137954074,
+  "faces": 128,
+  "skin_tone": {
+    "FMSD-191-S": "light",
+    "UTK-2_0_3_20161219224928327": "light brown",
+    "UTK-3_0_3_20161220145012367": "light brown",
+    "UTK-4_1_3_20161219230102512": "light"
+  },
+  "s_gaps": [
+    8,
+    20
+  ],
+  "n_people": 20,
+  "child_ages": [
+    3,
+    8
+  ],
+  "target_gap": 12,
+  "gap_range": [
+    10,
+    16
+  ],
+  "scenario_seed": 0,
+  "fixed_ip": 0.6,
+  "people": [
+    {
+      "case": "FGNET-001",
+      "age": 8.0,
+      "truth_age": 19.0,
+      "gap": 11.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-010",
+      "age": 6.0,
+      "truth_age": 18.0,
+      "gap": 12.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-013",
+      "age": 8.0,
+      "truth_age": 19.0,
+      "gap": 11.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-017",
+      "age": 7.0,
+      "truth_age": 19.0,
+      "gap": 12.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-021",
+      "age": 6.0,
+      "truth_age": 18.0,
+      "gap": 12.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-024",
+      "age": 7.0,
+      "truth_age": 19.0,
+      "gap": 12.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-030",
+      "age": 5.0,
+      "truth_age": 17.0,
+      "gap": 12.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-033",
+      "age": 5.0,
+      "truth_age": 18.0,
+      "gap": 13.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-037",
+      "age": 6.0,
+      "truth_age": 18.0,
+      "gap": 12.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-041",
+      "age": 6.0,
+      "truth_age": 19.0,
+      "gap": 13.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-044",
+      "age": 5.0,
+      "truth_age": 17.0,
+      "gap": 12.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-049",
+      "age": 5.0,
+      "truth_age": 17.0,
+      "gap": 12.0,
+      "child_gender": "female"
+    },
+    {
+      "case": "FGNET-053",
+      "age": 6.0,
+      "truth_age": 18.0,
+      "gap": 12.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-056",
+      "age": 3.0,
+      "truth_age": 15.0,
+      "gap": 12.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-060",
+      "age": 8.0,
+      "truth_age": 20.0,
+      "gap": 12.0,
+      "child_gender": "female"
+    },
+    {
+      "case": "FGNET-063",
+      "age": 8.0,
+      "truth_age": 20.0,
+      "gap": 12.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-068",
+      "age": 3.0,
+      "truth_age": 14.0,
+      "gap": 11.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-073",
+      "age": 4.0,
+      "truth_age": 16.0,
+      "gap": 12.0,
+      "child_gender": "female"
+    },
+    {
+      "case": "FGNET-077",
+      "age": 4.0,
+      "truth_age": 16.0,
+      "gap": 12.0,
+      "child_gender": "male"
+    },
+    {
+      "case": "FGNET-082",
+      "age": 3.0,
+      "truth_age": 16.0,
+      "gap": 13.0,
+      "child_gender": "male"
+    }
+  ],
+  "tables": {
+    "S": [
+      {
+        "case": "FMSD-191-S",
+        "variant": "tone last (Phase 4)",
+        "gap": 8.0,
+        "skin_tone": "light",
+        "skin_ita": 8.5,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.65,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 15-year-old Black teenage boy with light skin, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "FMSD-191-S",
+        "variant": "tone last (Phase 4)",
+        "gap": 20.0,
+        "skin_tone": "light",
+        "skin_ita": -11.0,
+        "est_ethnicity": "black",
+        "ethnicity_kept": true,
+        "sim_child": 0.2,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 27-year-old Black young man with light skin, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "UTK-2_0_3_20161219224928327",
+        "variant": "tone last (Phase 4)",
+        "gap": 8.0,
+        "skin_tone": "light brown",
+        "skin_ita": 10.1,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.5,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 10-year-old South Asian boy with light brown skin, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "UTK-2_0_3_20161219224928327",
+        "variant": "tone last (Phase 4)",
+        "gap": 20.0,
+        "skin_tone": "light brown",
+        "skin_ita": 10.0,
+        "est_ethnicity": "south asian",
+        "ethnicity_kept": true,
+        "sim_child": 0.34,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 22-year-old South Asian young man with light brown skin, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "UTK-3_0_3_20161220145012367",
+        "variant": "tone last (Phase 4)",
+        "gap": 8.0,
+        "skin_tone": "light brown",
+        "skin_ita": 21.4,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.59,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of an 11-year-old South Asian boy with light brown skin, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "UTK-3_0_3_20161220145012367",
+        "variant": "tone last (Phase 4)",
+        "gap": 20.0,
+        "skin_tone": "light brown",
+        "skin_ita": 16.7,
+        "est_ethnicity": "south asian",
+        "ethnicity_kept": true,
+        "sim_child": 0.38,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 23-year-old South Asian young man with light brown skin, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "variant": "tone last (Phase 4)",
+        "gap": 8.0,
+        "skin_tone": "light",
+        "skin_ita": 26.6,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.54,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 12-year-old South Asian girl with light skin, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "variant": "tone last (Phase 4)",
+        "gap": 20.0,
+        "skin_tone": "light",
+        "skin_ita": 30.4,
+        "est_ethnicity": "south asian",
+        "ethnicity_kept": true,
+        "sim_child": 0.36,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 24-year-old South Asian young woman with light skin, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "FMSD-191-S",
+        "variant": "tone first",
+        "gap": 8.0,
+        "skin_tone": "light",
+        "skin_ita": 20.0,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.65,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 15-year-old light-skinned Black teenage boy, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "FMSD-191-S",
+        "variant": "tone first",
+        "gap": 20.0,
+        "skin_tone": "light",
+        "skin_ita": 5.5,
+        "est_ethnicity": "black",
+        "ethnicity_kept": true,
+        "sim_child": 0.26,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 27-year-old light-skinned Black young man, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "UTK-2_0_3_20161219224928327",
+        "variant": "tone first",
+        "gap": 8.0,
+        "skin_tone": "light brown",
+        "skin_ita": 12.8,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.52,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 10-year-old light-brown-skinned South Asian boy, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "UTK-2_0_3_20161219224928327",
+        "variant": "tone first",
+        "gap": 20.0,
+        "skin_tone": "light brown",
+        "skin_ita": 6.6,
+        "est_ethnicity": "south asian",
+        "ethnicity_kept": true,
+        "sim_child": 0.39,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 22-year-old light-brown-skinned South Asian young man, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "UTK-3_0_3_20161220145012367",
+        "variant": "tone first",
+        "gap": 8.0,
+        "skin_tone": "light brown",
+        "skin_ita": 24.2,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.58,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of an 11-year-old light-brown-skinned South Asian boy, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "UTK-3_0_3_20161220145012367",
+        "variant": "tone first",
+        "gap": 20.0,
+        "skin_tone": "light brown",
+        "skin_ita": 17.4,
+        "est_ethnicity": "south asian",
+        "ethnicity_kept": true,
+        "sim_child": 0.36,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 23-year-old light-brown-skinned South Asian young man, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "variant": "tone first",
+        "gap": 8.0,
+        "skin_tone": "light",
+        "skin_ita": 28.9,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.56,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 12-year-old light-skinned South Asian girl, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "variant": "tone first",
+        "gap": 20.0,
+        "skin_tone": "light",
+        "skin_ita": 32.1,
+        "est_ethnicity": "south asian",
+        "ethnicity_kept": true,
+        "sim_child": 0.35,
+        "verdict": "kept",
+        "prompt": "head and shoulders portrait photo of a 24-year-old light-skinned South Asian young woman, whole head and shoulders in frame, one person, centered, facing camera, neutral expression, soft even lighting, plain grey backdrop, natural skin texture"
+      }
+    ],
+    "E_per_person": [
+      {
+        "case": "FGNET-001",
+        "old photo": 0.326,
+        "ours (1)": 0.162,
+        "fixed 0.6": 0.184,
+        "no context": 0.152,
+        "best of 4": 0.176,
+        "mean of 4": 0.164,
+        "gap": 11.0
+      },
+      {
+        "case": "FGNET-010",
+        "old photo": 0.375,
+        "ours (1)": 0.14,
+        "fixed 0.6": 0.185,
+        "no context": 0.214,
+        "best of 4": 0.193,
+        "mean of 4": 0.175,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-013",
+        "old photo": 0.289,
+        "ours (1)": 0.202,
+        "fixed 0.6": 0.247,
+        "no context": 0.239,
+        "best of 4": 0.22,
+        "mean of 4": 0.202,
+        "gap": 11.0
+      },
+      {
+        "case": "FGNET-017",
+        "old photo": 0.148,
+        "ours (1)": 0.151,
+        "fixed 0.6": 0.161,
+        "no context": 0.169,
+        "best of 4": 0.163,
+        "mean of 4": 0.129,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-021",
+        "old photo": 0.359,
+        "ours (1)": 0.135,
+        "fixed 0.6": 0.186,
+        "no context": 0.127,
+        "best of 4": 0.19,
+        "mean of 4": 0.14,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-024",
+        "old photo": 0.404,
+        "ours (1)": 0.352,
+        "fixed 0.6": 0.398,
+        "no context": 0.383,
+        "best of 4": 0.38,
+        "mean of 4": 0.362,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-030",
+        "old photo": 0.505,
+        "ours (1)": 0.146,
+        "fixed 0.6": 0.173,
+        "no context": 0.227,
+        "best of 4": 0.152,
+        "mean of 4": 0.134,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-033",
+        "old photo": 0.264,
+        "ours (1)": 0.045,
+        "fixed 0.6": 0.132,
+        "no context": 0.057,
+        "best of 4": 0.141,
+        "mean of 4": 0.081,
+        "gap": 13.0
+      },
+      {
+        "case": "FGNET-037",
+        "old photo": 0.465,
+        "ours (1)": 0.19,
+        "fixed 0.6": 0.267,
+        "no context": 0.267,
+        "best of 4": 0.34,
+        "mean of 4": 0.258,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-041",
+        "old photo": 0.42,
+        "ours (1)": 0.247,
+        "fixed 0.6": 0.275,
+        "no context": 0.219,
+        "best of 4": 0.269,
+        "mean of 4": 0.239,
+        "gap": 13.0
+      },
+      {
+        "case": "FGNET-044",
+        "old photo": 0.528,
+        "ours (1)": 0.316,
+        "fixed 0.6": 0.34,
+        "no context": 0.291,
+        "best of 4": 0.338,
+        "mean of 4": 0.296,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-049",
+        "old photo": 0.278,
+        "ours (1)": 0.154,
+        "fixed 0.6": 0.176,
+        "no context": 0.115,
+        "best of 4": 0.24,
+        "mean of 4": 0.173,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-053",
+        "old photo": 0.391,
+        "ours (1)": 0.202,
+        "fixed 0.6": 0.237,
+        "no context": 0.204,
+        "best of 4": 0.202,
+        "mean of 4": 0.196,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-056",
+        "old photo": 0.355,
+        "ours (1)": 0.221,
+        "fixed 0.6": 0.177,
+        "no context": 0.19,
+        "best of 4": 0.221,
+        "mean of 4": 0.186,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-060",
+        "old photo": 0.36,
+        "ours (1)": 0.073,
+        "fixed 0.6": 0.116,
+        "no context": 0.15,
+        "best of 4": 0.133,
+        "mean of 4": 0.1,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-063",
+        "old photo": 0.329,
+        "ours (1)": 0.277,
+        "fixed 0.6": 0.318,
+        "no context": 0.251,
+        "best of 4": 0.31,
+        "mean of 4": 0.275,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-068",
+        "old photo": 0.517,
+        "ours (1)": 0.313,
+        "fixed 0.6": 0.359,
+        "no context": 0.317,
+        "best of 4": 0.326,
+        "mean of 4": 0.315,
+        "gap": 11.0
+      },
+      {
+        "case": "FGNET-073",
+        "old photo": 0.222,
+        "ours (1)": 0.087,
+        "fixed 0.6": 0.104,
+        "no context": 0.18,
+        "best of 4": 0.123,
+        "mean of 4": 0.103,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-077",
+        "old photo": 0.371,
+        "ours (1)": 0.078,
+        "fixed 0.6": 0.152,
+        "no context": 0.223,
+        "best of 4": 0.152,
+        "mean of 4": 0.108,
+        "gap": 12.0
+      },
+      {
+        "case": "FGNET-082",
+        "old photo": 0.319,
+        "ours (1)": 0.138,
+        "fixed 0.6": 0.199,
+        "no context": null,
+        "best of 4": 0.18,
+        "mean of 4": 0.152,
+        "gap": 13.0
+      }
+    ],
+    "E_compare": [
+      {
+        "a": "ours (1)",
+        "b": "old photo",
+        "mean_a": 0.181,
+        "mean_b": 0.361,
+        "diff": -0.18,
+        "ci_low": -0.219,
+        "ci_high": -0.141,
+        "a_wins": 1,
+        "people": 20
+      },
+      {
+        "a": "ours (1)",
+        "b": "fixed 0.6",
+        "mean_a": 0.181,
+        "mean_b": 0.219,
+        "diff": -0.038,
+        "ci_low": -0.049,
+        "ci_high": -0.025,
+        "a_wins": 1,
+        "people": 20
+      },
+      {
+        "a": "ours (1)",
+        "b": "no context",
+        "mean_a": 0.181,
+        "mean_b": 0.209,
+        "diff": -0.025,
+        "ci_low": -0.049,
+        "ci_high": -0.004,
+        "a_wins": 7,
+        "people": 19
+      },
+      {
+        "a": "best of 4",
+        "b": "ours (1)",
+        "mean_a": 0.222,
+        "mean_b": 0.181,
+        "diff": 0.041,
+        "ci_low": 0.026,
+        "ci_high": 0.059,
+        "a_wins": 18,
+        "people": 20
+      }
+    ],
+    "E_identification": [
+      {
+        "measure": "rank-1 hits",
+        "old photo": 19.0,
+        "ours (1)": 14.0,
+        "fixed 0.6": 19.0,
+        "no context": 17.0,
+        "best of 4": 18.0
+      },
+      {
+        "measure": "top-3 hits",
+        "old photo": 20.0,
+        "ours (1)": 17.0,
+        "fixed 0.6": 20.0,
+        "no context": 18.0,
+        "best of 4": 20.0
+      },
+      {
+        "measure": "mean rank",
+        "old photo": 1.05,
+        "ours (1)": 1.7,
+        "fixed 0.6": 1.1,
+        "no context": 1.26,
+        "best of 4": 1.1
+      }
+    ],
+    "E_ranks": [
+      {
+        "case": "FGNET-001",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-010",
+        "old photo": 1,
+        "ours (1)": 2,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-013",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-017",
+        "old photo": 2,
+        "ours (1)": 2,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 2.0
+      },
+      {
+        "case": "FGNET-021",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-024",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-030",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-033",
+        "old photo": 1,
+        "ours (1)": 5,
+        "fixed 0.6": 1,
+        "no context": 5.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-037",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-041",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-044",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-049",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 2.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-053",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-056",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-060",
+        "old photo": 1,
+        "ours (1)": 3,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-063",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-068",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-073",
+        "old photo": 1,
+        "ours (1)": 4,
+        "fixed 0.6": 3,
+        "no context": 1.0,
+        "best of 4": 2.0
+      },
+      {
+        "case": "FGNET-077",
+        "old photo": 1,
+        "ours (1)": 4,
+        "fixed 0.6": 1,
+        "no context": 1.0,
+        "best of 4": 1.0
+      },
+      {
+        "case": "FGNET-082",
+        "old photo": 1,
+        "ours (1)": 1,
+        "fixed 0.6": 1,
+        "no context": null,
+        "best of 4": 1.0
+      }
+    ]
+  },
+  "checks": {
+    "S: tone first is lighter than tone last (+4.3\u00b0 on average)": true,
+    "S: no darkening with age (+8 to +20: -6.1\u00b0)": false,
+    "S: ethnicity kept (4 of 4 judged)": true,
+    "S: all the same child (8 of 8)": true,
+    "E: ours (1) vs old photo: 0.181 vs 0.361, ours (1) closer for 1 of 20 (95% CI -0.219 to -0.141: worse)": false,
+    "E: ours (1) vs fixed 0.6: 0.181 vs 0.219, ours (1) closer for 1 of 20 (95% CI -0.049 to -0.025: worse)": false,
+    "E: ours (1) vs no context: 0.181 vs 0.209, ours (1) closer for 7 of 19 (95% CI -0.049 to -0.004: worse)": false,
+    "E: best of 4 vs ours (1): 0.222 vs 0.181, best of 4 closer for 18 of 20 (95% CI +0.026 to +0.059: clear)": true,
+    "E: ours identifies better than the old photo (rank-1 14 vs 19 of 20)": false,
+    "E: a proper face in every output (117 of 120)": false
+  }
+}

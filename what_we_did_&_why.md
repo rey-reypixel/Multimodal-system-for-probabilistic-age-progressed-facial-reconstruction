@@ -18,7 +18,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ✅ Runs 2 and 2b passed every check (244 faces; white, Black, South Asian, East Asian). W fixed. Fix-check 2 (17 Dec): adult negative now default (Y mostly fixed); stated skin tone fixes X's darkening and is now an app input |
 | 4 | Four-output loop (claims 10, 12) + medical growth test | ✅ Run 18 Dec (68 faces, all the same child). Four outputs genuinely different, mostly from the seed; medical wiring works but the effect is too small to see; skin tone still off (X) |
 | 5 | Gradio app | ✅ Ran with the real models on a Colab T4 (14 Dec 2026), live demo done |
-| 6 | Evaluation (FG-NET, four vs one, attention vs fixed, context) | 🟡 Notebook built (`mvp/phase6_fgnet_eval.ipynb`, 128 faces, dry-run passed); not run on a GPU yet |
+| 6 | Evaluation (FG-NET, four vs one, attention vs fixed, context) | 🟡 Run 18 Dec. The old photo beats our faces; a fixed 0.6 lock beats our attention; best of 4 helps. Needs a lock recalibration and correct gender labels, then a re-run |
 | 7 | Guardrails | 🟡 Merged into `main` (16 Dec): audit log, invisible watermark, input checks, medical scrubbing, retention; 190 tests pass. Not yet run on Colab |
 
 ---
@@ -1174,19 +1174,28 @@ with the claims table moved to six of seven modules verified.
   inputs (AI, fixed). Full write-up in `understanding_the_results.md`.
 - **Phase 5:** fold the final Y and X fixes into the app once fix-check 2
   settles them.
-- **Phase 6 (built 18 Dec, `mvp/phase6_fgnet_eval.ipynb`, ~90 min on a T4):**
-  - **S first (8 faces):** bug X's new wording (tone before the ethnicity
-    word) on Phase 4's 4 kids, same seeds and tones, so only the wording
-    changes. Its table prints before the FG-NET part starts.
-  - **E (120 faces):** 20 FG-NET people, child aged 3–8, real photo ~12
-    years later. Generated faces vs the real later photo, against: the old
-    photo itself, a fixed 0.6 face lock, no stated gender, and one output vs
-    the best of four. Two measures: similarity to the real photo, and
-    identification among all 20 real photos (rank 1 = right person).
-  - FG-NET has no parents or ethnicity labels, so neither is tested here.
-    Gender comes from the adult photo, standing in for what a family states.
-  - Dry-run end to end on the real FG-NET, TSKinFace and UTKFace zips with
-    stand-in models, including a crash after 30 faces and a resume.
+- **Phase 6: run 18 Dec, and it's a reality check.** On 20 FG-NET people,
+  the real childhood photo matched the real later photo better (0.36) than
+  any generated face (0.18–0.23). A fixed 0.6 face lock beat our attention
+  in 19 of 20, and the best of four outputs only caught up with it. Stated
+  gender made no clear difference once 4 wrong gender labels were set aside.
+  What it means and what's next:
+  - **The attention is calibrated to the wrong target.** It sets the lock so
+    the face changes by as much as real faces change over the gap. SDXL
+    uses that room for a generic change, so the face drifts away from the
+    person. Next: calibrate the lock on FG-NET against the *real later
+    photos* (a sweep of lock strengths on half the people, tested on the
+    other half). That's still the patent's attention (claim 7), just
+    learned from the right signal.
+  - **Gender by hand for FG-NET** (bug AJ): the face model misread 4 of 7
+    women from old scans.
+  - **Unknown ethnicity drifts East Asian** (bug AK): worth a default
+    ethnicity-neutral negative or a "say the ethnicity if known" prompt in
+    the app.
+  - **Skin tone first in the prompt** (bug X) helped one child a little;
+    not a fix.
+  - ArcFace measures machine recognition. Posters are for people; a small
+    human-rating test would measure what age progression is really for.
 - **Phase 6, the evaluation that tests what's distinctive about the
   patent.** Prior art already ages children's faces, and one paper already
   uses the parents, so every evaluation tests the parts that are ours, each

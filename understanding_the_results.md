@@ -880,8 +880,59 @@ see "Medical conditions: now vs at scale" in `what_we_did_&_why.md`.
 *Not run yet.* What the app shows, and how to read it.
 
 ### Phase 6: evaluation on FG-NET
-*Built, not run yet* (`mvp/phase6_fgnet_eval.ipynb`). Generated face vs the
-real later photo: the closest thing we have to "did it get it right?"
+Run on 18 Dec 2026 (`phase6-20261218-080921`, T4, 33 s a face, 128 faces).
+Generated face vs the real later photo: the closest thing we have to "did
+it get it right?" **The honest headline: not yet.** I looked at all 24
+sheets.
+
+**Part E, the 20 FG-NET people (similarity to the real later photo):**
+
+| | All 20 | 16 with the right gender |
+|---|---|---|
+| old photo, as it is | **0.361** | **0.351** |
+| fixed 0.6 face lock | 0.219 | 0.231 |
+| best of our 4 | 0.222 | 0.235 |
+| no stated gender | 0.209 | 0.212 |
+| ours, scenario 1 | 0.181 | 0.196 |
+
+Identification among the 16 (right person = closest of 20 real photos):
+old photo 15, fixed 15, best of 4 14, no gender 13, ours 12.
+
+- **The old photo wins, clearly** (ours closer for 1 of 20). ArcFace is
+  built to recognise people across age, and it bridges 12 years better
+  from the real childhood photo than from our generated face. Two reasons
+  we can see: our faces look like generic SDXL studio portraits (same
+  quiff, same grey T-shirt) and carry only part of the identity
+  (similarity to the input child 0.42), and the real photos share the same
+  old-scan look, which ArcFace partly picks up. This doesn't measure what
+  age progression is mostly for (a *person* recognising the face on a
+  poster), but it's the number a sceptical examiner would ask for.
+- **A stronger face lock is better.** Fixed 0.6 beat our attention in 19 of
+  20 (+0.038, clearly outside noise). Our attention loosens the lock for
+  long gaps (about 0.51, FaceID about 0.37) so the face can change by as
+  much as real faces do. But SDXL spends that freedom on a *generic* change,
+  not on the change this person actually went through. Matching the
+  *amount* of change isn't the same as matching its *direction*.
+- **Four outputs:** the best of four is closer than one output in 18 of 20
+  (+0.041), as expected, but it only reaches the fixed lock's single face.
+  The spread helps, it doesn't fix the lock.
+- **Stated gender:** with the 4 wrong labels removed, within noise
+  (−0.013, CI −0.034 to +0.007). No evidence it helps or hurts.
+- **What went wrong in the setup (bugs AJ, AK):**
+  - FG-NET has no gender labels, so we read gender off the adult photo.
+    The face model got 4 of the 7 women wrong (FGNET-010, 021, 030, 077),
+    so "ours" and "fixed" drew boys for girls. That's why "no stated gender"
+    won on those four.
+  - With no ethnicity stated, several outputs drifted East Asian (15 of 70
+    judged adult faces) for people who look Mediterranean.
+  - 3 of 120 faces blacked out by the safety checker (false positives).
+
+**Part S, the skin-tone wording.** "Light-skinned Black boy" (tone first)
+vs "Black boy with light skin" (tone last), same seed: 4.3° lighter on
+average, almost all of it FMSD-191-S (+12° and +17°), who is visibly a bit
+lighter as an adult. The South Asian kids barely changed (±3°), and skin
+still darkens with age (−6°). It's a small step, not a fix: bug X stays
+open.
 
 **How to read it.** `sim_truth` is ArcFace similarity between a face and the
 person's real later photo. For scale: the same real person 12 years apart is
@@ -926,7 +977,7 @@ And in `mvp/results/phase 3/`:
 | `run1_phase3_scores.csv` | Every generated face: family, variant, gap, face lock, scores, verdict, file name on Drive |
 | `run1_phase3_scores_lora.csv` | Same, for the LoRA repeat |
 
-The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). Run 2 is `run2_phase3_run2_summary.json` (settings, the 7 checks, the variant × gap table) and `run2_phase3_run2_scores.csv` (all 120 faces; file names only). Phase 4 is in `mvp/results/phase 4/`: `phase4_summary.json` (the 9 checks and the A, heritability, B and C tables) and `phase4_scores.csv` (all 68 faces, incl. prompts, weights, modifier and target age; file names only). Fix-check 2 is `fixcheck2_phase3_fixcheck2_summary.json` (the 10 checks, the Y and X tables, the skin tones used) and `fixcheck2_phase3_fixcheck2_scores.csv` (48 faces, incl. prompts; file names only). The fix-check run is `fixcheck_phase3_fixcheck_summary.json` (the 5 checks, the skin-tone sweep vs our eyes, the with/without ethnicity word table) and `fixcheck_phase3_fixcheck_scores.csv` (33 faces, incl. the exact prompt). Run 2b is `run2b_phase3_run2b_summary.json` (cases, negative prompt, the 12 checks, the table) and `run2b_phase3_run2b_scores.csv` (all 124 faces, incl. seed, saturation and the monochrome flag; file names only). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
+The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). Run 2 is `run2_phase3_run2_summary.json` (settings, the 7 checks, the variant × gap table) and `run2_phase3_run2_scores.csv` (all 120 faces; file names only). Phase 6 is in `mvp/results/phase 6/`: `phase6_summary.json` (the checks, the per-person table, the comparisons with 95% intervals, identification ranks, the people used) and `phase6_scores.csv` (all 128 faces, incl. prompts and sim_truth; file names only). Phase 4 is in `mvp/results/phase 4/`: `phase4_summary.json` (the 9 checks and the A, heritability, B and C tables) and `phase4_scores.csv` (all 68 faces, incl. prompts, weights, modifier and target age; file names only). Fix-check 2 is `fixcheck2_phase3_fixcheck2_summary.json` (the 10 checks, the Y and X tables, the skin tones used) and `fixcheck2_phase3_fixcheck2_scores.csv` (48 faces, incl. prompts; file names only). The fix-check run is `fixcheck_phase3_fixcheck_summary.json` (the 5 checks, the skin-tone sweep vs our eyes, the with/without ethnicity word table) and `fixcheck_phase3_fixcheck_scores.csv` (33 faces, incl. the exact prompt). Run 2b is `run2b_phase3_run2b_summary.json` (cases, negative prompt, the 12 checks, the table) and `run2b_phase3_run2b_scores.csv` (all 124 faces, incl. seed, saturation and the monochrome flag; file names only). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
 
 The generated images themselves stay on Drive; they're derived from
 TSKinFace children.
