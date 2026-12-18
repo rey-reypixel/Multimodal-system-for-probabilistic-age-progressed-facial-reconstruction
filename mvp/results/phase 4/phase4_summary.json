@@ -1,0 +1,678 @@
+{
+  "run_at": "2026-12-18T04:48:33",
+  "run_id": 20066803,
+  "gpu": "Tesla T4, 15360",
+  "seconds_per_face": 38.73057051265941,
+  "faces": 68,
+  "a_gap": 12,
+  "scenario_seed": 0,
+  "b_gap": 8,
+  "b_conditions": [
+    "none",
+    "growth hormone deficiency",
+    "precocious puberty"
+  ],
+  "medical_modifiers": {
+    "none": 1.0,
+    "growth hormone deficiency": 0.85,
+    "chronic malnutrition": 0.88,
+    "precocious puberty": 1.15,
+    "down syndrome": 0.95,
+    "hypothyroidism": 0.92,
+    "cleft lip/palate (repaired)": 1.0
+  },
+  "skin_tone": {
+    "FMSD-191-S": "light",
+    "UTK-2_0_3_20161219224928327": "light brown",
+    "UTK-3_0_3_20161220145012367": "light brown",
+    "UTK-4_1_3_20161219230102512": "light"
+  },
+  "negative_adult": "child, teenager, baby face, chubby cheeks, ",
+  "tables": {
+    "A": [
+      {
+        "case": "FMD-182-D",
+        "variant": "ours",
+        "faces": 4,
+        "pair_mean": 0.747,
+        "pair_max": 0.813,
+        "kept": 4,
+        "sim_child_mean": 0.517
+      },
+      {
+        "case": "FMD-182-D",
+        "variant": "seed only",
+        "faces": 4,
+        "pair_mean": 0.754,
+        "pair_max": 0.804,
+        "kept": 4,
+        "sim_child_mean": 0.521
+      },
+      {
+        "case": "FMD-203-D",
+        "variant": "ours",
+        "faces": 4,
+        "pair_mean": 0.72,
+        "pair_max": 0.798,
+        "kept": 4,
+        "sim_child_mean": 0.492
+      },
+      {
+        "case": "FMD-203-D",
+        "variant": "seed only",
+        "faces": 4,
+        "pair_mean": 0.754,
+        "pair_max": 0.794,
+        "kept": 4,
+        "sim_child_mean": 0.491
+      },
+      {
+        "case": "FMD-49-D",
+        "variant": "ours",
+        "faces": 4,
+        "pair_mean": 0.764,
+        "pair_max": 0.83,
+        "kept": 4,
+        "sim_child_mean": 0.322
+      },
+      {
+        "case": "FMD-49-D",
+        "variant": "seed only",
+        "faces": 4,
+        "pair_mean": 0.812,
+        "pair_max": 0.827,
+        "kept": 4,
+        "sim_child_mean": 0.315
+      },
+      {
+        "case": "FMSD-191-S",
+        "variant": "ours",
+        "faces": 4,
+        "pair_mean": 0.709,
+        "pair_max": 0.821,
+        "kept": 4,
+        "sim_child_mean": 0.45
+      },
+      {
+        "case": "FMSD-191-S",
+        "variant": "seed only",
+        "faces": 4,
+        "pair_mean": 0.767,
+        "pair_max": 0.82,
+        "kept": 4,
+        "sim_child_mean": 0.411
+      },
+      {
+        "case": "UTK-2_0_3_20161219224928327",
+        "variant": "ours",
+        "faces": 4,
+        "pair_mean": 0.768,
+        "pair_max": 0.838,
+        "kept": 4,
+        "sim_child_mean": 0.459
+      },
+      {
+        "case": "UTK-2_0_3_20161219224928327",
+        "variant": "seed only",
+        "faces": 4,
+        "pair_mean": 0.765,
+        "pair_max": 0.833,
+        "kept": 4,
+        "sim_child_mean": 0.46
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "variant": "ours",
+        "faces": 4,
+        "pair_mean": 0.706,
+        "pair_max": 0.802,
+        "kept": 4,
+        "sim_child_mean": 0.506
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "variant": "seed only",
+        "faces": 4,
+        "pair_mean": 0.71,
+        "pair_max": 0.799,
+        "kept": 4,
+        "sim_child_mean": 0.509
+      }
+    ],
+    "A_heritability": [
+      {
+        "case": "FMD-182-D",
+        "slot": 0,
+        "mother_w": 0.575,
+        "father_w": 0.425,
+        "sim_mother": 0.05,
+        "sim_father": -0.038
+      },
+      {
+        "case": "FMD-182-D",
+        "slot": 1,
+        "mother_w": 0.516,
+        "father_w": 0.484,
+        "sim_mother": 0.013,
+        "sim_father": 0.0
+      },
+      {
+        "case": "FMD-182-D",
+        "slot": 2,
+        "mother_w": 0.503,
+        "father_w": 0.497,
+        "sim_mother": -0.04,
+        "sim_father": -0.03
+      },
+      {
+        "case": "FMD-182-D",
+        "slot": 3,
+        "mother_w": 0.527,
+        "father_w": 0.473,
+        "sim_mother": -0.031,
+        "sim_father": -0.049
+      },
+      {
+        "case": "FMD-203-D",
+        "slot": 0,
+        "mother_w": 0.824,
+        "father_w": 0.176,
+        "sim_mother": 0.409,
+        "sim_father": -0.006
+      },
+      {
+        "case": "FMD-203-D",
+        "slot": 1,
+        "mother_w": 0.747,
+        "father_w": 0.253,
+        "sim_mother": 0.389,
+        "sim_father": 0.036
+      },
+      {
+        "case": "FMD-203-D",
+        "slot": 2,
+        "mother_w": 0.703,
+        "father_w": 0.297,
+        "sim_mother": 0.334,
+        "sim_father": 0.096
+      },
+      {
+        "case": "FMD-203-D",
+        "slot": 3,
+        "mother_w": 0.8,
+        "father_w": 0.2,
+        "sim_mother": 0.398,
+        "sim_father": 0.061
+      },
+      {
+        "case": "FMSD-191-S",
+        "slot": 0,
+        "mother_w": 0.451,
+        "father_w": 0.549,
+        "sim_mother": 0.043,
+        "sim_father": 0.126
+      },
+      {
+        "case": "FMSD-191-S",
+        "slot": 1,
+        "mother_w": 0.401,
+        "father_w": 0.599,
+        "sim_mother": 0.067,
+        "sim_father": 0.196
+      },
+      {
+        "case": "FMSD-191-S",
+        "slot": 2,
+        "mother_w": 0.405,
+        "father_w": 0.595,
+        "sim_mother": -0.005,
+        "sim_father": 0.125
+      },
+      {
+        "case": "FMSD-191-S",
+        "slot": 3,
+        "mother_w": 0.392,
+        "father_w": 0.608,
+        "sim_mother": 0.055,
+        "sim_father": 0.16
+      },
+      {
+        "case": "FMD-49-D",
+        "slot": 0,
+        "mother_w": 0.721,
+        "father_w": 0.279,
+        "sim_mother": 0.34,
+        "sim_father": 0.171
+      },
+      {
+        "case": "FMD-49-D",
+        "slot": 1,
+        "mother_w": 0.651,
+        "father_w": 0.349,
+        "sim_mother": 0.358,
+        "sim_father": 0.154
+      },
+      {
+        "case": "FMD-49-D",
+        "slot": 2,
+        "mother_w": 0.62,
+        "father_w": 0.38,
+        "sim_mother": 0.321,
+        "sim_father": 0.211
+      },
+      {
+        "case": "FMD-49-D",
+        "slot": 3,
+        "mother_w": 0.687,
+        "father_w": 0.313,
+        "sim_mother": 0.327,
+        "sim_father": 0.138
+      }
+    ],
+    "B": [
+      {
+        "case": "FMD-182-D",
+        "seed": 0,
+        "variant": "none",
+        "modifier": 1.0,
+        "appearance_age": 10.0,
+        "ip_scale": 0.627,
+        "sim_child": 0.615,
+        "verdict": "kept",
+        "est_age": 21.0
+      },
+      {
+        "case": "FMD-182-D",
+        "seed": 1,
+        "variant": "none",
+        "modifier": 1.0,
+        "appearance_age": 10.0,
+        "ip_scale": 0.627,
+        "sim_child": 0.568,
+        "verdict": "kept",
+        "est_age": 26.0
+      },
+      {
+        "case": "FMD-182-D",
+        "seed": 0,
+        "variant": "growth hormone deficiency",
+        "modifier": 0.85,
+        "appearance_age": 8.8,
+        "ip_scale": 0.619,
+        "sim_child": 0.614,
+        "verdict": "kept",
+        "est_age": 17.0
+      },
+      {
+        "case": "FMD-182-D",
+        "seed": 1,
+        "variant": "growth hormone deficiency",
+        "modifier": 0.85,
+        "appearance_age": 8.8,
+        "ip_scale": 0.619,
+        "sim_child": 0.601,
+        "verdict": "kept",
+        "est_age": 28.0
+      },
+      {
+        "case": "FMD-182-D",
+        "seed": 0,
+        "variant": "precocious puberty",
+        "modifier": 1.15,
+        "appearance_age": 11.2,
+        "ip_scale": 0.568,
+        "sim_child": 0.593,
+        "verdict": "kept",
+        "est_age": 26.0
+      },
+      {
+        "case": "FMD-182-D",
+        "seed": 1,
+        "variant": "precocious puberty",
+        "modifier": 1.15,
+        "appearance_age": 11.2,
+        "ip_scale": 0.568,
+        "sim_child": 0.583,
+        "verdict": "kept",
+        "est_age": 27.0
+      },
+      {
+        "case": "FMSD-191-S",
+        "seed": 0,
+        "variant": "none",
+        "modifier": 1.0,
+        "appearance_age": 15.0,
+        "ip_scale": 0.627,
+        "sim_child": 0.562,
+        "verdict": "kept",
+        "est_age": 30.0
+      },
+      {
+        "case": "FMSD-191-S",
+        "seed": 1,
+        "variant": "none",
+        "modifier": 1.0,
+        "appearance_age": 15.0,
+        "ip_scale": 0.627,
+        "sim_child": 0.613,
+        "verdict": "kept",
+        "est_age": 26.0
+      },
+      {
+        "case": "FMSD-191-S",
+        "seed": 0,
+        "variant": "growth hormone deficiency",
+        "modifier": 0.85,
+        "appearance_age": 13.8,
+        "ip_scale": 0.619,
+        "sim_child": 0.595,
+        "verdict": "kept",
+        "est_age": 25.0
+      },
+      {
+        "case": "FMSD-191-S",
+        "seed": 1,
+        "variant": "growth hormone deficiency",
+        "modifier": 0.85,
+        "appearance_age": 13.8,
+        "ip_scale": 0.619,
+        "sim_child": 0.599,
+        "verdict": "kept",
+        "est_age": 24.0
+      },
+      {
+        "case": "FMSD-191-S",
+        "seed": 0,
+        "variant": "precocious puberty",
+        "modifier": 1.15,
+        "appearance_age": 16.2,
+        "ip_scale": 0.568,
+        "sim_child": 0.59,
+        "verdict": "kept",
+        "est_age": 26.0
+      },
+      {
+        "case": "FMSD-191-S",
+        "seed": 1,
+        "variant": "precocious puberty",
+        "modifier": 1.15,
+        "appearance_age": 16.2,
+        "ip_scale": 0.568,
+        "sim_child": 0.58,
+        "verdict": "kept",
+        "est_age": 24.0
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "seed": 0,
+        "variant": "none",
+        "modifier": 1.0,
+        "appearance_age": 12.0,
+        "ip_scale": 0.606,
+        "sim_child": 0.551,
+        "verdict": "kept",
+        "est_age": 22.0
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "seed": 1,
+        "variant": "none",
+        "modifier": 1.0,
+        "appearance_age": 12.0,
+        "ip_scale": 0.606,
+        "sim_child": 0.65,
+        "verdict": "kept",
+        "est_age": 22.0
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "seed": 0,
+        "variant": "growth hormone deficiency",
+        "modifier": 0.85,
+        "appearance_age": 10.8,
+        "ip_scale": 0.6,
+        "sim_child": 0.569,
+        "verdict": "kept",
+        "est_age": 22.0
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "seed": 1,
+        "variant": "growth hormone deficiency",
+        "modifier": 0.85,
+        "appearance_age": 10.8,
+        "ip_scale": 0.6,
+        "sim_child": 0.668,
+        "verdict": "kept",
+        "est_age": 23.0
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "seed": 0,
+        "variant": "precocious puberty",
+        "modifier": 1.15,
+        "appearance_age": 13.2,
+        "ip_scale": 0.545,
+        "sim_child": 0.509,
+        "verdict": "kept",
+        "est_age": 21.0
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "seed": 1,
+        "variant": "precocious puberty",
+        "modifier": 1.15,
+        "appearance_age": 13.2,
+        "ip_scale": 0.545,
+        "sim_child": 0.613,
+        "verdict": "kept",
+        "est_age": 21.0
+      }
+    ],
+    "C": [
+      {
+        "case": "FMSD-191-S",
+        "variant": "light brown (fix-check 2)",
+        "gap": 8.0,
+        "skin_tone": "light brown",
+        "skin_ita": 10.6,
+        "ita_shift": -22.8,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.67,
+        "verdict": "kept"
+      },
+      {
+        "case": "FMSD-191-S",
+        "variant": "light brown (fix-check 2)",
+        "gap": 20.0,
+        "skin_tone": "light brown",
+        "skin_ita": 8.2,
+        "ita_shift": -25.2,
+        "est_ethnicity": "black",
+        "ethnicity_kept": true,
+        "sim_child": 0.32,
+        "verdict": "kept"
+      },
+      {
+        "case": "UTK-2_0_3_20161219224928327",
+        "variant": "light brown (fix-check 2)",
+        "gap": 8.0,
+        "skin_tone": "light brown",
+        "skin_ita": 10.1,
+        "ita_shift": -39.7,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.5,
+        "verdict": "kept"
+      },
+      {
+        "case": "UTK-2_0_3_20161219224928327",
+        "variant": "light brown (fix-check 2)",
+        "gap": 20.0,
+        "skin_tone": "light brown",
+        "skin_ita": 19.1,
+        "ita_shift": -30.7,
+        "est_ethnicity": "south asian",
+        "ethnicity_kept": true,
+        "sim_child": 0.4,
+        "verdict": "kept"
+      },
+      {
+        "case": "UTK-3_0_3_20161220145012367",
+        "variant": "light brown (fix-check 2)",
+        "gap": 8.0,
+        "skin_tone": "light brown",
+        "skin_ita": 21.4,
+        "ita_shift": 0.2,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.59,
+        "verdict": "kept"
+      },
+      {
+        "case": "UTK-3_0_3_20161220145012367",
+        "variant": "light brown (fix-check 2)",
+        "gap": 20.0,
+        "skin_tone": "light brown",
+        "skin_ita": 30.6,
+        "ita_shift": 9.4,
+        "est_ethnicity": "south asian",
+        "ethnicity_kept": true,
+        "sim_child": 0.44,
+        "verdict": "kept"
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "variant": "light brown (fix-check 2)",
+        "gap": 8.0,
+        "skin_tone": "light brown",
+        "skin_ita": 25.9,
+        "ita_shift": -27.6,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.54,
+        "verdict": "kept"
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "variant": "light brown (fix-check 2)",
+        "gap": 20.0,
+        "skin_tone": "light brown",
+        "skin_ita": 29.6,
+        "ita_shift": -23.8,
+        "est_ethnicity": "south asian",
+        "ethnicity_kept": true,
+        "sim_child": 0.4,
+        "verdict": "kept"
+      },
+      {
+        "case": "FMSD-191-S",
+        "variant": "tone by eye",
+        "gap": 8.0,
+        "skin_tone": "light",
+        "skin_ita": 8.5,
+        "ita_shift": -24.9,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.65,
+        "verdict": "kept"
+      },
+      {
+        "case": "FMSD-191-S",
+        "variant": "tone by eye",
+        "gap": 20.0,
+        "skin_tone": "light",
+        "skin_ita": -11.0,
+        "ita_shift": -44.4,
+        "est_ethnicity": "black",
+        "ethnicity_kept": true,
+        "sim_child": 0.2,
+        "verdict": "kept"
+      },
+      {
+        "case": "UTK-2_0_3_20161219224928327",
+        "variant": "tone by eye",
+        "gap": 8.0,
+        "skin_tone": "light brown",
+        "skin_ita": 10.1,
+        "ita_shift": -39.7,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.5,
+        "verdict": "kept"
+      },
+      {
+        "case": "UTK-2_0_3_20161219224928327",
+        "variant": "tone by eye",
+        "gap": 20.0,
+        "skin_tone": "light brown",
+        "skin_ita": 10.0,
+        "ita_shift": -39.7,
+        "est_ethnicity": "south asian",
+        "ethnicity_kept": true,
+        "sim_child": 0.34,
+        "verdict": "kept"
+      },
+      {
+        "case": "UTK-3_0_3_20161220145012367",
+        "variant": "tone by eye",
+        "gap": 8.0,
+        "skin_tone": "light brown",
+        "skin_ita": 21.4,
+        "ita_shift": 0.2,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.59,
+        "verdict": "kept"
+      },
+      {
+        "case": "UTK-3_0_3_20161220145012367",
+        "variant": "tone by eye",
+        "gap": 20.0,
+        "skin_tone": "light brown",
+        "skin_ita": 16.7,
+        "ita_shift": -4.4,
+        "est_ethnicity": "south asian",
+        "ethnicity_kept": true,
+        "sim_child": 0.38,
+        "verdict": "kept"
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "variant": "tone by eye",
+        "gap": 8.0,
+        "skin_tone": "light",
+        "skin_ita": 26.6,
+        "ita_shift": -26.8,
+        "est_ethnicity": null,
+        "ethnicity_kept": null,
+        "sim_child": 0.54,
+        "verdict": "kept"
+      },
+      {
+        "case": "UTK-4_1_3_20161219230102512",
+        "variant": "tone by eye",
+        "gap": 20.0,
+        "skin_tone": "light",
+        "skin_ita": 30.4,
+        "ita_shift": -23.0,
+        "est_ethnicity": "south asian",
+        "ethnicity_kept": true,
+        "sim_child": 0.36,
+        "verdict": "kept"
+      }
+    ]
+  },
+  "checks": {
+    "A: no four near-copies (every pair below 0.85; highest 0.84)": true,
+    "A: all four still the same child (24 of 24)": true,
+    "A: ours at least as varied as seed-only in 6 of 6 cases": true,
+    "A: leaning on the mother makes it look more like her (rank correlation +0.64)": true,
+    "B: appearance age follows the condition (puberty > none > GHD) in every case": true,
+    "B: still the same child with a condition (18 of 18)": true,
+    "C: no darkening with age (+8 to +20: -5.1\u00b0)": false,
+    "C: ethnicity kept (4 of 4 judged)": true,
+    "C: all the same child (8 of 8)": true
+  }
+}

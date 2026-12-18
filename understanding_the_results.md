@@ -780,8 +780,77 @@ parents (TSKinFace has none), and the automatic ethnicity check is adults
 only.
 
 ### Phase 4: the four probabilistic outputs
-*Built, not run yet* (`mvp/phase4_scenarios.ipynb`). How different the four
-scenarios are from each other, and what that spread means.
+Run on 18 Dec 2026 (`phase4-20066803`, T4, 39 s a face, 68 faces, all 68
+"kept", none blacked out). 8 of 9 checks pass, but the honest reading is
+more mixed than that. I looked at every sheet at full size.
+
+| Part | Check | Result |
+|---|---|---|
+| A | four outputs genuinely different (every pair < 0.85) | ✅ highest pair 0.84 |
+| A | all four still the same child | ✅ 24 of 24 |
+| A | ours at least as varied as seed-only | ✅ 6 of 6, but by a hair (below) |
+| A | leaning on the mother looks more like her | ✅ rank correlation +0.64 |
+| B | target age follows the condition | ✅ but it only checks the inputs (bug AI) |
+| B | still the same child with a condition | ✅ 18 of 18 |
+| C | no darkening with age (+8 → +20) | ❌ −5.1° on average |
+| C | ethnicity kept / same child | ✅ 4 of 4 / 8 of 8 |
+
+**A: what the four outputs really are.** Average similarity between the four
+(lower = more varied):
+
+| Case | Ours | Seed only |
+|---|---|---|
+| FMD-182-D (white girl) | 0.747 | 0.754 |
+| FMD-203-D (Black girl) | 0.720 | 0.754 |
+| FMD-49-D (East Asian girl) | 0.764 | 0.812 |
+| FMSD-191-S (Black boy) | 0.709 | 0.767 |
+| UTK South Asian boy | 0.768 | 0.765 |
+| UTK South Asian girl | 0.706 | 0.710 |
+
+- **The four are different people-of-the-same-child,** not copies: different
+  hair length, face shape, expression, build. A real person 12 years apart
+  scores about 0.4 against their old photo; ours score 0.29–0.57, all "kept".
+- **Most of that variety comes from the seed.** Put "ours" and "seed only"
+  side by side and each pair of tiles is nearly the same picture. Our
+  scenario settings add a little on top (0.00–0.06 lower similarity, biggest
+  for FMSD-191-S and FMD-49-D), mostly through scenario 4, whose medical
+  jitter (×0.81) draws the child about 2 years younger, and you can see it.
+- **What this means for claim 10:** the varied latent (seed) does the heavy
+  lifting, the parameter jitter is a small, visible nudge. That's still
+  what the claim describes ("latent variables and parental weighting
+  parameters"), but we shouldn't oversell the second part. Bigger jitter is
+  a knob we could turn later.
+- **Heritability (claim 8):** within each family, a scenario that leans more
+  on the mother does look a bit more like her (+0.64 rank correlation over 16
+  faces). Clearest in FMD-203-D: mother weight 0.82 → 0.70, likeness to
+  mother 0.41 → 0.33. Small numbers, 4 families: a hint, not proof.
+- **Age by eye:** FMSD-191-S's "19" looks 12–17 (two of the four look about
+  13), the same too-young problem as bug Y, now at teen ages too. FMD-49-D's
+  "14" goes the other way: all four look 18–25. The others look about right.
+
+**B: medical, by eye.** The target ages were 8.8 / 10 / 11.2 (FMD-182-D),
+13.8 / 15 / 16.2 (FMSD-191-S) and 10.8 / 12 / 13.2 (UTK girl).
+- **The differences are barely visible.** None vs growth hormone deficiency
+  is nearly the same picture with the same seed; precocious puberty looks a
+  touch older in some rows. ±1.2 years on an 8-year gap is too small to see,
+  as expected.
+- **FMSD-191-S's "15" looks about 10–11** in all six faces: bug Y again.
+- **One grey face:** the UTK girl, puberty, seed 0 came out almost black and
+  white, and `monochrome` said False. That's bug AH, now seen without the
+  blend that first caused it.
+- **What B proves:** the condition reaches the generator, changes the target
+  age in the right direction, and the face stays the same child (18 of 18).
+  It doesn't prove the face *looks* the condition, which needs a bigger
+  effect or clinical data (see "Medical conditions: now vs at scale").
+
+**C: skin tone picked by eye.** For the light-skinned, mixed-looking
+FMSD-191-S, "light" didn't help: both rows are dark brown, and the adult
+("+20") came out darker (−11° vs +8°). The stated tone loses to the word
+"Black". For the South Asian kids, "light" vs "light brown" changed
+almost nothing; all of them come out darker and warmer (orange-brown) than
+their photo. The +20 column isn't a fair comparison with fix-check 2: that
+run had no adult negative, this one does, so the adult faces differ for that
+reason too. Bug X stays open.
 
 **How to read part A.** For each case, every pair of the four outputs is
 compared with ArcFace: 1 is the same photo, a real person 12 years apart is
@@ -847,7 +916,7 @@ And in `mvp/results/phase 3/`:
 | `run1_phase3_scores.csv` | Every generated face: family, variant, gap, face lock, scores, verdict, file name on Drive |
 | `run1_phase3_scores_lora.csv` | Same, for the LoRA repeat |
 
-The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). Run 2 is `run2_phase3_run2_summary.json` (settings, the 7 checks, the variant × gap table) and `run2_phase3_run2_scores.csv` (all 120 faces; file names only). Fix-check 2 is `fixcheck2_phase3_fixcheck2_summary.json` (the 10 checks, the Y and X tables, the skin tones used) and `fixcheck2_phase3_fixcheck2_scores.csv` (48 faces, incl. prompts; file names only). The fix-check run is `fixcheck_phase3_fixcheck_summary.json` (the 5 checks, the skin-tone sweep vs our eyes, the with/without ethnicity word table) and `fixcheck_phase3_fixcheck_scores.csv` (33 faces, incl. the exact prompt). Run 2b is `run2b_phase3_run2b_summary.json` (cases, negative prompt, the 12 checks, the table) and `run2b_phase3_run2b_scores.csv` (all 124 faces, incl. seed, saturation and the monochrome flag; file names only). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
+The pilot's files are in the same folder as `pilot_*`. So are the bug S re-test's: `retestS_phase3_retestS_summary.json` (incl. a before/after table) and `retestS_phase3_retestS_scores.csv`. Part 2's are `retestS2_*` (its "before" is part 1). Run 2 is `run2_phase3_run2_summary.json` (settings, the 7 checks, the variant × gap table) and `run2_phase3_run2_scores.csv` (all 120 faces; file names only). Phase 4 is in `mvp/results/phase 4/`: `phase4_summary.json` (the 9 checks and the A, heritability, B and C tables) and `phase4_scores.csv` (all 68 faces, incl. prompts, weights, modifier and target age; file names only). Fix-check 2 is `fixcheck2_phase3_fixcheck2_summary.json` (the 10 checks, the Y and X tables, the skin tones used) and `fixcheck2_phase3_fixcheck2_scores.csv` (48 faces, incl. prompts; file names only). The fix-check run is `fixcheck_phase3_fixcheck_summary.json` (the 5 checks, the skin-tone sweep vs our eyes, the with/without ethnicity word table) and `fixcheck_phase3_fixcheck_scores.csv` (33 faces, incl. the exact prompt). Run 2b is `run2b_phase3_run2b_summary.json` (cases, negative prompt, the 12 checks, the table) and `run2b_phase3_run2b_scores.csv` (all 124 faces, incl. seed, saturation and the monochrome flag; file names only). The bug R checker comparison is `ethcheck_phase3_ethcheck_summary.json` (every checker's coverage/error table on both domains) and `ethcheck_per_face.csv` (each generated face's label and each checker's guess; file names only).
 
 The generated images themselves stay on Drive; they're derived from
 TSKinFace children.

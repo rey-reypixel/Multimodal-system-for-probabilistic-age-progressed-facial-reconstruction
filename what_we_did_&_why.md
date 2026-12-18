@@ -16,7 +16,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 1 | The brain: patent logic in plain numpy (`mvp/core.py`) | ✅ Done; recalibrated with real Phase 2 numbers |
 | 2 | The eyes: ArcFace face embeddings (`mvp/faces.py` + Colab notebook) | ✅ Done: run 2 on Colab passed every check |
 | 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ✅ Runs 2 and 2b passed every check (244 faces; white, Black, South Asian, East Asian). W fixed. Fix-check 2 (17 Dec): adult negative now default (Y mostly fixed); stated skin tone fixes X's darkening and is now an app input |
-| 4 | Four-output loop (claims 10, 12) + medical growth test | 🟡 Test notebook built (`mvp/phase4_scenarios.ipynb`, 68 faces, dry-run passed); not run on a GPU yet |
+| 4 | Four-output loop (claims 10, 12) + medical growth test | ✅ Run 18 Dec (68 faces, all the same child). Four outputs genuinely different, mostly from the seed; medical wiring works but the effect is too small to see; skin tone still off (X) |
 | 5 | Gradio app | ✅ Ran with the real models on a Colab T4 (14 Dec 2026), live demo done |
 | 6 | Evaluation (FG-NET, four vs one, attention vs fixed, context) | ⏳ Not started (attention vs fixed already shows in runs 2 and 2b) |
 | 7 | Guardrails | 🟡 Merged into `main` (16 Dec): audit log, invisible watermark, input checks, medical scrubbing, retention; 190 tests pass. Not yet run on Colab |
@@ -1163,23 +1163,15 @@ with the claims table moved to six of seven modules verified.
   no darkening with age), and the app now has an optional "skin tone (as the
   family describes it)" field next to ethnicity. Then FMSD-101-D's age (T), bug P (one confident parent + one
   "unknown"), and the face-only black-and-white check (AH).
-- **Phase 4 (built 18 Dec, `mvp/phase4_scenarios.ipynb`, ~45 min on a T4):**
-  - **A, four outputs (claims 10, 12):** 6 cases at a 12-year gap. Are the
-    four clearly different (no pair of outputs above 0.85 on ArcFace) and
-    all still the same child? Against a *seed-only* version (scenario 1's
-    settings with the other three seeds): do the scenario settings add
-    variety beyond new random noise? For the 4 families with parents: does
-    a scenario that leans on the mother look more like her (claim 8)?
-  - **B, medical (claim 5):** 3 kids, 8-year gap, none / growth hormone
-    deficiency / precocious puberty, 2 seeds. The appearance age has to
-    follow the condition; whether it *looks* older or younger is judged by
-    eye. The modifiers are placeholders, so this tests the wiring, not the
-    clinical size of the effect.
-  - **C, bug X re-check:** the 4 skin-tone cases with the tone picked by eye,
-    against fix-check 2's default "light brown".
-  - Checkpointed after every face, with `RESUME_RUN_ID` for disconnects.
-    Dry-run end to end on the real dataset zips with stand-in models
-    (including a resume after 30 faces).
+- **Phase 4: done (18 Dec).** 68 faces, 8 of 9 checks. The four outputs are
+  genuinely different and all the same child, but most of the variety comes
+  from the seed; the scenario settings add a small, visible nudge (scenario
+  4 looks younger). Leaning on the mother makes the face look a bit more
+  like her. The medical modifier reaches the generator and moves the target
+  age the right way, but ±1.2 years is too small to see. Found along the
+  way: teens drawn too young (Y), one grey face (AH), the stated skin tone
+  losing to the ethnicity word (X), and a check that only read its own
+  inputs (AI, fixed). Full write-up in `understanding_the_results.md`.
 - **Phase 5:** fold the final Y and X fixes into the app once fix-check 2
   settles them.
 - **Phase 6, the evaluation that tests what's distinctive about the

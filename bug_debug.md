@@ -609,7 +609,7 @@ at full size. What the review found:
   T4, so no seam is possible. Whole decoding fit in memory after all, and
   it was faster: 31.3 s a face vs 36.5 s in run 2b.
 
-#### X. Some faces come out darker-skinned than the child 🟡 stated skin tone in the app; base tone to recheck
+#### X. Some faces come out darker-skinned than the child ⚠️ open: stated tone too weak
 - **What:** all 3 South Asian UTKFace kids and the Black boy FMSD-191-S
   aged into noticeably darker skin than their input photo, with heavier
   brows. Some dark skin also looks orange-red and plasticky, or ashy grey.
@@ -700,7 +700,7 @@ at full size. What the review found:
 - **Still to check:** re-run the four cases with the tone picked by eye
   (e.g. "light" for FMSD-191-S) to see whether the base tone then matches.
 
-#### Y. The growth easing switched off at 18 🟡 adult negative on by default; adults still a bit young
+#### Y. The growth easing switched off at 18 🟡 adult negative on by default; adults and teens still a bit young
 - **What:** two kids looked years too young as adults: FMSD-191-S at "21"
   looked 14–18, the UTKFace white girl at "18" looked 10–12.
 - **Cause:** bug S's growth easing of the FaceID strength only applied to
@@ -865,8 +865,31 @@ at full size. What the review found:
   studio background kept the average at 0.11–0.17, above the 0.08 limit,
   while the face itself was grey.
 - **Fix idea:** measure saturation on the face box only (the same cheek band
-  the skin-tone check already reads). Not urgent: the blend that caused it
-  is dropped, and no default setting has produced a grey face.
+  the skin-tone check already reads).
+- **Phase 4 (18 Dec): now worth fixing.** It happened with default settings:
+  the UTK South Asian girl, precocious puberty, seed 0 came out nearly grey
+  and wasn't flagged. 1 face in 68.
+
+#### AI. A Phase 4 check passed by reading its own inputs ✅ fixed (18 Dec)
+- **What:** "B: appearance age follows the condition" passed, but it compared
+  the target ages we *asked* for (current age + gap × modifier), which follow
+  the condition by construction. It could never fail.
+- **Fix:** renamed it to say it checks the wiring only, with a note that how
+  old the face *looks* is judged by eye on the sheets. By eye, the
+  differences were barely visible (see `understanding_the_results.md`).
+- **Lesson:** a check has to read the output, not the setting.
+
+#### Phase 4 findings on X and Y (18 Dec)
+- **X:** for FMSD-191-S (light-skinned, mixed-looking boy), stating "light"
+  didn't lighten anything: dark brown at +8, darker at +20 (−11° vs +8°).
+  The word "Black" wins over "light skin". For the South Asian kids, "light"
+  vs "light brown" changed almost nothing; they all come out darker and more
+  orange than their photo. Next idea: put the tone *before* the ethnicity in
+  the prompt, or weight it, and test on these 4 kids.
+- **Y:** it's not only adults. FMSD-191-S at a target of 15 looks 10–11 (all
+  six faces) and at 19 two of four look about 13. FMD-49-D goes the other
+  way: a target of 14 looks 18–25. So the age in the prompt is only loosely
+  followed, in both directions.
 
 ### 0. Colab couldn't clone the repo (exit status 128) ✅
 - **What:** the notebook's `git clone` failed on Colab.
