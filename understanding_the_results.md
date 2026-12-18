@@ -880,8 +880,18 @@ see "Medical conditions: now vs at scale" in `what_we_did_&_why.md`.
 *Not run yet.* What the app shows, and how to read it.
 
 ### Phase 6: evaluation on FG-NET
-*Not run yet.* Generated face vs the real later photo: the closest thing we
-have to "did it get it right?"
+*Built, not run yet* (`mvp/phase6_fgnet_eval.ipynb`). Generated face vs the
+real later photo: the closest thing we have to "did it get it right?"
+
+**How to read it.** `sim_truth` is ArcFace similarity between a face and the
+person's real later photo. For scale: the same real person 12 years apart is
+about 0.4, strangers about 0.05. The *old photo* row is the baseline every
+method has to beat: just use the childhood photo as it is. *Identification*
+ranks the right person among all 20 real later photos; rank 1 = picked out
+correctly, chance is 1 in 20 (mean rank 10.5). Every difference comes with a
+95% bootstrap interval; with 20 people, "within noise" is a real possibility
+and gets reported as such. "Best of 4" can only match or beat one output (it
+includes it), so the question is how much it adds.
 Planned comparisons: attention vs fixed weights, with vs without context,
 and **four outputs vs one** (is the real later photo closer to the best of
 four than to a single output?). These test what's distinctive about the

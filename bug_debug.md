@@ -890,7 +890,7 @@ at full size. What the review found:
   teenage boy" instead of "a 14-year-old Black teenage boy with light skin".
   CLIP weighs earlier words more and reads the adjective as part of who the
   person is. The longest prompt is 54 of CLIP's 77 tokens (checked with the
-  real tokenizer). Next GPU run: the same 4 kids, +8 and +20, to see whether
+  real tokenizer). Next GPU run (Phase 6's part S): the same 4 kids, +8 and +20, to see whether
   it actually lightens them. If not, the next step is weighting the tone
   word (needs prompt weighting, e.g. the Compel library).
 - **Y:** it's not only adults. FMSD-191-S at a target of 15 looks 10–11 (all
