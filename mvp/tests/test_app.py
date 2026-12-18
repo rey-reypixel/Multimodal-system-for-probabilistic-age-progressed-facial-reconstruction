@@ -197,7 +197,7 @@ def test_skin_tone_is_said_in_the_prompt_never_guessed():
     import generate as gen
     ctx = app.core.Context(current_age=4, elapsed_years=14, ethnicity="south asian",
                            gender="female", skin_tone="light")
-    assert gen.subject_phrase(18, "female", "south asian", ctx.skin_tone).endswith("with light skin")
+    assert gen.subject_phrase(18, "female", "south asian", ctx.skin_tone) == "an 18-year-old light-skinned South Asian young woman"
     assert "skin" not in gen.subject_phrase(18, "female", "south asian")
     assert gen.SKIN_TONES == app.core.SKIN_TONES
 

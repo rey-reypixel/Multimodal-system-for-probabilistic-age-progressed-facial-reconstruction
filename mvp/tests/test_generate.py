@@ -485,14 +485,18 @@ def test_negative_keeps_hats_out_again():
 
 
 def test_stated_skin_tone_goes_in_the_prompt():
+    # Phase 4: the tone goes BEFORE the ethnicity word, or "Black" wins (bug X)
     assert gen.subject_phrase(21, "male", "black", "light brown") == \
-        "a 21-year-old Black young man with light brown skin"
+        "a 21-year-old light-brown-skinned Black young man"
+    assert gen.subject_phrase(14, "male", "black", "light") == "a 14-year-old light-skinned Black teenage boy"
+    assert gen.subject_phrase(1, "female", "white", "fair") == "a fair-skinned white baby girl"
+    assert gen.subject_phrase(8, "female", "unknown", "deep brown") == "an 8-year-old deep-brown-skinned girl"
     assert gen.subject_phrase(21, "male", "black", "purple") == "a 21-year-old Black young man"   # unknown word ignored
     cond, ctx = conditioning(ethnicity="south asian", gender="female", skin_tone="light brown")
     pos, _ = gen.build_prompt(cond, ctx)
     alt = gen.prompt_without_ethnicity(cond, ctx)
     assert "South Asian" in pos and "South Asian" not in alt
-    assert "with light brown skin" in pos and "with light brown skin" in alt
+    assert "light-brown-skinned South Asian" in pos and "light-brown-skinned" in alt
     assert gen.context_record(ctx)["skin_tone"] == "light brown"
 
 

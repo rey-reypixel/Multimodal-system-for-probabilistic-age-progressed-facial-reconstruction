@@ -609,7 +609,7 @@ at full size. What the review found:
   T4, so no seam is possible. Whole decoding fit in memory after all, and
   it was faster: 31.3 s a face vs 36.5 s in run 2b.
 
-#### X. Some faces come out darker-skinned than the child ⚠️ open: stated tone too weak
+#### X. Some faces come out darker-skinned than the child ⚠️ open: tone moved first in the prompt, to test
 - **What:** all 3 South Asian UTKFace kids and the Black boy FMSD-191-S
   aged into noticeably darker skin than their input photo, with heavier
   brows. Some dark skin also looks orange-red and plasticky, or ashy grey.
@@ -884,8 +884,15 @@ at full size. What the review found:
   didn't lighten anything: dark brown at +8, darker at +20 (−11° vs +8°).
   The word "Black" wins over "light skin". For the South Asian kids, "light"
   vs "light brown" changed almost nothing; they all come out darker and more
-  orange than their photo. Next idea: put the tone *before* the ethnicity in
-  the prompt, or weight it, and test on these 4 kids.
+  orange than their photo.
+- **Change (18 Dec, not tested on a GPU yet):** the tone now goes *before*
+  the ethnicity word, as an adjective: "a 14-year-old light-skinned Black
+  teenage boy" instead of "a 14-year-old Black teenage boy with light skin".
+  CLIP weighs earlier words more and reads the adjective as part of who the
+  person is. The longest prompt is 54 of CLIP's 77 tokens (checked with the
+  real tokenizer). Next GPU run: the same 4 kids, +8 and +20, to see whether
+  it actually lightens them. If not, the next step is weighting the tone
+  word (needs prompt weighting, e.g. the Compel library).
 - **Y:** it's not only adults. FMSD-191-S at a target of 15 looks 10–11 (all
   six faces) and at 19 two of four look about 13. FMD-49-D goes the other
   way: a target of 14 looks 18–25. So the age in the prompt is only loosely

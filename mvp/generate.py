@@ -73,8 +73,18 @@ ETHNICITY_WORDS = {
     "other": None, "unknown": None,
 }
 
-# Bug X: a stated skin tone, said in the prompt as "with <tone> skin".
+# Bug X: a stated skin tone. Phase 4 (18 Dec) showed "...Black boy with light
+# skin" at the END of the phrase lost to the ethnicity word: the light-skinned
+# boy still came out dark brown. CLIP weighs earlier words more and reads an
+# adjective as part of the noun phrase, so the tone now goes FIRST, as an
+# adjective: "a 14-year-old light-skinned Black boy".
 SKIN_TONES = core.SKIN_TONES
+
+
+def skin_adjective(skin_tone: str) -> Optional[str]:
+    """'light brown' -> 'light-brown-skinned'; None for unknown or anything off the list."""
+    tone = (skin_tone or "unknown").strip().lower()
+    return f"{tone.replace(' ', '-')}-skinned" if tone in SKIN_TONES[1:] else None
 
 # "headshot" made SD draw the face filling the frame (run 1, bug K): ask for
 # head and shoulders with the whole head in frame instead.
@@ -146,12 +156,10 @@ def subject_phrase(age: float, gender: str = "unknown", ethnicity: str = "unknow
             noun = {"male": "man", "female": "woman"}.get(g, "adult")
         head = _article(a)
         age_part = f"{a}-year-old "
-    words = f"{age_part}{eth + ' ' if eth else ''}{noun}"
+    tone = skin_adjective(skin_tone)
+    words = f"{age_part}{tone + ' ' if tone else ''}{eth + ' ' if eth else ''}{noun}"
     if a <= 1:
         head = "an" if words[0] in "aeiouAEIOU" else "a"
-    tone = (skin_tone or "unknown").strip().lower()
-    if tone in SKIN_TONES[1:]:
-        words += f" with {tone} skin"
     return f"{head} {words}"
 
 
