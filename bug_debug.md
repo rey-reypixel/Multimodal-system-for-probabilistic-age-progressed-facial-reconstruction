@@ -857,7 +857,7 @@ at full size. What the review found:
 - **Lesson:** a notebook that doesn't pin a library gets whatever Colab
   ships that week.
 
-#### AH. The black-and-white check missed a nearly grey face ⚠️ open
+#### AH. The black-and-white check missed a nearly grey face ✅ fixed (18 Dec), to confirm on a GPU
 - **What:** in fix-check 2, "blend 0.5" turned the South Asian girl's three
   faces almost black and white (grey skin, grey hair). `monochrome` said
   False for all three.
@@ -869,6 +869,30 @@ at full size. What the review found:
 - **Phase 4 (18 Dec): now worth fixing.** It happened with default settings:
   the UTK South Asian girl, precocious puberty, seed 0 came out nearly grey
   and wasn't flagged. 1 face in 68.
+- **Demo rehearsal (18 Dec): seen in the app.** FG-NET girl, black-and-white
+  photo at 5, target 20: scenario 4 came out fully grey and Warnings said
+  "None". This one has a second cause: the *input* was black and white, and
+  the structure branch (the CLIP face crop) carries that look across, even
+  with "monochrome" in the negative.
+- **Fix (18 Dec), three parts:**
+  - **Face-only check.** `core.face_saturation()` reads the middle of the
+    face box. An output now counts as black and white if the whole image is
+    under 0.08 *or* the face is under 0.05 (`FACE_MONOCHROME_SATURATION`).
+    Set from real photos: on all 1002 FG-NET photos, 187 scans have a face
+    saturation of exactly 0 and the palest colour face is 0.07, with nothing
+    in between. UTKFace (400 sampled): 6 grey, colour from 0.13 up.
+  - **Black-and-white inputs.** The app checks the child's photo
+    (`core.is_greyscale_photo`, under 0.03). If it's grey, the prompt starts
+    "full colour …", says "natural skin colour and texture", and the
+    negative gets "sepia" in place of "rim light" (so the teen negative
+    stays at exactly 77 tokens, checked with the real CLIP tokenizer). A
+    note says so under Warnings.
+  - **Warnings.** Every output that comes out black and white now gets its
+    own line ("came out black and white. Try another seed.").
+- **Still open:** sepia. A sepia face *has* colour (brown), so a saturation
+  check can't tell it from pale real skin. That stays an eye check. Whether
+  the colour prompt actually stops grey faces needs a GPU run; the next demo
+  rehearsal with the same girl will show it.
 
 #### AI. A Phase 4 check passed by reading its own inputs ✅ fixed (18 Dec)
 - **What:** "B: appearance age follows the condition" passed, but it compared
@@ -913,7 +937,7 @@ at full size. What the review found:
   as we did for ages in run 2. Results with the 4 left out are in
   `understanding_the_results.md`.
 
-#### AK. With no ethnicity stated, outputs drift East Asian ⚠️ open
+#### AK. With no ethnicity stated, outputs drift East Asian 🟡 the app now warns
 - **What:** FG-NET's people mostly look Mediterranean. With ethnicity
   "unknown", 15 of 70 judged adult outputs read East Asian, and by eye
   FGNET-021, 030, 033, 060 and 073 look East Asian or mixed.
@@ -922,6 +946,14 @@ at full size. What the review found:
   looser face lock.
 - **Fix ideas:** a stronger lock (see Phase 6), or in the app, ask for
   ethnicity if the family knows it and say what happens if left blank.
+- **Demo rehearsal (18 Dec): seen in the app.** Same FG-NET girl, ethnicity
+  "unknown": scenario 3 came out East Asian. The hint under the dropdown
+  even said "'unknown' is fine", which our own Phase 6 numbers say isn't.
+- **Done (18 Dec):** the hint now says to set it if the family knows it, and
+  that blank can make faces drift. Leaving it blank adds a warning with the
+  results. We still never guess it from the child's photo. **Not fixed:**
+  the drift itself when nobody knows the ethnicity; a stronger lock is out
+  (it stops the face ageing, AM).
 
 #### AL. Our attention loosens the face lock in the wrong way ✅ fixed (easing off), to confirm in the app
 - **What:** on FG-NET, a fixed 0.6 lock beat our attention-set lock (about

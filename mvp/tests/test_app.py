@@ -365,3 +365,32 @@ def test_gradio_app_builds(fake, tmp_path):
 def test_launch_refuses_open_public_link(fake):
     with pytest.raises(ValueError, match="password"):
         app.launch(fake, share=True)
+
+
+# --- bugs AH and AK (demo rehearsal, 18 Dec) ----------------------------------
+
+def test_black_and_white_child_photo_asks_for_colour(fake, tmp_path):
+    seen = []
+    real_generate = fake.generate
+    fake.generate = lambda cond, ctx, seed: seen.append(ctx.grey_input) or real_generate(cond, ctx, seed)
+    grey_child = app.sample_face("child").convert("L").convert("RGB")
+    res = app.run_case(fake, case(child=grey_child, ethnicity="white"), str(tmp_path / "g"))
+    assert seen == [True] * app.N_OUTPUTS
+    assert app.GREY_PHOTO_WARNING in res.warnings
+    colour = app.run_case(fake, case(ethnicity="white"), str(tmp_path / "c"))
+    assert not colour.ctx.grey_input and app.GREY_PHOTO_WARNING not in colour.warnings
+
+
+def test_blank_ethnicity_warns_and_stated_does_not(fake, tmp_path):
+    blank = app.run_case(fake, case(), str(tmp_path / "a"))
+    assert app.UNKNOWN_ETHNICITY_WARNING in blank.warnings
+    stated = app.run_case(fake, case(ethnicity="white"), str(tmp_path / "b"))
+    assert app.UNKNOWN_ETHNICITY_WARNING not in stated.warnings
+    assert "fine" not in app.ETHNICITY_HINT          # the old hint said blank was fine
+
+
+def test_grey_output_gets_a_warning(fake, tmp_path):
+    real_score = fake.score
+    fake.score = lambda out, c, p, e: {**real_score(out, c, p, e), "monochrome": True}
+    res = app.run_case(fake, case(ethnicity="white"), str(tmp_path))
+    assert sum("came out black and white" in w for w in res.warnings) == app.N_OUTPUTS

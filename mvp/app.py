@@ -88,6 +88,27 @@ def validate_seed(seed) -> int:
     return int(f)
 
 
+# Bug AK (Phase 6, 18 Dec): with ethnicity left blank, SDXL drifts. In the
+# FG-NET test several white kids came out East Asian, and the app did it again
+# in the demo rehearsal (1 of 4). The photo alone doesn't hold it.
+ETHNICITY_HINT = ("Set it if the family knows it. Left as 'unknown', some of the four faces "
+                  "can drift to another ethnicity.")
+UNKNOWN_ETHNICITY_WARNING = ("Ethnicity not stated, so some faces may drift to another "
+                             "ethnicity. Set it if the family knows it.")
+GREY_PHOTO_WARNING = ("The child's photo is black and white. We ask for full-colour faces, "
+                      "but some may still come out grey; those are flagged below.")
+
+
+def context_warnings(ctx: core.Context) -> list:
+    """Notes about the stated context, shown with the results."""
+    w = []
+    if (ctx.ethnicity or "unknown") == "unknown":
+        w.append(UNKNOWN_ETHNICITY_WARNING)
+    if getattr(ctx, "grey_input", False):
+        w.append(GREY_PHOTO_WARNING)
+    return w
+
+
 def resolve_elapsed(current_age, mode: str, years, target_age) -> float:
     """Years to progress by, from either 'years missing' or 'target age'."""
     if current_age is None:
@@ -245,9 +266,10 @@ def run_case(backend, inp: CaseInput, out_dir: str, audit: Optional[grd.AuditLog
     tone = (inp.skin_tone or "unknown").strip().lower()
     if tone not in core.SKIN_TONES:
         raise ValueError(f"Skin tone should be one of: {', '.join(core.SKIN_TONES)}.")
+    grey = core.is_greyscale_photo(inp.child)
     ctx = core.Context(current_age=float(inp.current_age), elapsed_years=elapsed,
                        conditions=conds, ethnicity=inp.ethnicity or "unknown",
-                       gender=inp.gender or "unknown", skin_tone=tone)
+                       gender=inp.gender or "unknown", skin_tone=tone, grey_input=grey)
     cal = getattr(backend, "cal", None)
 
     enc = backend.encode(inp.photos(), current_age=float(inp.current_age))
@@ -255,7 +277,7 @@ def run_case(backend, inp: CaseInput, out_dir: str, audit: Optional[grd.AuditLog
     if errors:
         raise ValueError(errors[0])
     status, warnings = _slot_status(enc)
-    warnings = input_warnings + warnings
+    warnings = input_warnings + warnings + context_warnings(ctx)
     face_slots = core.null_detect_faces(enc.embeddings())
     if not face_slots["child"].present and not any(face_slots[s].present for s in be.PARENT_SLOTS):
         raise ValueError("No face could be found in any photo. Try a clearer, front-facing photo.")
@@ -279,6 +301,8 @@ def run_case(backend, inp: CaseInput, out_dir: str, audit: Optional[grd.AuditLog
         scores = backend.score(out, child_emb, parent_embs, elapsed)
         if out.nsfw_flagged:
             warnings.append(f"{title}: blocked by the safety filter, counted as a failed output.")
+        elif scores.get("monochrome"):
+            warnings.append(f"{title}: came out black and white. Try another seed.")
         labelled = be.stamp_label(out.image, title=f"Case {cid} | {title}")
         meta = {"case_id": cid, "scenario": title, "scenario_detail": sub,
                 "scenario_params": asdict(sc), "attention": cond.attention,
@@ -602,7 +626,7 @@ def build_app(backend, out_root: Optional[str] = None, keep_days: Optional[float
                 with gr.Accordion("3. Context (optional)", open=False):
                     gender = gr.Dropdown(list(core.GENDERS), value="unknown", label="Gender")
                     ethnicity = gr.Dropdown(list(core.ETHNICITIES), value="unknown", label="Ethnicity",
-                                            info="'unknown' is fine: the photos carry this better than a dropdown.")
+                                            info=ETHNICITY_HINT)
                     skin_tone = gr.Dropdown(list(core.SKIN_TONES), value="unknown",
                                             label="Skin tone (as the family describes it)",
                                             info="Optional, never guessed from the photo. Helps when one "

@@ -173,6 +173,23 @@ def negative_prompt_for(age: float, adult_negative: bool = True) -> str:
     return NEGATIVE_PROMPT
 
 
+# Bug AH: a black-and-white child photo makes grey or sepia faces, even with
+# "monochrome" in the negative. For such photos, ask for colour in the
+# positive (room there: the longest is ~54 of 77 tokens) and name sepia in the
+# negative, dropping "rim light" so the teen negative stays within 77.
+GREY_INPUT_PREFIX = "full colour "
+GREY_INPUT_SKIN = ("natural skin texture", "natural skin colour and texture")
+GREY_INPUT_NEGATIVE = (("monochrome, ", "monochrome, sepia, "), ("rim light, ", ""))
+
+
+def grey_input_prompts(pos: str, neg: str) -> tuple:
+    """The prompt pair for a black-and-white child photo."""
+    pos = GREY_INPUT_PREFIX + pos.replace(*GREY_INPUT_SKIN)
+    for old, new in GREY_INPUT_NEGATIVE:
+        neg = neg.replace(old, new)
+    return pos, neg
+
+
 def build_prompt(cond: core.Conditioning, ctx: core.Context) -> tuple:
     """(prompt, negative_prompt). Demographics come from ctx: what the user
     stated, or (ethnicity only) what core.resolve_ethnicity inferred from BOTH
@@ -181,14 +198,20 @@ def build_prompt(cond: core.Conditioning, ctx: core.Context) -> tuple:
     which is what the face should look like."""
     subject = subject_phrase(cond.target_age, ctx.gender, ctx.ethnicity,
                              getattr(ctx, "skin_tone", "unknown"))
-    return PROMPT_TEMPLATE.format(subject=subject), negative_prompt_for(cond.target_age)
+    pos, neg = PROMPT_TEMPLATE.format(subject=subject), negative_prompt_for(cond.target_age)
+    if getattr(ctx, "grey_input", False):
+        pos, neg = grey_input_prompts(pos, neg)
+    return pos, neg
 
 
 def prompt_without_ethnicity(cond: core.Conditioning, ctx: core.Context) -> str:
     """The same prompt with the ethnicity word left out (skin tone kept)."""
     subject = subject_phrase(cond.target_age, ctx.gender, "unknown",
                              getattr(ctx, "skin_tone", "unknown"))
-    return PROMPT_TEMPLATE.format(subject=subject)
+    pos = PROMPT_TEMPLATE.format(subject=subject)
+    if getattr(ctx, "grey_input", False):
+        pos = grey_input_prompts(pos, "")[0]
+    return pos
 
 
 def check_token_budget(tokenizer, *texts) -> list:
@@ -678,6 +701,11 @@ def pil_to_bgr(image) -> np.ndarray:
 
 
 MONOCHROME_SATURATION = 0.08   # mean HSV saturation below this = black-and-white (run 2: 2 of 120)
+# Bug AH: the whole-image mean missed a grey face on a warm brown backdrop
+# (fix-check 2) and in the app (18 Dec). The face alone, below this, also
+# counts as black and white. Real colour faces start at 0.07 (FG-NET's
+# palest photo); a grey face is near 0. Sepia isn't caught: it has colour.
+FACE_MONOCHROME_SATURATION = 0.05
 
 
 def colour_saturation(image) -> float:
@@ -754,7 +782,8 @@ def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
       sim_child        does it still look like the input child?
       expected_sim     how similar a REAL person stays after this many years (FG-NET curve)
       verdict          identity only: "kept" | "lost" | "no face"  (age is NOT judged here)
-      monochrome       a black-and-white output (low colour saturation)
+      monochrome       a black-and-white output: low colour saturation over the
+                       whole image, or over the face alone (face_saturation)
       skin_ita         the face's skin tone (ITA degrees, higher = lighter)
       ita_shift        skin_ita - child_ita (the input child's, if given)
       skin_shift       "darker" | "lighter" past SKIN_SHIFT_LIMIT, else None (bug X)
@@ -782,7 +811,9 @@ def score_generated(encoder, g: Generated, child_emb: Optional[np.ndarray],
            "asked_ethnicity": (g.context or {}).get("ethnicity", "unknown"),
            "est_ethnicity": None, "ethnicity_kept": None}
     out["saturation"] = round(colour_saturation(g.image), 3)
-    out["monochrome"] = out["saturation"] < MONOCHROME_SATURATION
+    out["face_saturation"] = round(core.face_saturation(g.image, getattr(r, "bbox", None)), 3)
+    out["monochrome"] = bool(out["saturation"] < MONOCHROME_SATURATION
+                             or out["face_saturation"] < FACE_MONOCHROME_SATURATION)
     out["skin_ita"] = out["ita_shift"] = out["skin_shift"] = None
     if not out["face_found"]:
         out["verdict"] = "no face"

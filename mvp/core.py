@@ -124,6 +124,38 @@ GENDERS = ("unknown", "female", "male")
 SKIN_TONES = ("unknown", "fair", "light", "light brown", "medium brown", "dark brown", "deep brown")
 MAX_AGE = 100.0
 
+# Bug AH (18 Dec): FG-NET has old black-and-white scans, and SDXL copies that
+# look into the outputs. Measured on all 1002 FG-NET photos: 187 have a face
+# saturation of exactly 0, the palest colour photo is 0.07, nothing between.
+# UTKFace (400 sampled): 6 grey, colour ones from 0.13 up.
+GREY_PHOTO_SATURATION = 0.03
+
+
+def face_saturation(image, bbox=None) -> float:
+    """Mean HSV saturation of the face, 0 (grey) to 1: the middle of the face
+    box (no hair, backdrop or clothes, so a warm background can't hide a grey
+    face), or the middle of the image without a box. PIL image or RGB array."""
+    rgb = np.asarray(image.convert("RGB") if hasattr(image, "convert") else image,
+                     dtype=np.float32)
+    h, w = rgb.shape[:2]
+    x1, y1, x2, y2 = (bbox[:4] if bbox is not None else (0, 0, w, h))
+    bw, bh = x2 - x1, y2 - y1
+    if bbox is None:
+        xa, xb, ya, yb = x1 + 0.25 * bw, x1 + 0.75 * bw, y1 + 0.25 * bh, y1 + 0.75 * bh
+    else:
+        xa, xb, ya, yb = x1 + 0.2 * bw, x1 + 0.8 * bw, y1 + 0.15 * bh, y1 + 0.85 * bh
+    patch = rgb[max(0, int(ya)):min(h, int(yb)), max(0, int(xa)):min(w, int(xb))].reshape(-1, 3)
+    if len(patch) == 0:
+        patch = rgb.reshape(-1, 3)
+    mx, mn = patch.max(axis=1), patch.min(axis=1)
+    sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0.0)
+    return float(sat.mean())
+
+
+def is_greyscale_photo(image, bbox=None) -> bool:
+    """A black-and-white (or near) photo: its face has almost no colour."""
+    return face_saturation(image, bbox) < GREY_PHOTO_SATURATION
+
 
 @dataclass
 class Context:
@@ -137,6 +169,9 @@ class Context:
     # ethnicity word can't hold a light-skinned Black or mixed child).
     # Prompt only for now; not part of the context vector.
     skin_tone: str = "unknown"
+    # Bug AH: the child's photo is black and white (an old scan), measured by
+    # face_saturation, not stated. Prompt only: asks SDXL for full colour.
+    grey_input: bool = False
 
 
 def resolve_ethnicity(stated: str, parent_guesses: Sequence[str] = ()) -> tuple:

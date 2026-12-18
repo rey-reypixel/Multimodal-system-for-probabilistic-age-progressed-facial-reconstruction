@@ -175,11 +175,15 @@ it keeps the child's aligned face crop between `encode()` and `generate()`.
 
 **0:50, input a case.** Type the case ID (`CASE-0412`), upload the child's photo,
 age in the photo, years passed. Open **Family photos** and add the parents
-(and their childhood photos if you have them). Open **Context**: leave
-ethnicity on `unknown` and say why.
-> "Case ID only, never a name. Ethnicity stays unknown on purpose: the photos
-> carry that better than a dropdown, and if someone picks one that the photo
-> disagrees with, the system warns instead of obeying."
+(and their childhood photos if you have them). Open **Context**: set the
+gender, and the ethnicity if you know it.
+> "Case ID only, never a name. Ethnicity is what the family states, never
+> guessed from the photo. If it's left blank the faces can drift to another
+> ethnicity, so the app warns about that."
+
+For the demo, pick FG-NET children with a **colour** photo. A black-and-white
+scan works (the app asks for full-colour faces and says so under Warnings),
+but some outputs can still come out grey; those get flagged (bug AH).
 
 If the family has described the child's skin tone, set **Skin tone** too
 (e.g. `light` for a light-skinned Black or mixed-heritage child). It's

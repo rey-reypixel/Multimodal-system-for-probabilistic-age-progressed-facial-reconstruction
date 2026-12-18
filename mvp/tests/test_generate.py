@@ -554,3 +554,64 @@ def test_ethnicity_weight_is_checked_before_any_model_call():
         g.generate(cond, ctx, face_image=object(), ethnicity_weight=1.5)
     with pytest.raises(ValueError, match="prompt="):
         g.generate(cond, ctx, face_image=object(), ethnicity_weight=0.5, prompt="x")
+
+
+# --- bug AH: grey faces and black-and-white inputs ------------------------------
+
+def test_face_only_check_catches_a_grey_face_on_a_warm_backdrop():
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", (100, 100), (170, 110, 60))          # warm brown backdrop
+    ImageDraw.Draw(img).rectangle([30, 30, 70, 70], fill=(128, 128, 128))   # grey face
+    assert gen.colour_saturation(img) > gen.MONOCHROME_SATURATION           # whole image: missed
+    assert core.face_saturation(img, (30, 30, 70, 70)) < gen.FACE_MONOCHROME_SATURATION
+    child, out_emb = unit(1), unit(1)
+
+    class BoxEncoder(FakeEncoder):
+        def embed(self, img, allow_precropped_fallback=True):
+            r = super().embed(img, allow_precropped_fallback)
+            r.bbox = (30, 30, 70, 70)
+            return r
+    s = gen.score_generated(BoxEncoder(out_emb), generated(image=img), child)
+    assert s["monochrome"] is True and s["face_saturation"] < 0.05
+
+
+def test_pale_colour_skin_is_not_called_grey():
+    from PIL import Image
+    pale = Image.new("RGB", (64, 64), (236, 222, 214))   # very fair skin, sat ~0.09
+    assert not core.is_greyscale_photo(pale)
+    assert core.face_saturation(pale) > gen.FACE_MONOCHROME_SATURATION
+    assert core.is_greyscale_photo(pale.convert("L").convert("RGB"))
+
+
+def test_grey_input_prompt_asks_for_colour_and_stays_in_budget():
+    ctx = core.Context(current_age=5, elapsed_years=10, gender="female", ethnicity="white",
+                       grey_input=True)
+    plain = core.Context(current_age=5, elapsed_years=10, gender="female", ethnicity="white")
+
+    class C:
+        target_age = 15
+    pos, neg = gen.build_prompt(C, ctx)
+    pos0, neg0 = gen.build_prompt(C, plain)
+    assert pos.startswith("full colour ") and "skin colour" in pos and "sepia" in neg
+    assert "rim light" not in neg and "rim light" in neg0 and "sepia" not in neg0
+    assert len(neg.split(",")) == len(neg0.split(","))   # one word swapped in, one out
+    assert gen.prompt_without_ethnicity(C, ctx).startswith("full colour ")
+
+
+def test_real_clip_token_budget_for_black_and_white_inputs():
+    transformers = pytest.importorskip("transformers")
+    try:
+        tok = transformers.CLIPTokenizer.from_pretrained("openai/clip-vit-large-patch14")
+    except Exception:
+        pytest.skip("CLIP tokenizer not downloadable here")
+    texts = []
+    for age in (1, 4, 8, 15, 25, 60):
+        for e in core.ETHNICITIES:
+            for t in gen.SKIN_TONES:
+                ctx = core.Context(current_age=1, elapsed_years=0, gender="female", ethnicity=e,
+                                   skin_tone=t, grey_input=True)
+
+                class C:
+                    target_age = age
+                texts += list(gen.build_prompt(C, ctx))
+    assert max(gen.check_token_budget(tok, *texts)) <= gen.CLIP_MAX_TOKENS

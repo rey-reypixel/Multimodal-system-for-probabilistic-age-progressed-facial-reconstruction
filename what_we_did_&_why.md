@@ -1213,6 +1213,14 @@ with the claims table moved to six of seven modules verified.
   is off (`FACEID_GROWTH_DECAY = 0`), so the attention's lock is used as
   it is. The attention is still the patent's module 420, and the app uses
   the change on its next fresh start.
+- **Demo rehearsal (18 Dec, in the app).** A 5-year-old FG-NET girl aged to
+  20: the faces finally look 20 and still like her (0.42 and 0.46, kept), so
+  the easing fix works. Two old bugs showed up live: one face drifted East
+  Asian with ethnicity blank (AK) and one came out grey from her
+  black-and-white photo (AH). **Fixed the same day:** the app now warns
+  when ethnicity is blank, asks SDXL for full colour when the child's
+  photo is black and white, and flags grey faces by looking at the face
+  only. Sepia is still an eye check.
 - **Phase 6, the evaluation that tests what's distinctive about the
   patent.** Prior art already ages children's faces, and one paper already
   uses the parents, so every evaluation tests the parts that are ours, each
