@@ -18,7 +18,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 | 3 | Actually generating faces (Stable Diffusion + IP-Adapter) | ✅ Runs 2 and 2b passed every check (244 faces; white, Black, South Asian, East Asian). W fixed. Fix-check 2 (17 Dec): adult negative now default (Y mostly fixed); stated skin tone fixes X's darkening and is now an app input |
 | 4 | Four-output loop (claims 10, 12) + medical growth test | ✅ Run 18 Dec (68 faces, all the same child). Four outputs genuinely different, mostly from the seed; medical wiring works but the effect is too small to see; skin tone still off (X) |
 | 5 | Gradio app | ✅ Ran with the real models on a Colab T4 (14 Dec 2026), live demo done |
-| 6 | Evaluation (FG-NET, four vs one, attention vs fixed, context) | 🟡 Run 18 Dec. The old photo beats our faces; a fixed 0.6 lock beats our attention; best of 4 helps. Lock calibration notebook built (`phase6b_lock_calibration.ipynb`), to run |
+| 6 | Evaluation (FG-NET, four vs one, attention vs fixed, context) | 🟡 Run 18 Dec, plus 6b. The old photo beats our faces. Dropping the attention's extra growth easing matches fixed 0.6 and still ages; a higher lock scores better but stops ageing (rejected by eye) |
 | 7 | Guardrails | 🟡 Merged into `main` (16 Dec): audit log, invisible watermark, input checks, medical scrubbing, retention; 190 tests pass. Not yet run on Colab |
 
 ---
@@ -1205,6 +1205,13 @@ with the claims table moved to six of seven modules verified.
   picking: calibrated vs current vs fixed 0.6 vs the old photo, plus the
   four scenarios at the picked offset. Dry-run end to end with stand-in
   models, including a crash after 40 faces and a resume.
+- **Phase 6b: run 18 Dec.** The calibration picked the highest lock (0.8),
+  but by eye those faces stop ageing and copy the child photo, which
+  ArcFace rewards (bug AM). Rejected. The useful finding: the attention's
+  extra growth easing was the problem. Without it the attention scores the
+  same as fixed 0.6 and the faces still age. Next: drop the easing in
+  `generate.faceid_scale_for` (the attention stays the patent's module 420),
+  then use it in the app.
 - **Phase 6, the evaluation that tests what's distinctive about the
   patent.** Prior art already ages children's faces, and one paper already
   uses the parents, so every evaluation tests the parts that are ours, each

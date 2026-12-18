@@ -931,7 +931,25 @@ at full size. What the review found:
   spends that room on a generic change, not the person's actual change.
 - **Fix:** calibrate the lock against real later photos instead: sweep the
   strength on half the FG-NET people, pick what matches best, test on the
-  other half. Built as `mvp/phase6b_lock_calibration.ipynb` (18 Dec), to run.
+  other half. Built as `mvp/phase6b_lock_calibration.ipynb` (18 Dec).
+- **Phase 6b result:** without the growth easing, the attention's lock
+  (about 0.52) scored 0.221 vs 0.203, the same as fixed 0.6, with faces
+  that still look their age. Higher locks scored more but stopped ageing
+  (AM). **Fix:** drop the extra easing in `faceid_scale_for`.
+
+#### AM. ArcFace similarity rewards faces that didn't age ⚠️ open (evaluation)
+- **What:** Phase 6b's calibration picked a lock of 0.8 because its faces
+  scored closest to the real later photos. By eye they look 9–12 for
+  targets of 16–19, copy the child's expression, and often copy the old
+  photo's sepia or black-and-white look.
+- **Why:** ArcFace is built to recognise the same person, so a near-copy of
+  the child, in the same scan style, scores as "close". It doesn't check
+  that the face aged. The face model's age guess said about 27 for these,
+  so it's no help on generated faces either.
+- **Fix:** never pick the lock on similarity alone. Check the age by eye
+  (or a small human rating), and keep the lock at or below about 0.6, where
+  faces still age. AH's black-and-white check also missed sepia faces
+  here (2% flagged, many more by eye).
 
 ### 0. Colab couldn't clone the repo (exit status 128) ✅
 - **What:** the notebook's `git clone` failed on Colab.

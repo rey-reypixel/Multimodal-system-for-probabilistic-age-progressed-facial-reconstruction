@@ -1,0 +1,296 @@
+{
+  "run_at": "2026-12-18T11:18:40",
+  "run_id": "20261218-100455",
+  "gpu": "Tesla T4, 15360",
+  "seconds_per_face": 33.96179397702217,
+  "faces": 120,
+  "offsets": [
+    0.0,
+    0.1,
+    0.2,
+    0.3
+  ],
+  "picked_offset": 0.3,
+  "fixed_ip": 0.6,
+  "max_mono": 0.1,
+  "gender_by_eye": {
+    "1": "male",
+    "10": "female",
+    "13": "male",
+    "17": "male",
+    "21": "female",
+    "24": "male",
+    "30": "female",
+    "33": "male",
+    "37": "male",
+    "41": "male",
+    "44": "male",
+    "49": "female",
+    "53": "male",
+    "56": "male",
+    "60": "female",
+    "63": "male",
+    "68": "male",
+    "73": "female",
+    "77": "female",
+    "82": "male"
+  },
+  "ethnicity_by_eye": {
+    "1": "white",
+    "10": "white",
+    "13": "white",
+    "17": "white",
+    "21": "white",
+    "24": "white",
+    "30": "white",
+    "33": "white",
+    "37": "white",
+    "41": "white",
+    "44": "white",
+    "49": "white",
+    "53": "white",
+    "56": "white",
+    "60": "white",
+    "63": "white",
+    "68": "white",
+    "73": "white",
+    "77": "white",
+    "82": "white"
+  },
+  "calibrate_on": [
+    "FGNET-001",
+    "FGNET-013",
+    "FGNET-021",
+    "FGNET-030",
+    "FGNET-037",
+    "FGNET-044",
+    "FGNET-053",
+    "FGNET-060",
+    "FGNET-068",
+    "FGNET-077"
+  ],
+  "test_on": [
+    "FGNET-010",
+    "FGNET-017",
+    "FGNET-024",
+    "FGNET-033",
+    "FGNET-041",
+    "FGNET-049",
+    "FGNET-056",
+    "FGNET-063",
+    "FGNET-073",
+    "FGNET-082"
+  ],
+  "tables": {
+    "calibration": [
+      {
+        "variant": "attention +0.0",
+        "sim_truth": 0.221,
+        "mono": 0.0,
+        "faces": 10.0,
+        "sim_child": 0.504,
+        "lock": 0.522
+      },
+      {
+        "variant": "attention +0.1",
+        "sim_truth": 0.221,
+        "mono": 0.0,
+        "faces": 10.0,
+        "sim_child": 0.525,
+        "lock": 0.622
+      },
+      {
+        "variant": "attention +0.2",
+        "sim_truth": 0.238,
+        "mono": 0.0,
+        "faces": 10.0,
+        "sim_child": 0.571,
+        "lock": 0.722
+      },
+      {
+        "variant": "attention +0.3",
+        "sim_truth": 0.25,
+        "mono": 0.0,
+        "faces": 10.0,
+        "sim_child": 0.581,
+        "lock": 0.822
+      },
+      {
+        "variant": "fixed 0.6",
+        "sim_truth": 0.217,
+        "mono": 0.0,
+        "faces": 10.0,
+        "sim_child": 0.52,
+        "lock": 0.6
+      },
+      {
+        "variant": "ours (current)",
+        "sim_truth": 0.203,
+        "mono": 0.0,
+        "faces": 10.0,
+        "sim_child": 0.453,
+        "lock": 0.387
+      },
+      {
+        "variant": "old photo",
+        "sim_truth": 0.411,
+        "mono": null,
+        "faces": null,
+        "sim_child": null,
+        "lock": null
+      }
+    ],
+    "test_per_person": [
+      {
+        "case": "FGNET-010",
+        "old photo": 0.375,
+        "ours (current)": 0.254,
+        "fixed 0.6": 0.285,
+        "calibrated": 0.228,
+        "calibrated, best of 4": 0.265
+      },
+      {
+        "case": "FGNET-017",
+        "old photo": 0.148,
+        "ours (current)": 0.108,
+        "fixed 0.6": 0.14,
+        "calibrated": 0.102,
+        "calibrated, best of 4": 0.118
+      },
+      {
+        "case": "FGNET-024",
+        "old photo": 0.404,
+        "ours (current)": 0.358,
+        "fixed 0.6": 0.396,
+        "calibrated": 0.342,
+        "calibrated, best of 4": 0.389
+      },
+      {
+        "case": "FGNET-033",
+        "old photo": 0.264,
+        "ours (current)": 0.096,
+        "fixed 0.6": 0.108,
+        "calibrated": 0.213,
+        "calibrated, best of 4": 0.213
+      },
+      {
+        "case": "FGNET-041",
+        "old photo": 0.42,
+        "ours (current)": 0.259,
+        "fixed 0.6": 0.272,
+        "calibrated": 0.248,
+        "calibrated, best of 4": 0.248
+      },
+      {
+        "case": "FGNET-049",
+        "old photo": 0.278,
+        "ours (current)": 0.098,
+        "fixed 0.6": 0.182,
+        "calibrated": 0.279,
+        "calibrated, best of 4": 0.279
+      },
+      {
+        "case": "FGNET-056",
+        "old photo": 0.355,
+        "ours (current)": 0.176,
+        "fixed 0.6": 0.201,
+        "calibrated": 0.224,
+        "calibrated, best of 4": 0.241
+      },
+      {
+        "case": "FGNET-063",
+        "old photo": 0.329,
+        "ours (current)": 0.218,
+        "fixed 0.6": 0.344,
+        "calibrated": 0.29,
+        "calibrated, best of 4": 0.355
+      },
+      {
+        "case": "FGNET-073",
+        "old photo": 0.222,
+        "ours (current)": 0.152,
+        "fixed 0.6": 0.113,
+        "calibrated": 0.123,
+        "calibrated, best of 4": 0.123
+      },
+      {
+        "case": "FGNET-082",
+        "old photo": 0.319,
+        "ours (current)": 0.138,
+        "fixed 0.6": 0.186,
+        "calibrated": 0.201,
+        "calibrated, best of 4": 0.235
+      }
+    ],
+    "test_compare": [
+      {
+        "a": "calibrated",
+        "b": "ours (current)",
+        "mean_a": 0.225,
+        "mean_b": 0.186,
+        "diff": 0.039,
+        "ci_low": 0.001,
+        "ci_high": 0.084,
+        "a_wins": 5,
+        "people": 10
+      },
+      {
+        "a": "calibrated",
+        "b": "fixed 0.6",
+        "mean_a": 0.225,
+        "mean_b": 0.223,
+        "diff": 0.002,
+        "ci_low": -0.031,
+        "ci_high": 0.039,
+        "a_wins": 5,
+        "people": 10
+      },
+      {
+        "a": "calibrated",
+        "b": "old photo",
+        "mean_a": 0.225,
+        "mean_b": 0.311,
+        "diff": -0.086,
+        "ci_low": -0.118,
+        "ci_high": -0.053,
+        "a_wins": 1,
+        "people": 10
+      },
+      {
+        "a": "calibrated, best of 4",
+        "b": "old photo",
+        "mean_a": 0.247,
+        "mean_b": 0.311,
+        "diff": -0.065,
+        "ci_low": -0.101,
+        "ci_high": -0.03,
+        "a_wins": 2,
+        "people": 10
+      }
+    ],
+    "test_identification": [
+      {
+        "measure": "rank-1 hits",
+        "old photo": 9.0,
+        "ours (current)": 9.0,
+        "fixed 0.6": 8.0,
+        "calibrated": 8.0
+      },
+      {
+        "measure": "mean rank",
+        "old photo": 1.1,
+        "ours (current)": 1.1,
+        "fixed 0.6": 1.3,
+        "calibrated": 1.3
+      }
+    ]
+  },
+  "checks": {
+    "calibrated vs ours (current): 0.225 vs 0.186, closer for 5 of 10 (95% CI +0.001 to +0.084: clear)": true,
+    "calibrated vs fixed 0.6: 0.225 vs 0.223, closer for 5 of 10 (95% CI -0.031 to +0.039: within noise)": true,
+    "calibrated vs old photo: 0.225 vs 0.311, closer for 1 of 10 (95% CI -0.118 to -0.053: worse)": false,
+    "calibrated, best of 4 vs old photo: 0.247 vs 0.311, closer for 2 of 10 (95% CI -0.101 to -0.030: worse)": false,
+    "calibrated faces mostly in colour (black and white: 2%)": true,
+    "calibrated faces still the same child (40 of 40)": true
+  }
+}
