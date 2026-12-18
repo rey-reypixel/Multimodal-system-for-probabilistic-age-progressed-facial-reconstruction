@@ -156,29 +156,32 @@ def test_structure_drops_with_growth_bug_s():
     assert gen.structure_scale_for(ip, 2, 4) > gen.structure_scale_for(ip, 2, 10) > gen.structure_scale_for(ip, 2, 16)
 
 
-def test_faceid_growth_prior_bug_s_part2():
+def test_faceid_growth_easing_is_off_after_phase6b():
+    """Bug AL: the FaceID strength is the attention's lock, for any ages."""
+    assert gen.FACEID_GROWTH_DECAY == 0.0
+    for lock in (0.2, 0.44, 0.52, 0.634):
+        for c, t in [(2, 10), (2, 16), (4, 17), (4, 18), (12, 14), (30, 50)]:
+            assert gen.faceid_scale_for(lock, c, t) == round(lock, 3)
+
+
+def test_faceid_growth_easing_still_works_if_turned_back_on(monkeypatch):
+    """The old bug-S easing, kept behind the constant in case it's wanted again."""
+    monkeypatch.setattr(gen, "FACEID_GROWTH_DECAY", 0.3)
     lock = 0.634                                     # FMSD-146-S, 2 -> 10 in the re-test
-    eased = gen.faceid_scale_for(lock, 2, 10)
-    assert 0.40 < eased < 0.45
-    assert gen.faceid_scale_for(0.74, 12, 14) > 0.95 * 0.74 - 0.01     # little growth: barely touched
+    assert 0.40 < gen.faceid_scale_for(lock, 2, 10) < 0.45
     assert gen.faceid_scale_for(0.5, 2, 16) == gen.FACEID_FLOOR        # floored
     assert gen.faceid_scale_for(0.2, 2, 16) == 0.2                     # never raised above the lock
     assert gen.faceid_scale_for(0.44, 30, 50) == 0.44                  # adults ageing: untouched
     for c in (2, 4, 7, 10):                                            # bug Y: no jump back at 18
         at17, at18, at25 = (gen.faceid_scale_for(0.47, c, t) for t in (17, 18, 25))
         assert at17 >= at18 == at25 < 0.47
-    for c in (2, 4, 6):                                                # never rises as the gap grows
-        vals = [gen.faceid_scale_for(0.6, c, c + g) for g in range(0, 30)]
-        assert all(a >= b for a, b in zip(vals, vals[1:]))
-    for c, t in [(1, 3), (3, 11), (8, 15), (15, 17)]:
-        assert gen.faceid_scale_for(lock, c, t) <= lock
 
 
 def test_resolve_scales_attention_vs_fixed_baseline():
     cond, ctx = conditioning(age=2, gap=8)
     lock, fid, s = gen.resolve_scales(cond, ctx, needs_face_image=True)
     assert lock == pytest.approx(cond.ip_adapter_scale)                 # attention's value is recorded
-    assert fid == gen.faceid_scale_for(lock, 2, cond.target_age) < lock  # eased for a toddler
+    assert fid == gen.faceid_scale_for(lock, 2, cond.target_age) == round(lock, 3)  # no easing (Phase 6b)
     assert s == gen.structure_scale_for(lock, 2, cond.target_age)       # from the lock, not counted twice
     # fixed-0.6 baseline: no growth prior
     lock, fid, s = gen.resolve_scales(cond, ctx, ip_scale=0.6)

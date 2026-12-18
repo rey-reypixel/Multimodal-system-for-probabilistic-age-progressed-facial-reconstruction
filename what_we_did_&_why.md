@@ -1209,9 +1209,10 @@ with the claims table moved to six of seven modules verified.
   but by eye those faces stop ageing and copy the child photo, which
   ArcFace rewards (bug AM). Rejected. The useful finding: the attention's
   extra growth easing was the problem. Without it the attention scores the
-  same as fixed 0.6 and the faces still age. Next: drop the easing in
-  `generate.faceid_scale_for` (the attention stays the patent's module 420),
-  then use it in the app.
+  same as fixed 0.6 and the faces still age. **Done (18 Dec):** the easing
+  is off (`FACEID_GROWTH_DECAY = 0`), so the attention's lock is used as
+  it is. The attention is still the patent's module 420, and the app uses
+  the change on its next fresh start.
 - **Phase 6, the evaluation that tests what's distinctive about the
   patent.** Prior art already ages children's faces, and one paper already
   uses the parents, so every evaluation tests the parts that are ours, each

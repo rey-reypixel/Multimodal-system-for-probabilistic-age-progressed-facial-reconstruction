@@ -330,9 +330,14 @@ def structure_scale_for(ip_scale: float, current_age: Optional[float] = None,
 # Growth prior on the FaceID strength (bug S, part 2). The attention's face lock
 # says how much to trust the child's photo; it doesn't know that a toddler's
 # ArcFace embedding itself reads "toddler". So for faces with a lot of growing
-# to do, the strength actually used is eased, gently and never below a floor.
+# to do, the strength actually used was eased, gently and never below a floor.
 # The attention's own value is still recorded as ip_adapter_scale.
-FACEID_GROWTH_DECAY = 0.3
+# Phase 6b (bug AL, 18 Dec): on FG-NET the easing cut the lock to about 0.39
+# and made faces drift from the real later photo (0.203 vs 0.221 without it,
+# the same as a fixed 0.6), while the un-eased faces still aged by eye. So
+# it's off: decay 0 means the FaceID strength is the attention's lock. The
+# structure branch keeps its own growth easing (structure_scale_for).
+FACEID_GROWTH_DECAY = 0.0
 FACEID_FLOOR = 0.3
 
 
@@ -406,8 +411,9 @@ class _FaceIDGenerator:
                  ethnicity_weight: float = 1.0) -> Generated:
         """One face. `ip_scale` overrides the attention-derived face lock
         (only for comparisons, e.g. the prior-trials fixed 0.6; no growth
-        prior then). On the attention path the FaceID strength used is the
-        lock eased by the growth prior (faceid_scale_for). `face_image`
+        prior then). On the attention path the FaceID strength used is
+        faceid_scale_for(lock), which is the lock itself since Phase 6b (the
+        growth easing is off, FACEID_GROWTH_DECAY = 0). `face_image`
         (PIL, aligned crop of the CHILD from faces.FaceEncoder.aligned_face) is
         required by SDXL PlusV2 and ignored by SD1.5.
         `negative_prompt` overrides the age-band negative (comparisons).

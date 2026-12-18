@@ -923,7 +923,7 @@ at full size. What the review found:
 - **Fix ideas:** a stronger lock (see Phase 6), or in the app, ask for
   ethnicity if the family knows it and say what happens if left blank.
 
-#### AL. Our attention loosens the face lock in the wrong way ⚠️ open (design)
+#### AL. Our attention loosens the face lock in the wrong way ✅ fixed (easing off), to confirm in the app
 - **What:** on FG-NET, a fixed 0.6 lock beat our attention-set lock (about
   0.51) in 19 of 20 people for likeness to the real later photo.
 - **Why:** the attention was calibrated so the generated face changes by as
@@ -935,7 +935,10 @@ at full size. What the review found:
 - **Phase 6b result:** without the growth easing, the attention's lock
   (about 0.52) scored 0.221 vs 0.203, the same as fixed 0.6, with faces
   that still look their age. Higher locks scored more but stopped ageing
-  (AM). **Fix:** drop the extra easing in `faceid_scale_for`.
+  (AM). **Fix (18 Dec, done):** `FACEID_GROWTH_DECAY = 0`, so the FaceID
+  strength is the attention's lock. The old easing stays behind the
+  constant, with a test, in case it's wanted again. The app uses it
+  automatically. Not yet seen on a GPU in the app itself.
 
 #### AM. ArcFace similarity rewards faces that didn't age ⚠️ open (evaluation)
 - **What:** Phase 6b's calibration picked a lock of 0.8 because its faces
