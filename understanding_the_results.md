@@ -876,8 +876,50 @@ condition look younger, a faster one older?). Conditions that change how a
 face *looks* (e.g. Down syndrome) can't be tested without clinical data;
 see "Medical conditions: now vs at scale" in `what_we_did_&_why.md`.
 
-### Phase 5: the demo app
-*Not run yet.* What the app shows, and how to read it.
+### Phase 5: the demo app (rehearsals, 18–19 Dec 2026)
+Run in the real app on a Colab T4 (SDXL + FaceID-PlusV2, all guardrails on),
+one FG-NET girl: a black-and-white photo at 5, female, no parents, no
+medical conditions. Numbers are read off the app's screen; the faces stay
+on the Colab runtime (FG-NET: closed demo only).
+
+**Rehearsal 1 (18 Dec), target 20, ethnicity "unknown", before the AH/AK fix.**
+
+| Scenario | Like the child | Verdict | By eye |
+|---|---|---|---|
+| 1 most likely | 0.42 | kept | looks about 20, clearly her |
+| 2 small variation | 0.46 | kept | looks about 20 |
+| 3 | — | — | East Asian (bug AK) |
+| 4 | — | — | fully grey, not flagged (bug AH) |
+
+A real person keeps about 0.30 at a 15-year gap. Face lock 0.46, context 76%.
+- **The easing fix (AL) works in the app:** faces finally look their target
+  age while still looking like her.
+- Two old bugs showed up live; both fixed the same day (6f35136).
+
+**Rehearsal 2 (19 Dec), target 22, same photo and seed, after the fix.** Run
+twice, changing only the ethnicity box:
+
+| Scenario | Like the child, ethnicity "unknown" | Like the child, ethnicity "white" |
+|---|---|---|
+| 1 most likely (looks 22.0) | 0.34 | 0.40 |
+| 2 small variation (21.8) | 0.32 | 0.36 |
+| 3 small variation (22.1) | not read | 0.44 |
+| 4 faster development (23.8) | East Asian by eye | 0.35 |
+
+A real person keeps about 0.25 at a 17-year gap; every face shown is "kept".
+- **No grey faces** in either run. The colour prompt for black-and-white
+  photos (AH) did its job on the case that failed before.
+- **Unknown ethnicity still drifted** in one face of four (scenario 4). The
+  app now warns about it; it can't prevent it.
+- **Stating the ethnicity fixed the drift and raised likeness** (0.35–0.44
+  vs 0.32–0.34). Same photo, seed and scenarios, so the only difference is
+  the context input (claims 1 and 3). One child: an example for the demo,
+  not proof. Phase 6 measured stated *gender* on 20 people and found no
+  clear effect, so don't generalise from this.
+- **Scenario 4 (faster development, ×1.10)** looks about 2 years older, as
+  it should.
+- Not checked on these screenshots: the Warnings box (it should list the
+  "ethnicity not stated" and "black and white photo" notes).
 
 ### Phase 6: evaluation on FG-NET
 Run on 18 Dec 2026 (`phase6-20261218-080921`, T4, 33 s a face, 128 faces).
