@@ -7,6 +7,7 @@ a teammate who just joined) can follow along without decoding a notebook.
 - [`dataset.md`](dataset.md): every dataset, its links, what's inside, the rules
 - [`bug_debug.md`](bug_debug.md): everything that broke and how we dealt with it
 - [`understanding_the_results.md`](understanding_the_results.md): what every number means, in plain words
+- [`set_up.md`](set_up.md): how to get it running after you clone it
 
 ### Where we're at
 

@@ -986,6 +986,22 @@ at full size. What the review found:
   faces still age. AH's black-and-white check also missed sepia faces
   here (2% flagged, many more by eye).
 
+#### AN. A fresh clone on Python 3.9 couldn't start the app ✅ fixed (19 Dec)
+- **What:** testing `set_up.md` as a stranger would (fresh clone, new venv,
+  `pip install -r mvp/requirements.txt`), the app died on start with
+  `cannot import name 'HfFolder' from 'huggingface_hub'`, and the 3 Gradio
+  tests were quietly skipped.
+- **Why:** on Python 3.9 pip can only get Gradio 4.44, but it happily pulls
+  the newest `huggingface_hub` (1.x, which dropped `HfFolder`) and `pydantic`.
+  Our own venv only worked because it had older versions from before.
+  `requirements.txt` had the right pins, but as a comment.
+- **Fix:** the pins are real lines now, for Python 3.9 only:
+  `pydantic<2.11` and `huggingface_hub<1.0`. On a fresh clone: 216 passed,
+  3 skipped (the CLIP token checks, which need `transformers`), and the app
+  answers on its port.
+- **Lesson:** same as finding 0 below. A setup guide is only true once it's
+  been run on a machine with nothing on it.
+
 ### 0. Colab couldn't clone the repo (exit status 128) ✅
 - **What:** the notebook's `git clone` failed on Colab.
 - **Debugging:** first we checked the branch really was on GitHub (it was).

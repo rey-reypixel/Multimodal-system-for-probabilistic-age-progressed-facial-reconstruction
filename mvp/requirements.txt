@@ -7,8 +7,10 @@ opencv-python-headless
 scikit-learn
 joblib
 gradio>=4.44,<6
-# On Python 3.9 (macOS system Python) gradio 4.44 needs these pins:
-#   pydantic<2.11  huggingface_hub<0.26
+# On Python 3.9 (macOS system Python) pip can only get gradio 4.44, which
+# breaks with the newest pydantic and huggingface_hub, so pin them there:
+pydantic<2.11; python_version < "3.10"
+huggingface_hub<1.0; python_version < "3.10"
 #
 # The real models (GPU, e.g. Colab T4) also need the following.
 # mvp/phase5_app.ipynb installs them for you:

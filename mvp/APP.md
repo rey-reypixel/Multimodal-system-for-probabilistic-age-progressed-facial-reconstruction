@@ -31,9 +31,10 @@ python3 -m venv .venv
 Then open http://127.0.0.1:7860. Hit **Fill with drawn sample faces**, then
 **Generate four estimates**.
 
-If you're stuck on Python 3.9 (macOS system Python), pip gives you gradio 4.44,
-which breaks with the newest pydantic and huggingface_hub. Pin them:
-`.venv/bin/pip install "pydantic<2.11" "huggingface_hub<0.26"`.
+On Python 3.9 (macOS system Python) pip gives you gradio 4.44, which breaks
+with the newest pydantic and huggingface_hub. `requirements.txt` pins both
+for 3.9 only, so nothing to do. The full setup for a new laptop is in
+[`set_up.md`](../set_up.md).
 
 Tests (whole suite, including the app):
 
