@@ -1,71 +1,77 @@
 # Multimodal system for probabilistic age-progressed facial reconstruction
 
-Given a child's photo, optional mother and father photos, a target age and
-demographic details, the pipeline generates several plausible age-progressed
-faces. It is built on Stable Diffusion 1.5 with IP-Adapter-FaceID, using ArcFace
-embeddings from insightface.
+A generative AI system for missing-child cases. Give it a child's photo,
+optional photos of the parents (including their childhood photos), the child's
+age, how long they've been missing, and any medical conditions that affect
+growth. It returns **four** possible faces of the child today, not one
+confident guess. Nobody can know the exact face, and a confident wrong face
+could mislead a search.
+
+The MVP implements the claims of our published patent (Form 2) as working
+code. It is built on Stable Diffusion (SDXL + IP-Adapter-FaceID-PlusV2; SD 1.5
++ IP-Adapter-FaceID as the baseline) with ArcFace face embeddings from
+insightface, and runs on a free Google Colab T4 GPU.
 
 ## Where things stand
 
-| Phase | Status |
-|---|---|
-| 1. Environment and models | Done, verified on GPU |
-| 1.5. Datasets | Done (CACD is partial: 8k of 163k images) |
-| 2. Conditioning pipeline, Stages A-G | Built. Stage D verified on real families |
-| 3. Gradio UI | Not started |
-| 4. Evaluation (FID, SSIM, FG-NET) | Not started |
+| Phase | What | Status |
+|---|---|---|
+| 0 | Patent read, stack and data chosen | ✅ Done |
+| 1 | Patent logic in plain numpy (`mvp/core.py`) | ✅ Done, recalibrated with real numbers |
+| 2 | ArcFace face embeddings (`mvp/faces.py`) | ✅ Passed every check on Colab |
+| 3 | Face generation (Stable Diffusion + IP-Adapter) | ✅ 244 faces across white, Black, South Asian and East Asian children |
+| 4 | Four-output loop + medical growth | ✅ Four genuinely different outputs per case |
+| 5 | Gradio app | ✅ Ran with the real models on Colab, live demo recorded |
+| 6 | Evaluation on FG-NET | 🟡 Run; results and caveats in [`understanding_the_results.md`](understanding_the_results.md) |
+| 7 | Guardrails | 🟡 Merged: audit log, invisible watermark, input checks, medical scrubbing, retention (190 tests pass) |
 
-**Known limitation:** the system does not age-progress yet. The fusion MLP in
-Stage E is untrained, so Stage B's age gap has no effect on the output. Any
-benchmark numbers in the notes are projected, not measured.
+## How it works
+
+- **Null detection:** missing photos, medical info or demographics become a
+  flagged empty input, never a crash or a faked value.
+- **Attention fusion:** weighs each input (face, parents, medical,
+  demographics, time) dynamically instead of with fixed weights.
+- **Heritability weighting:** the parent who looks more like the child counts
+  for more.
+- **Medical growth adjustment:** conditions like growth hormone deficiency
+  slow the ageing applied.
+- **Four scenarios:** each varies parent weights, the medical modifier and the
+  seed, and the same seed always gives the same four.
+- **Photos over words:** a typed ethnicity can't override what the child's and
+  parents' photos show, and stated skin tone is an input.
+- **Calibrated confidence:** below its confidence cut-off the system says
+  "unknown" instead of guessing.
 
 ## Start here
 
-1. Read [progress.txt](progress.txt) for what was built and what broke.
-2. Read [research.txt](research.txt) for the research notes and open questions.
-3. Open [age_progression_pipeline.ipynb](age_progression_pipeline.ipynb) and run
-   it top to bottom.
+1. [`what_we_did_&_why.md`](what_we_did_&_why.md): the build log, phase by phase.
+2. [`set_up.md`](set_up.md): get it running after you clone it.
+3. [`mvp/APP.md`](mvp/APP.md): the demo app, on your laptop or on Colab.
+4. [`understanding_the_results.md`](understanding_the_results.md): what every number means.
+5. [`bug_debug.md`](bug_debug.md): everything that broke and how we fixed it.
+6. [`dataset.md`](dataset.md): the datasets, their links and their rules.
 
-## Setup
+## Quick start (laptop, no GPU)
 
-Install torch first, matching your CUDA build (see the comment at the top of
-`requirements.txt`), then:
+Rehearsal mode runs the real pipeline logic with drawn placeholder faces:
 
 ```bash
-pip install -r requirements.txt
-python download_datasets.py
+python3 -m venv .venv
+.venv/bin/pip install -r mvp/requirements.txt
+.venv/bin/python mvp/app.py
 ```
 
-`download_datasets.py` re-fetches the datasets from their public sources, so
-nothing large needs to be copied between machines. Use `--only utkface` to fetch
-a single dataset, and `--data-root PATH` to choose where the data goes.
-KinFaceW cannot be automated; the script prints instructions for it.
-
-See [dataset.txt](dataset.txt) for what each dataset is used for.
+Open http://127.0.0.1:7860. For the real models, use
+[`mvp/phase5_app.ipynb`](mvp/phase5_app.ipynb) on Colab.
 
 ## What is in this repo
 
 | Path | What it is |
 |---|---|
-| `age_progression_pipeline.ipynb` | The pipeline, Stages A-G, plus tests |
-| `download_datasets.py` | Standalone dataset downloader |
-| `experiments/` | Embedding ablation and ethnicity comparison scripts |
-| `outputs/` | Archived run results (see `outputs/README.md`) |
-| `dataset.txt` | The five datasets and their roles |
-| `mvp.md` | Reminder: build an MVP for patent examination |
-| `progress.txt`, `research.txt`, `what_why.txt` | Build log, research, plain-language explanation |
-| `data/` | Downloaded datasets (not committed) |
-
-## Next steps
-
-1. Train the Stage E fusion MLP on paired same-person, different-age data
-   (FG-NET, CACD) so the age gap has a real effect.
-2. Fix text prompts overriding the evidence in the photos (progress.txt, Problem 10).
-3. Re-run the FMD-1 family with the correct ethnicity as a sanity check.
-4. Backfill the full CACD dataset.
-5. Build the Gradio UI.
-6. Run FID and SSIM against held-out FG-NET.
-7. Build the MVP for patent examination (see `mvp.md`).
+| `mvp/` | The MVP: core logic, faces, generators, guardrails, Gradio app, phase notebooks, tests |
+| `mvp/results/` | Run results |
+| `prior trials/` | The earlier notebook pipeline, experiments and notes, kept for reference |
+| `*.md` | Build log, setup, results, bugs and datasets |
 
 ## Responsible use
 
