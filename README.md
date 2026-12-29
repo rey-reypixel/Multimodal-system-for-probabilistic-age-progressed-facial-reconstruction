@@ -73,6 +73,26 @@ Open http://127.0.0.1:7860. For the real models, use
 | `prior trials/` | The earlier notebook pipeline, experiments and notes, kept for reference |
 | `*.md` | Build log, setup, results, bugs and datasets |
 
+## Project files
+
+Patent forms, datasets, reports and other multimodal project material:
+[Google Drive folder](https://drive.google.com/drive/u/0/folders/1VtaQNPXWhPMbmobFI1yhAMsZWBt4_ZG6)
+
+## Patent
+
+- **Filed:** Indian complete specification (Form 2), 8 April 2026,
+  *Multimodal System for Probabilistic Age-Progressed Facial Reconstruction*.
+- **Applicant:** Graphic Era (Deemed to be University).
+- **Examination:** Indian examination is not automatic. It starts only after a
+  request for examination (Form 18, or Form 18A for expedited) is filed, and
+  that request must be filed within 48 months of the filing date or the
+  application is treated as withdrawn.
+- **"Published" is not "granted":** every application is published in the
+  Patent Journal, usually 18 months after filing, with no examination. A grant
+  comes only after examination and replies to any objections.
+- **Status:** check it on the
+  [IP India status search](https://iprsearch.ipindia.gov.in/).
+
 ## Responsible use
 
 Generated faces are AI renderings, not photographs of real people, and must
